@@ -1,0 +1,1888 @@
+fileFormatVersion: 2
+guid: 9232af2487fde49da9fc10fbe0d95a5c
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 225423335561389513
+    second: Detonation_0
+  - first:
+      213: 4941517508999062789
+    second: Detonation_1
+  - first:
+      213: -7774217491589973233
+    second: Detonation_2
+  - first:
+      213: 1626977860613187071
+    second: Detonation_3
+  - first:
+      213: -2036115469451597833
+    second: Detonation_4
+  - first:
+      213: -7704522953005492463
+    second: Detonation_5
+  - first:
+      213: -3227778833487352477
+    second: Detonation_6
+  - first:
+      213: -7493682378642546749
+    second: Detonation_7
+  - first:
+      213: 2693201231848792285
+    second: Detonation_8
+  - first:
+      213: 7734809632246883376
+    second: Detonation_9
+  - first:
+      213: -8486092873425952510
+    second: Detonation_10
+  - first:
+      213: 2347486612755158549
+    second: Detonation_11
+  - first:
+      213: 3982416183087669277
+    second: Detonation_12
+  - first:
+      213: 6138449185502205607
+    second: Detonation_13
+  - first:
+      213: -3993407890422671812
+    second: Detonation_14
+  - first:
+      213: 7469782980017823134
+    second: Detonation_15
+  - first:
+      213: -189897646583044306
+    second: Detonation_16
+  - first:
+      213: 4400261137764967859
+    second: Detonation_17
+  - first:
+      213: 5924148364307266029
+    second: Detonation_18
+  - first:
+      213: -9217307259199364307
+    second: Detonation_19
+  - first:
+      213: -8022721102015858949
+    second: Detonation_20
+  - first:
+      213: 2451359079708291113
+    second: Detonation_21
+  - first:
+      213: 5755424457770090194
+    second: Detonation_22
+  - first:
+      213: 1231276382952282618
+    second: Detonation_23
+  - first:
+      213: 1346561349208180922
+    second: Detonation_24
+  - first:
+      213: 1081252657222180860
+    second: Detonation_25
+  - first:
+      213: -5140263148294070824
+    second: Detonation_26
+  - first:
+      213: -4565511051703186117
+    second: Detonation_27
+  - first:
+      213: 5373364951859939189
+    second: Detonation_28
+  - first:
+      213: -5303119568248867370
+    second: Detonation_29
+  - first:
+      213: 6718097204369137278
+    second: Detonation_30
+  - first:
+      213: 6618757506249430774
+    second: Detonation_31
+  - first:
+      213: -1160541264344928055
+    second: Detonation_32
+  - first:
+      213: -7235723461202978839
+    second: Detonation_33
+  - first:
+      213: -6660512679017830875
+    second: Detonation_34
+  - first:
+      213: -5794807064213252614
+    second: Detonation_35
+  - first:
+      213: 690871634972967061
+    second: Detonation_36
+  - first:
+      213: -3547340368484931780
+    second: Detonation_37
+  - first:
+      213: 6909995661631715388
+    second: Detonation_38
+  - first:
+      213: -8966120267480870180
+    second: Detonation_39
+  - first:
+      213: 7945949451334282314
+    second: Detonation_40
+  - first:
+      213: 1917007507772701348
+    second: Detonation_41
+  - first:
+      213: 7793440656351740131
+    second: Detonation_42
+  - first:
+      213: -7686519949959050294
+    second: Detonation_43
+  - first:
+      213: 1255167382914539605
+    second: Detonation_44
+  - first:
+      213: 6012563402790505914
+    second: Detonation_45
+  - first:
+      213: -2966904784557304137
+    second: Detonation_46
+  - first:
+      213: 5679335614826988903
+    second: Detonation_47
+  - first:
+      213: 4270097492059260512
+    second: Detonation_48
+  - first:
+      213: 2652282587709005400
+    second: Detonation_49
+  - first:
+      213: -8834464281372159561
+    second: Detonation_50
+  - first:
+      213: 7841189360503302636
+    second: Detonation_51
+  - first:
+      213: -1670163069568591080
+    second: Detonation_52
+  - first:
+      213: 2371277949939511703
+    second: Detonation_53
+  - first:
+      213: -2802120832850190008
+    second: Detonation_54
+  - first:
+      213: -5568622933062897102
+    second: Detonation_55
+  - first:
+      213: -9202866173080778120
+    second: Detonation_56
+  - first:
+      213: -4681523269216479849
+    second: Detonation_57
+  - first:
+      213: -6161473052081668303
+    second: Detonation_58
+  - first:
+      213: -251128353824571257
+    second: Detonation_59
+  - first:
+      213: 1544140387276127020
+    second: Detonation_60
+  - first:
+      213: -2040079655648829783
+    second: Detonation_61
+  - first:
+      213: 2452298673791025684
+    second: Detonation_62
+  - first:
+      213: -2717850714583155954
+    second: Detonation_63
+  - first:
+      213: -8384093552873998574
+    second: Detonation_64
+  - first:
+      213: -5070678560926148344
+    second: Detonation_65
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: tvOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Detonation_0
+      rect:
+        serializedVersion: 2
+        x: 23
+        y: 696
+        width: 178
+        height: 177
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9c56830545dd02300800000000000000
+      internalID: 225423335561389513
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_1
+      rect:
+        serializedVersion: 2
+        x: 253
+        y: 701
+        width: 165
+        height: 166
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 505234f3efbc39440800000000000000
+      internalID: 4941517508999062789
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_2
+      rect:
+        serializedVersion: 2
+        x: 483
+        y: 709
+        width: 153
+        height: 152
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f0bb627816e6c1490800000000000000
+      internalID: -7774217491589973233
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_3
+      rect:
+        serializedVersion: 2
+        x: 713
+        y: 714
+        width: 141
+        height: 140
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ff5264f7ebf249610800000000000000
+      internalID: 1626977860613187071
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_4
+      rect:
+        serializedVersion: 2
+        x: 607
+        y: 626
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7f7e8a1b4c34eb3e0800000000000000
+      internalID: -2036115469451597833
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_5
+      rect:
+        serializedVersion: 2
+        x: 699
+        y: 492
+        width: 156
+        height: 142
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 117934ec139041590800000000000000
+      internalID: -7704522953005492463
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_6
+      rect:
+        serializedVersion: 2
+        x: 831
+        y: 631
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 36d2670a040a433d0800000000000000
+      internalID: -3227778833487352477
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_7
+      rect:
+        serializedVersion: 2
+        x: 49
+        y: 497
+        width: 126
+        height: 126
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3cf18617497110890800000000000000
+      internalID: -7493682378642546749
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_8
+      rect:
+        serializedVersion: 2
+        x: 261
+        y: 500
+        width: 145
+        height: 125
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dd0edfc404c206520800000000000000
+      internalID: 2693201231848792285
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_9
+      rect:
+        serializedVersion: 2
+        x: 383
+        y: 620
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 03468573160975b60800000000000000
+      internalID: 7734809632246883376
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_10
+      rect:
+        serializedVersion: 2
+        x: 482
+        y: 494
+        width: 152
+        height: 136
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 201e87c2e775b3a80800000000000000
+      internalID: -8486092873425952510
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_11
+      rect:
+        serializedVersion: 2
+        x: 479
+        y: 566
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 516914403a2f39020800000000000000
+      internalID: 2347486612755158549
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_12
+      rect:
+        serializedVersion: 2
+        x: 852
+        y: 574
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d1025b43b62644730800000000000000
+      internalID: 3982416183087669277
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_13
+      rect:
+        serializedVersion: 2
+        x: 627
+        y: 561
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7a615a5e207203550800000000000000
+      internalID: 6138449185502205607
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_14
+      rect:
+        serializedVersion: 2
+        x: 854
+        y: 565
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c365d108ea09498c0800000000000000
+      internalID: -3993407890422671812
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_15
+      rect:
+        serializedVersion: 2
+        x: 480
+        y: 555
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e9d98313b000aa760800000000000000
+      internalID: 7469782980017823134
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_16
+      rect:
+        serializedVersion: 2
+        x: 853
+        y: 555
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e272cb7b8195d5df0800000000000000
+      internalID: -189897646583044306
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_17
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 498
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3b5ef63f03ed01d30800000000000000
+      internalID: 4400261137764967859
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_18
+      rect:
+        serializedVersion: 2
+        x: 26
+        y: 267
+        width: 159
+        height: 151
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: de9fe33cc8dc63250800000000000000
+      internalID: 5924148364307266029
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_19
+      rect:
+        serializedVersion: 2
+        x: 249
+        y: 268
+        width: 166
+        height: 153
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d23eac512eb851080800000000000000
+      internalID: -9217307259199364307
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_20
+      rect:
+        serializedVersion: 2
+        x: 472
+        y: 269
+        width: 102
+        height: 121
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bf67056f9a199a090800000000000000
+      internalID: -8022721102015858949
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_21
+      rect:
+        serializedVersion: 2
+        x: 535
+        y: 280
+        width: 104
+        height: 142
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 920f0fa581af40220800000000000000
+      internalID: 2451359079708291113
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_22
+      rect:
+        serializedVersion: 2
+        x: 697
+        y: 312
+        width: 58
+        height: 74
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2de3bf00d006fdf40800000000000000
+      internalID: 5755424457770090194
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_23
+      rect:
+        serializedVersion: 2
+        x: 758
+        y: 369
+        width: 38
+        height: 42
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: af9d232c85f561110800000000000000
+      internalID: 1231276382952282618
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_24
+      rect:
+        serializedVersion: 2
+        x: 796
+        y: 374
+        width: 44
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ab803d7a962ffa210800000000000000
+      internalID: 1346561349208180922
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_25
+      rect:
+        serializedVersion: 2
+        x: 801
+        y: 285
+        width: 60
+        height: 91
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cffdc222091610f00800000000000000
+      internalID: 1081252657222180860
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_26
+      rect:
+        serializedVersion: 2
+        x: 181
+        y: 353
+        width: 9
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8dd96e1a6ed1aa8b0800000000000000
+      internalID: -5140263148294070824
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_27
+      rect:
+        serializedVersion: 2
+        x: 408
+        y: 349
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b3d8c1933eb04a0c0800000000000000
+      internalID: -4565511051703186117
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_28
+      rect:
+        serializedVersion: 2
+        x: 25
+        y: 337
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 577452454f6029a40800000000000000
+      internalID: 5373364951859939189
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_29
+      rect:
+        serializedVersion: 2
+        x: 184
+        y: 344
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6d57a1d89d88766b0800000000000000
+      internalID: -5303119568248867370
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_30
+      rect:
+        serializedVersion: 2
+        x: 183
+        y: 336
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e7e97f830d97b3d50800000000000000
+      internalID: 6718097204369137278
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_31
+      rect:
+        serializedVersion: 2
+        x: 247
+        y: 333
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6f6927e52ec8adb50800000000000000
+      internalID: 6618757506249430774
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_32
+      rect:
+        serializedVersion: 2
+        x: 725
+        y: 271
+        width: 73
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9c0b98f6edde4efe0800000000000000
+      internalID: -1160541264344928055
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_33
+      rect:
+        serializedVersion: 2
+        x: 86
+        y: 148
+        width: 35
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9e7590a39db859b90800000000000000
+      internalID: -7235723461202978839
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_34
+      rect:
+        serializedVersion: 2
+        x: 125
+        y: 155
+        width: 38
+        height: 42
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5262821e10b1193a0800000000000000
+      internalID: -6660512679017830875
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_35
+      rect:
+        serializedVersion: 2
+        x: 311
+        y: 151
+        width: 29
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: af515a36da5b49fa0800000000000000
+      internalID: -5794807064213252614
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_36
+      rect:
+        serializedVersion: 2
+        x: 350
+        y: 160
+        width: 31
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 59005f37718769900800000000000000
+      internalID: 690871634972967061
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_37
+      rect:
+        serializedVersion: 2
+        x: 535
+        y: 153
+        width: 25
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c376d0fbab055cec0800000000000000
+      internalID: -3547340368484931780
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_38
+      rect:
+        serializedVersion: 2
+        x: 574
+        y: 166
+        width: 26
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c387c0b817c35ef50800000000000000
+      internalID: 6909995661631715388
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_39
+      rect:
+        serializedVersion: 2
+        x: 760
+        y: 155
+        width: 19
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cd25f5b0f11f19380800000000000000
+      internalID: -8966120267480870180
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_40
+      rect:
+        serializedVersion: 2
+        x: 800
+        y: 171
+        width: 18
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a4c6df13deea54e60800000000000000
+      internalID: 7945949451334282314
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_41
+      rect:
+        serializedVersion: 2
+        x: 28
+        y: 88
+        width: 52
+        height: 71
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4aa7c8ceb249a9a10800000000000000
+      internalID: 1917007507772701348
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_42
+      rect:
+        serializedVersion: 2
+        x: 133
+        y: 65
+        width: 54
+        height: 88
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e0ceeb4cfcd72c60800000000000000
+      internalID: 7793440656351740131
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_43
+      rect:
+        serializedVersion: 2
+        x: 265
+        y: 124
+        width: 35
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: acbccb794def35590800000000000000
+      internalID: -7686519949959050294
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_44
+      rect:
+        serializedVersion: 2
+        x: 372
+        y: 122
+        width: 36
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5502748a5104b6110800000000000000
+      internalID: 1255167382914539605
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_45
+      rect:
+        serializedVersion: 2
+        x: 491
+        y: 125
+        width: 30
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: abd87d41f8ae07350800000000000000
+      internalID: 6012563402790505914
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_46
+      rect:
+        serializedVersion: 2
+        x: 598
+        y: 127
+        width: 30
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7b61e0a51df63d6d0800000000000000
+      internalID: -2966904784557304137
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_47
+      rect:
+        serializedVersion: 2
+        x: 717
+        y: 126
+        width: 24
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 765ccf9b6ad01de40800000000000000
+      internalID: 5679335614826988903
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_48
+      rect:
+        serializedVersion: 2
+        x: 824
+        y: 133
+        width: 24
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0668a7a8b0f624b30800000000000000
+      internalID: 4270097492059260512
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_49
+      rect:
+        serializedVersion: 2
+        x: 255
+        y: 89
+        width: 40
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 85e595c06fccec420800000000000000
+      internalID: 2652282587709005400
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_50
+      rect:
+        serializedVersion: 2
+        x: 365
+        y: 101
+        width: 27
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7b19fe70b8da56580800000000000000
+      internalID: -8834464281372159561
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_51
+      rect:
+        serializedVersion: 2
+        x: 483
+        y: 90
+        width: 34
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ce92f51dd2081dc60800000000000000
+      internalID: 7841189360503302636
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_52
+      rect:
+        serializedVersion: 2
+        x: 592
+        y: 106
+        width: 22
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 81b5361898362d8e0800000000000000
+      internalID: -1670163069568591080
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_53
+      rect:
+        serializedVersion: 2
+        x: 711
+        y: 91
+        width: 27
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7917cdd5bb878e020800000000000000
+      internalID: 2371277949939511703
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_54
+      rect:
+        serializedVersion: 2
+        x: 818
+        y: 109
+        width: 18
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8412e34e2fddc19d0800000000000000
+      internalID: -2802120832850190008
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_55
+      rect:
+        serializedVersion: 2
+        x: 58
+        y: 48
+        width: 37
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 23231ba32f648b2b0800000000000000
+      internalID: -5568622933062897102
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_56
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 50
+        width: 30
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 87acf0679f9d84080800000000000000
+      internalID: -9202866173080778120
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_57
+      rect:
+        serializedVersion: 2
+        x: 287
+        y: 50
+        width: 31
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 79550a2f363e70fb0800000000000000
+      internalID: -4681523269216479849
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_58
+      rect:
+        serializedVersion: 2
+        x: 324
+        y: 52
+        width: 26
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 13fb78d67ec0e7aa0800000000000000
+      internalID: -6161473052081668303
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_59
+      rect:
+        serializedVersion: 2
+        x: 361
+        y: 70
+        width: 28
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 780024db710d38cf0800000000000000
+      internalID: -251128353824571257
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_60
+      rect:
+        serializedVersion: 2
+        x: 517
+        y: 53
+        width: 24
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c2b7de24083ed6510800000000000000
+      internalID: 1544140387276127020
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_61
+      rect:
+        serializedVersion: 2
+        x: 553
+        y: 56
+        width: 21
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9aedc8bac5e20b3e0800000000000000
+      internalID: -2040079655648829783
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_62
+      rect:
+        serializedVersion: 2
+        x: 589
+        y: 75
+        width: 23
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 412c976a6a0580220800000000000000
+      internalID: 2452298673791025684
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_63
+      rect:
+        serializedVersion: 2
+        x: 817
+        y: 80
+        width: 18
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e0bbab4cc21484ad0800000000000000
+      internalID: -2717850714583155954
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_64
+      rect:
+        serializedVersion: 2
+        x: 746
+        y: 56
+        width: 18
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2177d41a557b5ab80800000000000000
+      internalID: -8384093552873998574
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Detonation_65
+      rect:
+        serializedVersion: 2
+        x: 781
+        y: 59
+        width: 16
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 809dec5e6b451a9b0800000000000000
+      internalID: -5070678560926148344
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Detonation_0: 225423335561389513
+      Detonation_1: 4941517508999062789
+      Detonation_10: -8486092873425952510
+      Detonation_11: 2347486612755158549
+      Detonation_12: 3982416183087669277
+      Detonation_13: 6138449185502205607
+      Detonation_14: -3993407890422671812
+      Detonation_15: 7469782980017823134
+      Detonation_16: -189897646583044306
+      Detonation_17: 4400261137764967859
+      Detonation_18: 5924148364307266029
+      Detonation_19: -9217307259199364307
+      Detonation_2: -7774217491589973233
+      Detonation_20: -8022721102015858949
+      Detonation_21: 2451359079708291113
+      Detonation_22: 5755424457770090194
+      Detonation_23: 1231276382952282618
+      Detonation_24: 1346561349208180922
+      Detonation_25: 1081252657222180860
+      Detonation_26: -5140263148294070824
+      Detonation_27: -4565511051703186117
+      Detonation_28: 5373364951859939189
+      Detonation_29: -5303119568248867370
+      Detonation_3: 1626977860613187071
+      Detonation_30: 6718097204369137278
+      Detonation_31: 6618757506249430774
+      Detonation_32: -1160541264344928055
+      Detonation_33: -7235723461202978839
+      Detonation_34: -6660512679017830875
+      Detonation_35: -5794807064213252614
+      Detonation_36: 690871634972967061
+      Detonation_37: -3547340368484931780
+      Detonation_38: 6909995661631715388
+      Detonation_39: -8966120267480870180
+      Detonation_4: -2036115469451597833
+      Detonation_40: 7945949451334282314
+      Detonation_41: 1917007507772701348
+      Detonation_42: 7793440656351740131
+      Detonation_43: -7686519949959050294
+      Detonation_44: 1255167382914539605
+      Detonation_45: 6012563402790505914
+      Detonation_46: -2966904784557304137
+      Detonation_47: 5679335614826988903
+      Detonation_48: 4270097492059260512
+      Detonation_49: 2652282587709005400
+      Detonation_5: -7704522953005492463
+      Detonation_50: -8834464281372159561
+      Detonation_51: 7841189360503302636
+      Detonation_52: -1670163069568591080
+      Detonation_53: 2371277949939511703
+      Detonation_54: -2802120832850190008
+      Detonation_55: -5568622933062897102
+      Detonation_56: -9202866173080778120
+      Detonation_57: -4681523269216479849
+      Detonation_58: -6161473052081668303
+      Detonation_59: -251128353824571257
+      Detonation_6: -3227778833487352477
+      Detonation_60: 1544140387276127020
+      Detonation_61: -2040079655648829783
+      Detonation_62: 2452298673791025684
+      Detonation_63: -2717850714583155954
+      Detonation_64: -8384093552873998574
+      Detonation_65: -5070678560926148344
+      Detonation_7: -7493682378642546749
+      Detonation_8: 2693201231848792285
+      Detonation_9: 7734809632246883376
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}

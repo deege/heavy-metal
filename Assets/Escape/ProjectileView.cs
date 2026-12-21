@@ -1,0 +1,195 @@
+using System.Collections.Generic;
+using UnityEngine;
+using static UnityEngine.Mathf;
+
+namespace WingRiot
+{
+    internal sealed partial class FlightView
+    {
+        readonly Dictionary<Ammo, Sprite> rounds = new();
+        readonly Sprite trail = Paint(96, (x, y, r) =>
+        {
+            float width = (y + 1) / 2;
+            return new Color(1, 1, 1, Clamp01(width - Abs(x)) * width);
+        });
+        readonly Sprite shard = Paint(64, (x, y, r) => Abs(x) + Abs(y) < .96f ? Color.white : Color.clear);
+
+        static Color Hue(Ammo ammo) => ammo switch
+        {
+            Ammo.Blade => new Color(.02f, .92f, 1),
+            Ammo.Bomb => new Color(1, .46f, .04f),
+            Ammo.Saw => new Color(.95f, .20f, 1),
+            Ammo.Lance => new Color(1, .21f, .05f),
+            Ammo.Pulse => new Color(1, .12f, .61f),
+            _ => new Color(1, .035f, .25f)
+        };
+
+        /// <summary>Keep the solid ink silhouettes close to the seven-unit collision radius.</summary>
+        void PaintRounds()
+        {
+            rounds[Ammo.Ember] = orb;
+            rounds[Ammo.Saw] = Paint(96, (x, y, r) =>
+            {
+                float tooth = Repeat(Atan2(y, x) * 4 / PI, 1);
+                if (r > .67f + .32f * tooth) return Color.clear;
+                if (r < .22f) return Color.white;
+                if (r > .54f + .25f * tooth || r < .32f) return Color.black;
+                return Hue(Ammo.Saw);
+            });
+            rounds[Ammo.Lance] = Paint(96, (x, y, r) =>
+            {
+                float d = Max(Abs(x) - y * .52f, y + Abs(x) * .5f);
+                if (d > .60f) return Color.clear;
+                if (d > .43f) return Color.black;
+                return d < .2f ? Color.white : Hue(Ammo.Lance);
+            });
+            rounds[Ammo.Pulse] = Paint(96, (x, y, r) =>
+            {
+                if (r > .97f) return Color.clear;
+                if (r > .83f || r < .35f) return Color.black;
+                return r < .52f ? Color.white : Hue(Ammo.Pulse);
+            });
+            rounds[Ammo.Flare] = Paint(96, (x, y, r) =>
+            {
+                float edge = r - .12f * Cos(Atan2(y, x) * 4);
+                if (edge > .87f) return Color.clear;
+                if (edge > .70f) return Color.black;
+                return edge < .38f ? Color.white : Hue(Ammo.Flare);
+            });
+        }
+
+        void Muzzle(Vector2 p, Ammo ammo, float age)
+        {
+            float fade = 1 - Clamp01(age);
+            float size = (ammo == Ammo.Flare ? 79 : 53) * (.45f + .55f * fade);
+            Color color = Hue(ammo);
+            color.a = fade;
+            Draw(halo, p, size * 1.7f, size * 1.7f, color);
+            Draw(flash, p, size, size * .7f, color, 45);
+            Draw(flash, p, size * .9f, size * .9f, new Color(1, 1, 1, fade));
+            Draw(ring, p, size + age * 22, size + age * 22, color);
+        }
+
+        static Vector2 BombArc(BombRun ground, float t) =>
+            Vector2.Lerp(ground.Launch, ground.Impact, t) + Vector2.up * (62 * Sin(PI * t));
+
+        void Illuminate(Vector2 p, Ammo ammo, float radius, float strength)
+        {
+            if (strength <= 0) return;
+            Color color = ammo == Ammo.Blade ? new Color(.035f, .63f, 1) : Hue(ammo);
+            color.a = strength;
+            Draw(beam, p, radius * 2, radius * 2, color, light: combatLight);
+        }
+
+        /// <summary>Project light onto the prison before drawing the rider, enemies and bullet cores.</summary>
+        void LightWeaponFire(Flight level)
+        {
+            combatLight.SetVectorArray(CastersId, casters);
+            foreach (var shot in level.Shots) Illuminate(shot, Ammo.Blade, 112, .68f);
+            if (level.Flash > 0) Illuminate(level.Tip, Ammo.Blade, 105, .42f * level.Flash / .058f);
+            var ground = level.Ground;
+            if (ground.Remaining > 0)
+                Illuminate(BombArc(ground, 1 - ground.Remaining / BombRun.Duration), Ammo.Bomb, 86, .42f);
+
+            foreach (var m in level.Muzzles)
+                Illuminate(m.position, m.ammo, 102, .56f * (1 - (level.Time - m.born) / .13f));
+            foreach (var bullet in level.Bullets)
+            {
+                // Let the muzzle light cover a fan until its projectiles separate.
+                float intensity = bullet.Style == Ammo.Flare ? .09f : .2f;
+                Illuminate(bullet.Position, bullet.Style, 44, intensity * SmoothStep(0, 1, bullet.LaunchProgress * 2));
+            }
+            foreach (var spark in level.Sparks)
+            {
+                float t = (level.Time - spark.born) / .32f;
+                float radius = (60 + spark.size * 2.3f) * (1 + .45f * t);
+                Illuminate(spark.position, spark.ammo, radius, (1 - t) * (1 - t));
+            }
+        }
+
+        void RenderBomb(BombRun ground)
+        {
+            if (ground.Remaining <= 0) return;
+            float t = 1 - ground.Remaining / BombRun.Duration;
+            Vector2 p = BombArc(ground, t);
+            for (int i = 1; i <= 5; i++)
+            {
+                float u = t - i * .034f;
+                if (u < 0) break;
+                Draw(flash, BombArc(ground, u), 14 - 2 * i, 15 - 2 * i, Hue(Ammo.Bomb), i * 27);
+            }
+            float size = 30 - t * 14;
+            Draw(halo, p, size * 2, size * 2, Hue(Ammo.Bomb));
+            Draw(bomb, p, size, size);
+        }
+
+        void RenderFire(Flight level)
+        {
+            RenderBomb(level.Ground);
+            foreach (var shot in level.Shots)
+            {
+                float pulse = Sin(level.Time * 22 + shot.y * .05f);
+                Draw(halo, shot, 58 + pulse * 6, 92, new Color(0, .65f, 1, .83f));
+                Draw(trail, shot - Vector2.up * 30, 24, 67, Color.cyan);
+                Draw(shard, shot - Vector2.up * 25, 4, 44, new Color(.52f, 1, 1));
+                Draw(bolt, shot, 18, 38);
+                Draw(flash, shot + Vector2.up * 3, 23 + pulse * 6, 15);
+            }
+            if (level.Flash > 0) Muzzle(level.Tip, Ammo.Blade, 1 - level.Flash / .058f);
+            foreach (var m in level.Muzzles) Muzzle(m.position, m.ammo, (level.Time - m.born) / .13f);
+            foreach (var spark in level.Sparks)
+                Impact(spark.position, spark.ammo, (level.Time - spark.born) / .32f, spark.size);
+
+            // The dangerous cores stay on top even when two fans cross a blast.
+            foreach (var bullet in level.Bullets)
+            {
+                Vector2 p = bullet.Position;
+                Vector2 velocity = bullet.Velocity;
+                Ammo ammo = bullet.Style;
+                float direction = Atan2(velocity.x, -velocity.y) * Rad2Deg;
+                Color color = Hue(ammo);
+                color.a = .7f;
+                Draw(trail, p - velocity * .06f, 16, 34, color, direction + 180);
+                if (ammo == Ammo.Pulse)
+                {
+                    float t = Repeat(level.Time * 3 + p.y * .002f, 1);
+                    color.a = .55f * (1 - t);
+                    Draw(ring, p, 20 + 14 * t, 20 + 14 * t, color);
+                }
+                float size = ammo == Ammo.Saw ? 25 : ammo == Ammo.Lance ? 23 : 19;
+                Draw(rounds[ammo], p, size, size, null, ammo == Ammo.Saw ? level.Time * 315 : direction);
+            }
+        }
+
+        void Impact(Vector2 p, Ammo ammo, float t, float size)
+        {
+            // Give small hits more reach while keeping boss explosions inside the arena.
+            size *= Lerp(1.7f, 1.2f, InverseLerp(35, 100, size));
+            float fade = Clamp01(1 - t);
+            float radius = size * (1 - fade * fade);
+            Color color = Hue(ammo);
+            color.a = fade;
+            Draw(halo, p, size * 2.3f, size * 2.3f, color);
+            Draw(flash, p, size * fade, size * fade, new Color(1, 1, 1, fade), t * 72);
+            Draw(ring, p, 6 + radius * 1.6f, 6 + radius * 1.6f, color);
+            if (ammo == Ammo.Bomb)
+            {
+                for (int i = 0; i < 7; i++)
+                {
+                    float angle = i * 2 * PI / 7;
+                    Vector2 ember = p + new Vector2(Cos(angle), Sin(angle)) * (radius * .52f);
+                    float width = size * fade * (.55f + .21f * Cos(i * 3));
+                    Draw(halo, ember, width, width, new Color(1, .15f, .02f, fade));
+                    Draw(flash, ember, width * .55f, width, new Color(1, .85f, .31f, fade), angle * Rad2Deg);
+                }
+            }
+            int count = size > 45 ? 12 : 6;
+            for (int i = 0; i < count; i++)
+            {
+                float a = i * 360f / count + p.x;
+                Vector2 offset = new Vector2(Cos(a * Deg2Rad), Sin(a * Deg2Rad)) * (radius * (1 + .21f * Sin(i * 8)));
+                Draw(shard, p + offset, 9 * fade, size * .72f * fade, color, a + 90);
+            }
+        }
+    }
+}

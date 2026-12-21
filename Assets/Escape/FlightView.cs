@@ -1,0 +1,326 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using static UnityEngine.Mathf;
+
+namespace WingRiot
+{
+    /// <summary>Reuses ordered, unlit sprites under one fixed orthographic camera.</summary>
+    internal sealed partial class FlightView
+    {
+        readonly Transform root;
+        readonly Dictionary<string, Sprite> art = new();
+        readonly List<SpriteRenderer> pool = new();
+        readonly Sprite[] rider = new Sprite[24];
+        readonly Sprite[] winch = new Sprite[4];
+        readonly Sprite[] gargoyle = new Sprite[6];
+        readonly Sprite[] harrier = new Sprite[8];
+        readonly Sprite chevron;
+        readonly Sprite orb, bolt, flash, pivot, beam, halo, ring, bomb, sight;
+        readonly Material searchlight = new(Resources.Load<Shader>("Searchlight"));
+        readonly Material[] projections = new Material[2];
+        readonly Material combatLight;
+        readonly Dictionary<string, Material> flows = new();
+        static readonly int ClockId = Shader.PropertyToID("_Clock");
+        static readonly int LampId = Shader.PropertyToID("_Lamp");
+        static readonly int CastersId = Shader.PropertyToID("_Casters");
+        Material spriteMaterial;
+        int used;
+
+        internal FlightView(Transform root)
+        {
+            this.root = root;
+            foreach (var texture in Resources.LoadAll<Texture2D>("Art"))
+                art.Add(texture.name, SpriteFor(texture));
+            pieces = BreakupSheet(art["Wreckage"].texture);
+            fireball = BreakupSheet(art["Detonation"].texture);
+            for (int i = 0; i < rider.Length; i++) rider[i] = art["Rider" + i];
+            for (int i = 0; i < winch.Length; i++) winch[i] = art["Gatekeeper" + i];
+            for (int i = 0; i < gateEnds.Length; i++)
+                gateEnds[i] = Sprite.Create(winch[0].texture, new Rect(i * 880, 0, 400, 392),
+                    new Vector2(.5f, .5f), 1, 0, SpriteMeshType.FullRect);
+            for (int i = 0; i < gargoyle.Length; i++) gargoyle[i] = art["Gargoyle" + i];
+            for (int i = 0; i < harrier.Length; i++) harrier[i] = art["Harrier" + i];
+            for (int i = 0; i < colony.Length; i++) colony[i] = art["Colony" + i];
+            for (int i = 0; i < patrol.Length; i++) patrol[i] = art["Patrol" + i];
+            for (int i = 0; i < drive.Length; i++) drive[i] = art["Drive" + i];
+            chevron = Paint(64, (x, y, r) =>
+            {
+                float edge = Abs(y + .52f - Abs(x) * 1.2f);
+                if (edge > .34f) return Color.clear;
+                return edge < .2f ? new Color(.87f, .66f, 1) : Color.black;
+            });
+
+            orb = Paint(96, (x, y, r) =>
+            {
+                if (r > .98f) return Color.clear;
+                if (r > .79f) return Color.black;
+                if (r < .34f || (x + .36f) * (x + .36f) + (y - .38f) * (y - .38f) < .025f)
+                    return Color.white;
+                return y < -.43f ? new Color(.76f, 0, .19f) : new Color(1, .04f, .34f);
+            });
+            PaintRounds();
+            bolt = Paint(128, (x, y, r) =>
+            {
+                float edge = Abs(x) + (y > .17f ? (y - .17f) * 1.18f : (.17f - y) * .84f);
+                if (edge > .98f) return Color.clear;
+                if (edge > .75f) return Color.black;
+                return edge < .41f ? Color.white : Color.cyan;
+            });
+            bomb = Paint(80, (x, y, r) => r > .97f ? Color.clear : r > .76f ? Color.black :
+                r > .58f ? new Color(1, .7f, .12f) : Abs(x + .23f) + Abs(y - .24f) < .27f ? Color.white : Color.black);
+            sight = Paint(160, (x, y, r) =>
+            {
+                float a = Max(Abs(x), Abs(y)), b = Min(Abs(x), Abs(y));
+                if (a < .77f || a > .98f || b < .45f) return Color.clear;
+                return a > .92f || a < .82f || b < .5f ? Color.black : new Color(1, .83f, .12f);
+            });
+            pivot = Paint(96, SaddleMark);
+            ring = Paint(128, (x, y, r) => r > .91f && r < .98f ? Color.white : Color.clear);
+            flash = Paint(64, (x, y, r) => Abs(x * y) < .05f && r < 1 ? Color.white : Color.clear);
+            halo = Paint(128, (x, y, r) => new Color(1, 1, 1, Pow(Clamp01(1 - r), 2)));
+            beam = SpriteFor(Texture2D.whiteTexture);
+            var flowShader = Resources.Load<Shader>("PrisonFlow");
+            foreach (var mask in Resources.LoadAll<Texture2D>("Flow"))
+            {
+                var surface = new Material(flowShader);
+                surface.SetTexture("_FlowMap", mask);
+                surface.SetFloat("_Spillway", mask.name == "Spillway" ? 1 : 0);
+                surface.SetFloat("_Aqueduct", mask.name == "BrokenSpan" ? 1 : 0);
+                surface.SetFloat("_Smelter", mask.name == "Smelter" ? 1 : 0);
+                surface.SetFloat("_Rift", mask.name == "CinderRift" ? 1 : 0);
+                flows.Add(mask.name, surface);
+            }
+            for (int i = 0; i < projections.Length; i++)
+            {
+                var material = projections[i] = new Material(searchlight);
+                material.SetFloat("_Source", (float)UnityEngine.Rendering.BlendMode.DstColor);
+                material.SetTexture("_Bridge", art["Walkway"].texture);
+                material.SetTexture("_Chain", art["HoistChain"].texture);
+            }
+            combatLight = new Material(projections[0]);
+            combatLight.EnableKeyword("COMBAT_LIGHT");
+        }
+
+        internal void Release()
+        {
+            foreach (var end in gateEnds) UnityEngine.Object.Destroy(end);
+            UnityEngine.Object.Destroy(soot.texture);
+            UnityEngine.Object.Destroy(soot);
+            foreach (var frame in fireball) UnityEngine.Object.Destroy(frame);
+            foreach (var piece in pieces) UnityEngine.Object.Destroy(piece);
+            UnityEngine.Object.Destroy(combatLight);
+            foreach (var surface in flows.Values) UnityEngine.Object.Destroy(surface);
+            foreach (var material in projections) UnityEngine.Object.Destroy(material);
+            UnityEngine.Object.Destroy(searchlight);
+            UnityEngine.Object.Destroy(beam);
+        }
+
+        static Sprite SpriteFor(Texture2D texture) => Sprite.Create(texture,
+            new Rect(0, 0, texture.width, texture.height), new Vector2(.5f, .5f), 1, 0, SpriteMeshType.FullRect);
+
+        /// <summary>Fold around the downward axis into ten half-points of a regular star.</summary>
+        static Color SaddleMark(float x, float y, float radius)
+        {
+            if (radius > .99f) return Color.clear;
+            if (radius > .9f) return Color.black;
+            if (radius > .76f) return Color.cyan;
+            float angle = Abs(Repeat(Atan2(x, -y) + PI / 5, 2 * PI / 5) - PI / 5);
+            float edge = radius * Cos(PI * .4f - angle);
+            return edge < .23f ? Color.white : Color.black;
+        }
+
+        static Sprite Paint(int size, Func<float, float, float, Color> shade)
+        {
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < size; ++y)
+            for (int x = 0; x < size; ++x)
+            {
+                float u = (x + .5f) * 2 / size - 1, v = (y + .5f) * 2 / size - 1;
+                texture.SetPixel(x, y, shade(u, v, Sqrt(u * u + v * v)));
+            }
+            texture.Apply(false, true);
+            return SpriteFor(texture);
+        }
+
+        void Draw(Sprite image, Vector2 p, float w, float h, Color? tint = null, float angle = 0,
+            Material light = null)
+        {
+            if (used == pool.Count)
+            {
+                var obj = new GameObject("Ink");
+                obj.transform.SetParent(root, false);
+                var renderer = obj.AddComponent<SpriteRenderer>();
+                spriteMaterial ??= renderer.sharedMaterial;
+                renderer.sortingOrder = used;
+                pool.Add(renderer);
+            }
+            var sprite = pool[used++];
+            sprite.enabled = true;
+            if (image == beam || sprite.sprite == beam)
+                sprite.sharedMaterial = light ?? spriteMaterial;
+            sprite.sprite = image;
+            sprite.color = tint ?? Color.white;
+            sprite.transform.SetLocalPositionAndRotation(new Vector3(p.x, p.y - 400, 10), Quaternion.Euler(0, 0, angle));
+            sprite.transform.localScale = new Vector3(w / image.rect.width, h / image.rect.height, 1);
+        }
+
+        internal void Render(Run game)
+        {
+            used = 0;
+            if (game.Page == Page.Cover)
+            {
+                Draw(art["Cover"], new Vector2(0, 400), 1280, 800);
+                var logo = art["Logo"];
+                float scale = Min(515 / logo.rect.width, 410 / logo.rect.height);
+                Draw(logo, new Vector2(-362, 573), logo.rect.width * scale, logo.rect.height * scale);
+            }
+            else if (game.Page == Page.Chapter)
+                Draw(art["Chapter"], new Vector2(0, 400), 1280, 800);
+            else RenderFlight(game.Level);
+            for (int i = used; i < pool.Count; i++) pool[i].enabled = false;
+        }
+
+        void RenderGround(Flight level)
+        {
+            var ground = level.Ground;
+            float offset = Round(ground.Scroll);
+            int tile = (int)offset / 800;
+            float seam = (tile + 1) * 800 - offset;
+            var dim = Color.Lerp(new Color(.75f, .81f, .91f), new Color(.89f, .76f, .83f), offset / BombRun.GateY);
+            DrawRoom(BombRun.Rooms[tile], seam - 400, dim, level.Time);
+            if (seam < 800) DrawRoom(BombRun.Rooms[tile + 1], seam + 400, dim, level.Time);
+            Atmosphere(level);
+            Architecture(level);
+            Hoists(level);
+            foreach (var depot in ground.Depots)
+            {
+                Vector2 p = ground.OnScreen(depot.World);
+                if (p.y < -62 || p.y > 862) continue;
+                if (BombRun.Rooms[(int)depot.World.y / 800] == "Lift" && depot.World.y % 800 < 550) Gantry(p.y, dim);
+                Draw(art[depot.Wrecked ? "Crater" : "Powder"], p, 98, 84);
+                if (depot.Wrecked) BurningDepot(p, level.Time - depot.Ignited);
+                if (depot == ground.Target)
+                {
+                    float pulse = 5 * Sin(level.Time * 10);
+                    Draw(sight, p, 120 + pulse, 106 + pulse);
+                }
+            }
+        }
+
+        /// <summary>Use the plate's exact footprint and simulation clock so liquid stays registered and pauses with play.</summary>
+        void DrawRoom(string room, float y, Color tint, float time)
+        {
+            var center = new Vector2(0, y);
+            Draw(art[room], center, 1280, 800, tint);
+            if (!flows.TryGetValue(room, out var surface)) return;
+            surface.SetFloat(ClockId, time);
+            Draw(beam, center, 1280, 800, Color.white, 0, surface);
+        }
+
+        void Gantry(float y, Color tint)
+        {
+            for (int x = -480; x <= 480; x += 320)
+                Draw(art["Gantry"], new Vector2(x, y), 320, 64, tint);
+        }
+
+        void DrawGuard(Flight.Guard guard)
+        {
+            Sprite image = guard.Type switch
+            {
+                Machine.Tower => art["Tower"],
+                Machine.Drone => art["Drone"],
+                Machine.Bell => art["Bell"],
+                Machine.Gargoyle => gargoyle[(int)(guard.Age * 12) % gargoyle.Length],
+                Machine.Harrier => harrier[(int)(guard.Age * 12) % harrier.Length],
+                _ => art["Skiff"]
+            };
+            if (guard.Dive != Vector2.zero && guard.Age < Flight.Guard.DiveTime)
+            {
+                float angle = Atan2(guard.Dive.x, -guard.Dive.y) * Rad2Deg;
+                for (float d = 64; d < 720; d += 58)
+                    Draw(chevron, guard.Position + guard.Dive * d, 22, 16, null, angle);
+            }
+            Draw(image, guard.Position + new Vector2(11, -19), image.rect.width * .36f, image.rect.height * .36f,
+                new Color(0, 0, 0, .58f), guard.Tilt);
+            Draw(image, guard.Position, image.rect.width * .4f, image.rect.height * .4f, null, guard.Tilt);
+            if (guard.Hit > 0) Draw(halo, guard.Position, 90, 90);
+        }
+
+        void RenderFlight(Flight level)
+        {
+            RenderGround(level);
+            ForegroundChains(level);
+            // Light the scenery before drawing combat sprites. Only the faint haze crosses the boss.
+            if (level.Boss is { Warning: true } boss)
+            {
+                ProjectLight(boss, 1, projections[0]);
+                if (boss.Gate) ProjectLight(boss, -1, projections[1]);
+            }
+            LightWeaponFire(level);
+            DrawWrecks(level);
+            Draw(rider[level.Frame], level.RiderCenter + new Vector2(22, -42), 166, 120, new Color(0, 0, 0, .54f));
+            foreach (var guard in level.Guards) DrawGuard(guard);
+            if (level.Boss != null) RenderBoss(level.Boss);
+            Draw(rider[level.Frame], level.RiderCenter, 190, 168 * Flight.RiderScale,
+                level.Invulnerable > 0 && Sin(level.Time * 34) > 0 ? new Color(1, 1, 1, .45f) : Color.white);
+            RenderFire(level);
+            Embers(level);
+            Draw(pivot, level.Saddle, 26, 26);
+        }
+
+        void RenderBoss(Searchlights boss)
+        {
+            Sprite body = boss.Gate ? winch[(int)(boss.Clock * 10) % winch.Length] : art["Sentry"];
+            Vector2 size = boss.Gate ? new Vector2(640, 196) : new Vector2(190, 170);
+            Draw(body, boss.Center + new Vector2(9, -14), size.x, size.y, new Color(0, 0, 0, .67f));
+            Draw(body, boss.Center, size.x, size.y);
+            if (boss.Gate)
+            {
+                if (boss.Open)
+                {
+                    Draw(halo, boss.Center, 184, 184, new Color(1, .48f, .22f, .6f));
+                    Draw(ring, boss.Center, 130, 130, new Color(1, .9f, .51f));
+                    Draw(ring, boss.Center, 138, 138, new Color(1, .4f, .1f));
+                }
+                else Draw(art["Portcullis"], boss.Center, 124, 112);
+                if (boss.Sections)
+                {
+                    for (int x = -576; x <= 576; x += 144)
+                        if (x != boss.Gap) Draw(art["Portcullis"], new Vector2(x, boss.SectionY), 144, 96);
+                }
+                if (boss.Warning) Warning(boss, -1);
+            }
+            if (boss.Warning) Warning(boss, 1);
+            if (boss.Hit > 0) Draw(halo, boss.Center, 170, 170, new Color(1, 1, 1, .59f));
+        }
+
+        void ProjectLight(Searchlights boss, int side, Material material)
+        {
+            Vector2 origin = boss.Lamp(side);
+            material.SetVector(LampId, new Vector4(origin.x, origin.y, boss.Gate ? 0 : 1, 1));
+            material.SetVectorArray(CastersId, casters);
+            Cone(boss, side, material);
+        }
+
+        void Cone(Searchlights boss, int side, Material material)
+        {
+            float angle = boss.Angle(side);
+            Vector2 origin = boss.Lamp(side);
+            var direction = new Vector2(Sin(angle), -Cos(angle));
+            bool locked = boss.Clock >= Searchlights.Lock;
+            // Leave room outside the projectile fan for the soft edge of the light.
+            const float reach = 900;
+            Draw(beam, origin + direction * (reach / 2), 2 * reach * Tan(boss.Spread) * 1.2f, reach,
+                new Color(1, 1, 1, locked ? 1 : .52f), angle * Rad2Deg, material);
+        }
+
+        void Warning(Searchlights boss, int side)
+        {
+            Cone(boss, side, searchlight);
+            Vector2 origin = boss.Lamp(side);
+            Draw(halo, origin, 155, 155, new Color(1, .54f, .13f));
+            if (boss.Clock >= Searchlights.Lock) Draw(flash, origin, 64, 64, Color.white, 45);
+        }
+    }
+}

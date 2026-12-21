@@ -1,0 +1,212 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace WingRiot
+{
+    /// <summary>Scene entry point for Escape. The camera frames the same lane at every resolution.</summary>
+    [RequireComponent(typeof(Camera))]
+    public sealed class EscapeGame : MonoBehaviour
+    {
+        readonly Run run = new();
+        ControlsMenu controls;
+        FlightView view;
+        FlightAudio cues;
+        Camera lens;
+        float remainder;
+        bool pendingFire, pendingBomb;
+        GUIStyle text;
+        static readonly Color Ink = new(.043f, .035f, .085f, .94f);
+        static readonly Color Paper = new(.92f, .96f, 1);
+        static readonly Color Amber = new(1, .66f, .19f);
+        static readonly Color Red = new(.86f, .085f, .16f);
+
+        void Awake()
+        {
+            controls = new ControlsMenu(PlayerPrefs.GetString(FlightBindings.Preference));
+            lens = GetComponent<Camera>();
+            view = new FlightView(transform);
+            cues = new FlightAudio(gameObject.AddComponent<AudioSource>());
+            Application.targetFrameRate = 60;
+        }
+
+        void OnDestroy() => view?.Release();
+
+        void Update()
+        {
+            var keys = Keyboard.current;
+            var pad = Gamepad.current;
+            if (!controls.Handle(run, keys, pad))
+            {
+                var input = new Controls(keys, pad, controls.Map);
+                bool back = input.Back || run.Page == Page.Lost && pad?.buttonEast.wasPressedThisFrame == true;
+                Advance(input, back, Mathf.Min(Time.deltaTime, .1f));
+            }
+            else pendingFire = pendingBomb = false;
+            float scale = Mathf.Min(Screen.width / 1280f, Screen.height / 800f);
+            var size = new Vector2(1280, 800) * scale;
+            lens.pixelRect = new Rect((new Vector2(Screen.width, Screen.height) - size) / 2, size);
+            view.Render(run);
+            cues.Play(run);
+        }
+
+        void Advance(Controls input, bool back, float dt)
+        {
+            run.Update(dt, input.Confirm, back);
+            if (run.Page == Page.Flight)
+            {
+                remainder += dt;
+                // A short press can fall entirely between two 120 Hz flight ticks.
+                pendingFire |= input.Fire;
+                pendingBomb |= input.Bomb;
+                while (remainder >= Flight.Step)
+                {
+                    run.Level.Tick(input.Move, pendingFire || input.Fire, pendingBomb || input.Bomb);
+                    pendingFire = pendingBomb = false;
+                    remainder -= Flight.Step;
+                }
+                run.Update(0, false, false);
+            }
+            else
+            {
+                remainder = 0;
+                pendingFire = pendingBomb = false;
+            }
+        }
+
+        void OnGUI()
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            text ??= new GUIStyle(GUI.skin.label)
+            {
+                alignment = TextAnchor.MiddleCenter, padding = new RectOffset(), fontStyle = FontStyle.BoldAndItalic
+            };
+            var area = lens.pixelRect;
+            GUI.matrix = Matrix4x4.TRS(area.position, Quaternion.identity, Vector3.one * (area.width / 1280));
+            bool pad = Gamepad.current != null;
+            string confirm = pad ? "ENTER  /  A" : "ENTER";
+            if (controls.Open) DrawControls();
+            else if (run.Page == Page.Cover)
+            {
+                Banner(196, 582, 312, "01   /   ESCAPE");
+                Label(196, 648, 19, confirm + "    START", Paper);
+                Label(196, 687, 17, (pad ? "TAB  /  Y" : "TAB") + "    CONTROLS", Amber);
+                var map = controls.Map;
+                Label(215, 743, 15, map.Name(FlightBindings.Fire, pad) + " / " + map.Name(FlightBindings.Alternate, pad) + "    FIRE       " +
+                    map.Name(FlightBindings.Bomb, pad) + "    BOMB", Paper);
+            }
+            else if (run.Page == Page.Chapter)
+            {
+                Box(1008, 727, 258, 54, Ink);
+                Label(1137, 754, 18, confirm + "    SKIP", Paper);
+            }
+            else if (run.Page == Page.Flight) Hud(run.Level);
+            else
+            {
+                bool clear = run.Page == Page.Clear;
+                Box(0, 0, 1280, 800, new Color(.025f, .015f, .06f, .72f));
+                Label(640, 246, 22, "01    /    ESCAPE", Amber);
+                Label(640, 321, 82, clear ? "GATE BROKEN" : "SHOT DOWN", Paper);
+                Label(640, 401, 24, "SCORE     " + run.Level.Score.ToString("D6"), Paper);
+                Banner(640, 504, 354, clear ? "MAIN MENU" : "RETRY");
+                Label(640, 570, 18, confirm + (clear ? "    CONTINUE" : "    RETRY       •       ESC / B    MENU"), Paper);
+            }
+        }
+
+        void DrawControls()
+        {
+            bool flight = run.Page == Page.Flight;
+            Box(0, 0, 1280, 800, new Color(.02f, .01f, .055f, .65f));
+            Box(224, 42, 832, 716, Ink);
+            Box(224, 42, 832, 6, Red);
+            Label(640, 95, 40, flight ? "PAUSED   /   CONTROLS" : "FLIGHT CONTROLS", Paper);
+            Label(640, 136, 16, "Arrows and left stick always move.    Tab or Start pauses in flight.", Paper);
+            Label(400, 183, 16, "ACTION", Amber);
+            Label(660, 183, 16, "KEYBOARD", Amber);
+            Label(904, 183, 16, "GAMEPAD", Amber);
+            int last = flight ? ControlsMenu.ExitRow : ControlsMenu.DoneRow;
+            for (int i = 0; i <= last; i++)
+            {
+                bool action = i < ControlsMenu.ResetRow;
+                int y = 220 + i * 41 + (action ? 0 : 22);
+                bool selected = i == controls.Row;
+                bool capture = selected && controls.Listening;
+                Box(258, y - 19, 764, 38, selected ? Red : new Color(.24f, .22f, .34f, .48f));
+                if (selected) Box(258, y - 19, 6, 38, Amber);
+                if (action)
+                {
+                    Label(400, y, 18, FlightBindings.Labels[i], Paper);
+                    if (capture) Label(780, y, 18, "PRESS A KEY OR BUTTON", Color.white);
+                    else
+                    {
+                        Label(660, y, 18, controls.Map.Name(i, false), Paper);
+                        Label(904, y, 18, controls.Map.Name(i, true), Paper);
+                    }
+                }
+                else Label(640, y, 18, i == ControlsMenu.ResetRow ? "RESTORE DEFAULTS" :
+                    i == ControlsMenu.ExitRow ? "END FLIGHT   /   MAIN MENU" : flight ? "RESUME" : "DONE", Paper);
+            }
+            string hint = controls.Listening ? "Existing bindings swap.    Esc or Start cancels." :
+                "UP / DOWN    SELECT          ENTER / A    CHOOSE          ESC / START    CLOSE";
+            Label(640, 676, 16, hint, Paper);
+            var pad = Gamepad.current;
+            string status = controls.Feedback ?? (pad == null ? "KEYBOARD" : "GAMEPAD CONNECTED");
+            if (pad != null)
+                foreach (var button in FlightBindings.Buttons)
+                    if (pad[button].isPressed)
+                    {
+                        status = "GAMEPAD INPUT    /    " + FlightBindings.ButtonName(button);
+                        break;
+                    }
+            Label(640, 719, 16, status, Amber);
+        }
+
+        void Hud(Flight level)
+        {
+            Box(21, 21, 199, 80, Ink);
+            Label(120, 45, 18, "01   /   ESCAPE", Paper);
+            for (int i = 0; i < 4; ++i) Box(38 + 43 * i, 69, 36, 13, i < level.Life ? Red : Color.gray);
+            Box(1060, 21, 199, 80, Ink);
+            Label(1159, 43, 15, "S C O R E", Amber);
+            Label(1159, 72, 28, level.Score.ToString("D6"), Paper);
+            var boss = level.Boss;
+            if (level.Ground.Target != null && level.Ground.Remaining <= 0)
+            {
+                Box(21, 104, 199, 38, Ink);
+                Label(120, 123, 17, controls.Map.Name(FlightBindings.Bomb, Gamepad.current != null) + "    BOMB", Amber);
+            }
+            if (boss == null) return;
+            Box(398, 4, 484, 43, Ink);
+            Label(553, 20, 19, boss.Gate ? "GATEKEEPER" : "SEARCHLIGHT SENTRY", Paper);
+            Box(415, 34, 450, 7, Color.black);
+            Box(415, 34, 450f * boss.Health / boss.MaxHealth, 7, Red);
+            string cue = boss.Warning ? (boss.Clock < Searchlights.Lock ? "SWEEP" : "LOCKED") :
+                boss.Gate && boss.Open ? "WINCH OPEN" : "VOLLEY";
+            Label(796, 20, 16, cue, Amber);
+        }
+
+        void Banner(float x, float y, float width, string title)
+        {
+            Box(x - width / 2 + 6, y - 28, width, 68, Ink);
+            Box(x - width / 2, y - 34, width, 68, Amber);
+            Box(x - width / 2, y - 31, width, 62, Red);
+            Label(x, y, 34, title, Paper);
+        }
+
+        static void Box(float x, float y, float w, float h, Color tint)
+        {
+            GUI.color = tint;
+            GUI.DrawTexture(new Rect(x, y, w, h), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+        }
+
+        void Label(float x, float y, int size, string title, Color color)
+        {
+            text.fontSize = size;
+            var rect = new Rect(x - 480, y - size, 960, size * 2);
+            text.normal.textColor = Color.black;
+            GUI.Label(new Rect(rect.position + new Vector2(2, 2), rect.size), title, text);
+            text.normal.textColor = color;
+            GUI.Label(rect, title, text);
+        }
+    }
+}

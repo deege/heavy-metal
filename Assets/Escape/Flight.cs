@@ -1,0 +1,405 @@
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using UnityEngine;
+using static UnityEngine.Mathf;
+using static WingRiot.Machine;
+
+[assembly: InternalsVisibleTo("WingRiot.Tests")]
+
+namespace WingRiot
+{
+    internal enum Page { Cover, Chapter, Flight, Lost, Clear }
+    internal enum Machine { Skiff, Drone, Tower, Gargoyle, Bell, Harrier, Sentry, Gatekeeper, Depot }
+    internal enum Ammo { Blade, Bomb, Ember, Saw, Lance, Pulse, Flare }
+
+    internal sealed class Run
+    {
+        internal Page Page { get; private set; }
+        internal Flight Level { get; private set; }
+        float chapterTime;
+
+        internal void Update(float dt, bool confirm, bool back)
+        {
+            if (back || (Page == Page.Clear && confirm))
+            {
+                Page = Page.Cover;
+                Level = null;
+            }
+            else if (Page == Page.Cover && confirm)
+            {
+                Page = Page.Chapter;
+                chapterTime = 0;
+            }
+            else if ((Page == Page.Chapter && (confirm || (chapterTime += dt) >= 9)) ||
+                     (Page == Page.Lost && confirm))
+            {
+                Page = Page.Flight;
+                Level = new Flight();
+            }
+            else if (Page == Page.Flight)
+            {
+                if (Level.Life == 0) Page = Page.Lost;
+                else if (Level.Cleared && Level.Wrecks.Count == 0) Page = Page.Clear;
+            }
+        }
+    }
+
+    /// <summary>All coordinates are in 800-high camera units, relative to bottom centre.</summary>
+    internal sealed class Flight
+    {
+        const int TickRate = 120;
+        internal const float Step = 1f / TickRate, SaddleRadius = 5, BulletRadius = 7;
+        internal const float HalfWidth = 640;
+        // Keep the star, rider and sword visible. Decorative wingtips can cross the edge.
+        const float SideLimit = HalfWidth - 24;
+        internal const float RiderScale = 190f / 232;
+        internal static readonly Vector2 Blade = new Vector2(8, 72) * RiderScale;
+        internal Vector2 Saddle = new(0, 124);
+        internal Vector2 Parallax { get; private set; }
+        // Anchor the hitbox on the bat's back, clear of the rider and her boots.
+        internal Vector2 RiderCenter => Saddle + Vector2.up * 25;
+        internal Vector2 Tip => RiderCenter + Blade;
+        internal int Frame => (int)(Time * 14) % 8 + bank;
+        internal int Life = 4, Score;
+        internal float Time, Invulnerable, Flash;
+        internal bool Cleared;
+        internal Searchlights Boss;
+        internal readonly BombRun Ground = new();
+        internal readonly List<Guard> Guards = new();
+        internal readonly List<Vector2> Shots = new();
+        internal readonly List<Bullet> Bullets = new();
+        internal readonly List<(Vector2 position, float born, Ammo ammo)> Muzzles = new();
+        internal readonly List<(Vector2 position, float born, float size, Ammo ammo)> Sparks = new();
+        internal const float WreckLifetime = 1.1f;
+        internal readonly List<(Vector2 position, float born, Machine type)> Wrecks = new();
+        internal const int SentryAt = 128, GateAt = 256;
+        int bank, waveIndex, routeTicks;
+        float reload;
+
+        /// <summary>Ease from the visible emitter onto the original fan so the first 0.6 seconds
+        /// of travel absorbs the shorter distance from the clapper or lantern.</summary>
+        internal struct Bullet
+        {
+            internal readonly Vector2 Velocity;
+            internal readonly Ammo Style;
+            readonly Vector2 offset;
+            Vector2 path;
+            float launch;
+            internal float LaunchProgress => launch;
+            internal Vector2 Position => path + offset * SmoothStep(1, 0, launch);
+
+            internal Bullet(Vector2 origin, Vector2 velocity, Ammo style, Vector2 offset = default)
+            {
+                path = origin;
+                Velocity = velocity;
+                Style = style;
+                this.offset = offset;
+                launch = 0;
+            }
+
+            internal void Advance()
+            {
+                path += Velocity * Step;
+                launch = Min(1, launch + Step / .6f);
+            }
+        }
+
+        internal sealed class Guard
+        {
+            internal Machine Type;
+            internal Vector2 Position;
+            internal float Age, Next, Home, Hit;
+            internal int Health;
+            internal Vector2 Dive;
+            internal const float DiveTime = 1.65f;
+            internal float Tilt => Type switch
+            {
+                Machine.Bell => Sin(Age * 5) * 14,
+                Machine.Harrier => Sign(Home) * Clamp((Age - 2) * 12, -14, 14),
+                _ => 0
+            };
+            internal Vector2 Muzzle => Position + (Type switch
+            {
+                Machine.Tower => new Vector2(6, -8),
+                Machine.Drone => new Vector2(0, -13),
+                Machine.Bell => new Vector2(Sin(Tilt * Deg2Rad), -Cos(Tilt * Deg2Rad)) * 42,
+                _ => new Vector2(0, -17)
+            });
+
+            /// <summary>Bank in from the edge, pass over Home and peel away on the same side.</summary>
+            internal void Strafe()
+            {
+                float turn = Age - 2;
+                Position = new Vector2(Home + Sign(Home) * 100 * turn * turn, 864 - Age * (198 - 34 * Age));
+            }
+
+            /// <summary>Both fixed barrels follow the bank. Only the outer vanes flap.</summary>
+            internal Vector2 WingGun(int side)
+            {
+                float angle = Tilt * Deg2Rad;
+                var right = new Vector2(Cos(angle), Sin(angle));
+                return Position + side * 27.2f * right - 31 * Vector2.Perpendicular(right);
+            }
+
+            /// <summary>Lock one vector after entry. The player can move off the marked path.</summary>
+            internal void Swoop(Vector2 saddle)
+            {
+                Position = new Vector2(Home, Max(635, 870 - Age * 360));
+                if (Age < .7f) return;
+                if (Dive == Vector2.zero)
+                    Dive = new Vector2(saddle.x - Home, Min(-320, saddle.y - Position.y)).normalized;
+                Position += Dive * (Max(0, Age - DiveTime) * 465);
+            }
+        }
+
+        // Spawn times use travel seconds. The route clock stops during both boss fights.
+        static readonly (int at, Machine type, int x)[] Waves =
+        {
+            // Cellblock. Single lanes, then pairs with a wide opening.
+            (0, Skiff, 0), (3, Skiff, -160), (5, Skiff, 160),
+            (8, Skiff, -220), (8, Skiff, 220), (11, Drone, 0), (14, Skiff, -105),
+            // Armoury. Introduce aimed fire from alternating sides.
+            (16, Tower, -260), (18, Skiff, 165), (20, Skiff, 55), (22, Drone, -100),
+            (24, Tower, 260), (26, Skiff, -165), (28, Skiff, -55), (30, Drone, 100),
+            // Lift. Each bell splits around a clear middle lane.
+            (32, Bell, 0), (35, Skiff, -290), (35, Skiff, 290), (38, Drone, 80),
+            (41, Bell, -175), (43, Skiff, 200), (46, Bell, 175),
+            // Upper cells. Stagger the first dives so the player can change course.
+            (48, Gargoyle, -310), (51, Gargoyle, 310), (54, Skiff, 0),
+            (56, Drone, -180), (58, Drone, 180), (60, Gargoyle, -240), (62, Harrier, 125),
+            // Gun decks. Sweep a line of skiffs across a tower fan.
+            (64, Tower, -320), (65, Skiff, 320), (66, Skiff, 160), (67, Skiff, 0),
+            (69, Drone, -200), (72, Tower, 320), (73, Skiff, -320), (74, Skiff, -160),
+            (75, Skiff, 0), (78, Drone, 200),
+            // First crossing. Winged patrols approach along the bridges.
+            (80, Gargoyle, -400), (81, Gargoyle, 225), (83, Bell, 0),
+            (84, Harrier, -150), (86, Drone, -230), (86, Drone, 230), (89, Gargoyle, 400),
+            (91, Gargoyle, -225), (93, Bell, 95),
+            // Freight lift. Split the escort to leave a bombing lane.
+            (96, Skiff, -235), (96, Skiff, 65), (98, Tower, 340),
+            (100, Drone, -235), (103, Bell, 60), (104, Harrier, 165), (106, Tower, -300),
+            (108, Skiff, -75), (108, Skiff, 275), (110, Drone, 150),
+            // Sentry approach. Rehearse crossing between two fans.
+            (112, Tower, -310), (113, Tower, 310), (115, Skiff, -110), (115, Skiff, 110),
+            (117, Gargoyle, 0), (119, Bell, 0), (121, Drone, -230), (121, Drone, 230),
+            (123, Gargoyle, -330),
+
+            // Ravine. Resume with a staggered pursuit after the Sentry.
+            (130, Skiff, 0), (131, Skiff, -145), (131, Skiff, 145),
+            (133, Gargoyle, 375), (135, Drone, -250), (137, Bell, 130),
+            (139, Gargoyle, -375), (141, Drone, 250), (143, Skiff, -70),
+            // Lift shafts. Pressure the edges, then switch sides.
+            (144, Tower, 405), (145, Bell, -80), (147, Harrier, -130), (148, Drone, 150),
+            (150, Gargoyle, 280), (152, Tower, -405), (153, Bell, 80),
+            (155, Harrier, 130), (156, Drone, -150), (158, Gargoyle, -280),
+            // Lockup. A flight of skiffs folds inward behind the drones.
+            (160, Drone, -210), (160, Drone, 210), (162, Skiff, -380), (162, Skiff, 380),
+            (163, Skiff, -225), (163, Skiff, 225), (164, Skiff, -70), (164, Skiff, 70),
+            (167, Bell, 0), (169, Gargoyle, -335), (171, Gargoyle, 335),
+            (173, Drone, -110), (174, Drone, 110),
+            // Battery. Offset the follow-up salvos to move the gap.
+            (176, Tower, -325), (176, Tower, 85), (178, Skiff, 330), (180, Drone, -80),
+            (183, Bell, -140), (185, Tower, 325), (185, Tower, -85),
+            (187, Gargoyle, -410), (189, Drone, 130), (191, Harrier, -170),
+            // Smelter. Alternate a central target with escorts on the flanks.
+            (192, Bell, 0), (193, Skiff, -240), (193, Skiff, 240), (196, Gargoyle, 0),
+            (198, Drone, -280), (199, Drone, 280), (201, Tower, 0),
+            (203, Skiff, -340), (203, Harrier, 170), (205, Bell, -105),
+            // Armoury exit. Two moving columns with a beat between them.
+            (208, Tower, 295), (209, Drone, -310), (210, Drone, -135),
+            (211, Skiff, 50), (213, Gargoyle, 350), (215, Bell, 130),
+            (217, Tower, -295), (218, Drone, 310), (219, Drone, 135),
+            (220, Skiff, -50), (222, Gargoyle, -350),
+            // Final crossing. No stationary towers over the open drop.
+            (224, Bell, -195), (225, Bell, 195), (227, Gargoyle, -420),
+            (229, Gargoyle, 420), (231, Skiff, 0), (232, Harrier, -185), (232, Harrier, 185),
+            (234, Drone, 280), (235, Drone, -280), (237, Gargoyle, 0),
+            // Gate escort. Leave the last few seconds clear for the first sweep.
+            (240, Tower, -310), (240, Tower, 310), (242, Bell, 0),
+            (244, Drone, -160), (245, Drone, 160), (247, Skiff, -280), (247, Skiff, 280),
+            (249, Gargoyle, -390), (250, Gargoyle, 390), (251, Skiff, 0)
+        };
+
+        internal void Tick(Vector2 move, bool fire, bool bomb = false)
+        {
+            if (Life == 0) return;
+            Time += Step;
+            Invulnerable -= Step;
+            Flash -= Step;
+            // Let the last explosion finish before the clear panel, with combat stopped.
+            while (Muzzles.Count > 0 && Time - Muzzles[0].born > .13f) Muzzles.RemoveAt(0);
+            while (Sparks.Count > 0 && Time - Sparks[0].born > .32f) Sparks.RemoveAt(0);
+            while (Wrecks.Count > 0 && Time - Wrecks[0].born >= WreckLifetime) Wrecks.RemoveAt(0);
+            if (Cleared) return;
+            reload -= Step;
+            Saddle += Vector2.ClampMagnitude(move, 1) * (330 * Step);
+            Saddle.x = Clamp(Saddle.x, -SideLimit, SideLimit);
+            Saddle.y = Clamp(Saddle.y, 60, 516);
+            Parallax = Vector2.Lerp(Parallax, new Vector2(Saddle.x, Saddle.y - 124) * .075f, Step * 5);
+            bank = Abs(move.x) < .25f ? 0 : move.x > 0 ? 16 : 8;
+            if (Boss == null) Advance();
+            else Boss.Tick(this);
+            Ground.Tick(this, routeTicks * Step, bomb);
+            MoveGuards();
+            MoveShots();
+            if (Cleared) return;
+            if (fire && reload <= 0)
+            {
+                Shots.Add(Tip);
+                Flash = .058f;
+                reload = .1f;
+            }
+            for (int i = Bullets.Count - 1; i >= 0; --i)
+            {
+                var bullet = Bullets[i];
+                bullet.Advance();
+                Vector2 position = bullet.Position;
+                if (Touches(position, BulletRadius))
+                {
+                    Sparks.Add((position, Time, 26, bullet.Style));
+                    Damage();
+                    Bullets.RemoveAt(i);
+                }
+                else if (position.y < -15 || Abs(position.x) > HalfWidth + 15 || position.y > 820)
+                    Bullets.RemoveAt(i);
+                else Bullets[i] = bullet;
+            }
+        }
+
+        internal bool Touches(Vector2 point, float radius) =>
+            (point - Saddle).sqrMagnitude <= (radius + SaddleRadius) * (radius + SaddleRadius);
+
+        internal void Damage()
+        {
+            if (Invulnerable > 0 || Cleared) return;
+            Life--;
+            Invulnerable = 1.55f;
+            Sparks.Add((Saddle, Time, 56, Ammo.Ember));
+        }
+
+        void Advance()
+        {
+            routeTicks++;
+            if (routeTicks == SentryAt * TickRate || routeTicks == GateAt * TickRate)
+            {
+                Guards.Clear();
+                Bullets.Clear();
+                Boss = new Searchlights(routeTicks == GateAt * TickRate);
+            }
+            while (waveIndex < Waves.Length && Waves[waveIndex].at * TickRate <= routeTicks)
+            {
+                var (_, type, x) = Waves[waveIndex++];
+                Guards.Add(new Guard { Type = type, Home = x, Next = .97f,
+                    Health = type == Machine.Tower ? 8 : type == Machine.Skiff ? 3 : 4 });
+            }
+        }
+
+        void MoveGuards()
+        {
+            for (int i = Guards.Count - 1; i >= 0; --i)
+            {
+                Guard guard = Guards[i];
+                float age = guard.Age += Step;
+                bool tower = guard.Type == Machine.Tower;
+                bool drone = guard.Type == Machine.Drone;
+                bool diver = guard.Type == Machine.Gargoyle;
+                bool mounted = guard.Type == Machine.Harrier;
+                if (diver) guard.Swoop(Saddle);
+                else if (mounted) guard.Strafe();
+                else if (tower) guard.Position = new Vector2(guard.Home, Max(610, 855 - age * 240) - Max(0, age - 4.5f) * 275);
+                else guard.Position = new Vector2(guard.Home + Sin(age * (drone ? 2 : 1.35f)) * (drone ? 96 : 50),
+                    850 - age * (drone ? 158 : 124));
+                guard.Hit -= Step;
+                if (guard.Position.y < -70 || Abs(guard.Position.x) > HalfWidth + (mounted ? 100 : 70))
+                {
+                    Guards.RemoveAt(i);
+                    continue;
+                }
+                if (Touches(guard.Position, tower ? 40 : 29)) Damage();
+                if (diver || age < guard.Next || guard.Position.y < 200) continue;
+                if (guard.Type == Machine.Bell)
+                {
+                    guard.Next += 2.4f;
+                    Fan(guard.Position, -.59f, 1, .29f, 178, Ammo.Pulse, guard.Muzzle);
+                    Fan(guard.Position, .59f, 1, .29f, 178, Ammo.Pulse, guard.Muzzle);
+                    continue;
+                }
+                guard.Next += tower ? 1.7f : 1.32f;
+                if (mounted)
+                {
+                    // Parallel shots leave the aimed line open between the guns.
+                    Vector2 left = guard.WingGun(-1), right = guard.WingGun(1);
+                    Vector2 target = Saddle - (left + right) * .5f;
+                    float heading = Clamp(Atan2(target.x, -target.y), -.6f, .6f);
+                    Fan(left, heading, 0, 0, 215, Ammo.Lance);
+                    Fan(right, heading, 0, 0, 215, Ammo.Lance);
+                    continue;
+                }
+                float aim = tower ? Clamp(Atan2(Saddle.x - guard.Position.x, Max(120, guard.Position.y - Saddle.y)), -.8f, .8f) : 0;
+                Fan(guard.Position, aim, tower ? 2 : drone ? 1 : 0, drone ? .38f : .22f,
+                    tower ? 183 : 201, tower ? Ammo.Lance : drone ? Ammo.Saw : Ammo.Ember, guard.Muzzle);
+            }
+        }
+
+        internal void Fan(Vector2 origin, float angle, int pairs, float spacing, float speed, Ammo ammo, Vector2? muzzle = null)
+        {
+            Vector2 emitter = muzzle ?? origin;
+            // The bell fires two arcs from the same clapper in one tick.
+            if (Muzzles.Count == 0 || Muzzles[^1].born != Time || Muzzles[^1].position != emitter)
+                Muzzles.Add((emitter, Time, ammo));
+            for (int i = -pairs; i <= pairs; i++)
+            {
+                float a = angle + i * spacing;
+                Bullets.Add(new Bullet(origin, new Vector2(Sin(a), -Cos(a)) * speed, ammo, emitter - origin));
+            }
+        }
+
+        void MoveShots()
+        {
+            for (int i = Shots.Count - 1; i >= 0; --i)
+            {
+                Vector2 p = Shots[i] += Vector2.up * (840 * Step);
+                if (p.y > 820) Shots.RemoveAt(i);
+                else if (Boss != null && Boss.Intercepts(p))
+                {
+                    Shots.RemoveAt(i);
+                    bool hit = Boss.TargetOpen(p);
+                    Sparks.Add((p, Time, hit ? 35 : 18, Ammo.Blade));
+                    if (!hit) continue;
+                    Boss.Hit = .065f;
+                    if (--Boss.Health > 0) continue;
+                    Cleared = Boss.Gate;
+                    Score += Cleared ? 5000 : 1500;
+                    Wrecks.Add((Boss.Center, Time, Cleared ? Machine.Gatekeeper : Machine.Sentry));
+                    if (Cleared)
+                    {
+                        Wrecks.Add((Boss.Lamp(-1), Time + .09f, Machine.Sentry));
+                        Wrecks.Add((Boss.Lamp(1), Time + .18f, Machine.Sentry));
+                        Shots.Clear();
+                    }
+                    Bullets.Clear();
+                    Boss = null;
+                    if (Cleared) return;
+                }
+                else
+                {
+                    foreach (Guard guard in Guards)
+                    {
+                        if ((guard.Position - p).sqrMagnitude > (guard.Type == Machine.Tower ? 2116 : 1444)) continue;
+                        Shots.RemoveAt(i);
+                        guard.Hit = .06f;
+                        bool dead = --guard.Health == 0;
+                        Sparks.Add((p, Time, 28, Ammo.Blade));
+                        if (dead)
+                        {
+                            Wrecks.Add((guard.Position, Time, guard.Type));
+                            Score += 100;
+                            Guards.Remove(guard);
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+    }
+}

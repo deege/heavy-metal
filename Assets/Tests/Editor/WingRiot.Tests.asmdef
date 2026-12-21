@@ -1,0 +1,6 @@
+{
+    "name": "WingRiot.Tests",
+    "references": ["WingRiot", "Unity.InputSystem", "Unity.InputSystem.TestFramework"],
+    "includePlatforms": ["Editor"],
+    "optionalUnityReferences": ["TestAssemblies"]
+}
