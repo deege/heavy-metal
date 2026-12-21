@@ -223,6 +223,92 @@ namespace WingRiot
             Assert.That(level.Ground.Target, Is.Null);
         }
 
+        /// <summary>One bomb follows a moving patrol across a sloped deck and scores each guard just once.</summary>
+        [Test]
+        public void BridgeBlastTracksItsLockAndHitsBothNearbyGuards()
+        {
+            var level = new Flight { Saddle = new Vector2(220, 245) };
+            var ground = level.Ground;
+            var bridge = ground.Bridges[0] = new BridgePatrol(360, 6);
+            var first = bridge.Guards[0];
+            var second = bridge.Guards[1];
+            first.Stride = 690;
+            second.Stride = 720;
+            level.Tick(Vector2.zero, false, true);
+            Assert.That(ground.Target, Is.SameAs(first));
+            Vector2 launchTarget = first.Position;
+            while (ground.Remaining > 0)
+            {
+                Assert.That(ground.Target, Is.SameAs(first));
+                level.Tick(Vector2.right, false);
+                Assert.That(ground.Impact, Is.EqualTo(first.Position));
+            }
+            Assert.That(ground.Target, Is.Null);
+            Assert.That(Vector2.Distance(launchTarget, ground.Impact), Is.GreaterThan(20));
+            Assert.That(first.Wrecked && second.Wrecked, Is.True);
+            Assert.That(first.Kick, Is.Negative);
+            Assert.That(second.Kick, Is.Positive);
+            Assert.That(level.Score, Is.EqualTo(200));
+            level.Saddle = first.Position - Vector2.up * 165;
+            for (int i = 0; i < 120; i++) level.Tick(Vector2.zero, false, true);
+            Assert.That(ground.Target, Is.Null);
+            Assert.That(level.Score, Is.EqualTo(200));
+        }
+
+        /// <summary>A sidestep evades the announced shot. A bomb during the tell cancels it entirely.</summary>
+        [TestCase(false)]
+        [TestCase(true)]
+        public void BridgeGuardCommitsBeforeFiring(bool interrupt)
+        {
+            var level = new Flight { Saddle = new Vector2(92, 460) };
+            var ground = level.Ground;
+            var bridge = ground.Bridges[0] = new BridgePatrol(600, 0);
+            var guard = bridge.Guards[0];
+            guard.Stride = 525;
+            for (int i = 0; i < 75; i++) ground.Tick(level, 0, false);
+            Assert.That(guard.Aim, Is.EqualTo(level.Saddle));
+            Assert.That(ground.Target, Is.SameAs(guard));
+            Assert.That(level.Bullets, Is.Empty);
+            Vector2 direction = (level.Saddle - guard.Lantern).normalized;
+            ground.Tick(level, 0, interrupt);
+            level.Saddle = new Vector2(-300, 124);
+            for (int i = 0; i < 80; i++) ground.Tick(level, 0, false);
+            Assert.That(guard.Wrecked, Is.EqualTo(interrupt));
+            Assert.That(bridge.Guards[1].Wrecked, Is.False);
+            Assert.That(level.Bullets.Count, Is.EqualTo(interrupt ? 0 : 1));
+            if (interrupt)
+            {
+                Assert.That(level.Score, Is.EqualTo(100));
+                Assert.That(guard.Aim, Is.Null);
+                return;
+            }
+            Assert.That(level.Bullets[0].Style, Is.EqualTo(Ammo.Lance));
+            Assert.That(level.Bullets[0].Position, Is.EqualTo(level.Muzzles[0].position));
+            Assert.That(Vector2.Dot(direction, level.Bullets[0].Velocity.normalized), Is.GreaterThan(.999f));
+        }
+
+        /// <summary>Patrols cannot add stray bullets or offer targets during either boss fight.</summary>
+        [TestCase(false)]
+        [TestCase(true)]
+        public void BossSuppressesBridgeFireAndBombLocks(bool gate)
+        {
+            var level = new Flight();
+            var ground = level.Ground;
+            ground.Bridges[0] = new BridgePatrol(400, 0);
+            var guard = ground.Bridges[0].Guards[0];
+            for (int i = 0; i < 140; i++) ground.Tick(level, 0, false);
+            Assert.That(guard.Aim.HasValue, Is.True);
+            level.Boss = new Searchlights(gate);
+            for (int i = 0; i < 600; i++) ground.Tick(level, 0, true);
+            Assert.That(guard.Aim, Is.Null);
+            Assert.That(ground.Target, Is.Null);
+            Assert.That(ground.Remaining, Is.Zero);
+            level.Boss = null;
+            for (int i = 0; i < 60; i++) ground.Tick(level, 0, false);
+            Assert.That(guard.Aim.HasValue, Is.True);
+            Assert.That(level.Bullets, Is.Empty);
+        }
+
         /// <summary>The dive stays on its announced line even if the rider dodges.</summary>
         [Test]
         public void GargoyleCommitsBeforeDiving()

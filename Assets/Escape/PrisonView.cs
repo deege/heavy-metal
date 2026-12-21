@@ -86,19 +86,14 @@ namespace WingRiot
             }
         }
 
-        // Save the elevated patrol walks for the outer ramparts and ravines.
-        static readonly (float height, float angle)[] Decks =
-        {
-            (889, 6), (5050, -6), (6950, -4), (8040, -5), (8535, 7), (14480, -7)
-        };
-
         void Architecture(Flight level)
         {
             casters[0] = casters[1] = casters[2] = Vector4.zero;
             GateDrives(level);
             // Alternate shadow slots for neighboring decks as they cross the viewport.
-            for (int i = 0; i < Decks.Length; i++)
-                Footbridge(level, Decks[i].height, Decks[i].angle, i % 2);
+            var bridges = level.Ground.Bridges;
+            for (int i = 0; i < bridges.Length; i++)
+                Footbridge(bridges[i], level.Time, i % 2);
 
             int room = (int)level.Ground.Scroll / 800;
             if (BombRun.Rooms[room] != "Gorge") room++;
@@ -113,14 +108,12 @@ namespace WingRiot
             }
         }
 
-        /// <summary>Both patrols walk on the deck and turn at the end lanterns.</summary>
-        void Footbridge(Flight level, float height, float angle, int caster)
+        void Footbridge(BridgePatrol bridge, float time, int caster)
         {
-            Vector2 center = Project(level, 0, height, 1.24f);
+            Vector2 center = bridge.Center;
             if (center.y < -200 || center.y > 1070) return;
-            float time = level.Time;
-            Vector2 along = new(Cos(angle * Deg2Rad), Sin(angle * Deg2Rad));
-            Vector2 up = new(-along.y, along.x);
+            float angle = bridge.Angle;
+            Vector2 along = bridge.Along;
             casters[caster] = new Vector4(center.x, center.y, along.x / 1180, along.y / 1180);
             // Both abutments travel with the deck, including its parallax and slope.
             for (int side = -1; side <= 1; side += 2)
@@ -132,16 +125,39 @@ namespace WingRiot
             Draw(art["Walkway"], center + new Vector2(18, -56), 1180, 312, new Color(0, 0, 0, .62f), angle);
             Draw(art["Walkway"], center, 1180, 312, new Color(.79f, .8f, .86f), angle);
             for (int side = -1; side <= 1; side += 2)
+                LampGlow(center + along * (side * 516) + bridge.Up * 48, 74, time);
+        }
+
+        /// <summary>Show the locked firing direction before the lantern fires. A bomb interrupts the tell.</summary>
+        void DrawPatrol(BridgePatrol bridge, float time)
+        {
+            foreach (var guard in bridge.Guards)
             {
-                LampGlow(center + along * (side * 516) + up * 48, 74, time);
-                float stride = time * (side < 0 ? 68 : 81) + height + side * 322;
-                float x = PingPong(stride, 940) - 470;
-                float facing = Repeat(stride, 1880) < 940 ? 1 : -1;
-                Vector2 p = center + along * x + up * (34 + side * 7);
-                Sprite warden = patrol[(int)(stride / 5) % patrol.Length];
-                Draw(warden, p - up * 17, facing * 42, 23, new Color(0, 0, 0, .65f), angle);
-                Draw(warden, p, facing * 42, 49, null, angle);
-                LampGlow(p + along * (13 * facing) - up * 7, 49, time);
+                Vector2 p = guard.Position;
+                if (p.y < -90 || p.y > 850) continue;
+                Sprite warden = patrol[(int)(guard.Stride / 5) % patrol.Length];
+                if (guard.Wrecked)
+                {
+                    float age = time - guard.Ignited;
+                    if (age >= .52f) continue;
+                    float t = age / .52f;
+                    Draw(fireball[(int)(t * fireball.Length)], p, 68, 68);
+                    ScatterSparks(p, age, guard.Ignited, .42f);
+                    Vector2 offset = new(guard.Kick * 114 * t, 252 * t - 295 * t * t);
+                    float fade = 1 - InverseLerp(.48f, 1, t);
+                    Draw(warden, p + offset, guard.Facing * 42, 49, new Color(1, 1, 1, fade),
+                        bridge.Angle - guard.Kick * 285 * t);
+                    continue;
+                }
+                Draw(warden, p - bridge.Up * 17, guard.Facing * 42, 23, new Color(0, 0, 0, .65f), bridge.Angle);
+                Draw(warden, p, guard.Facing * 42, 49, null, bridge.Angle);
+                LampGlow(guard.Lantern, 49, time);
+                if (guard.Aim is not Vector2 aim) continue;
+                Vector2 direction = (aim - guard.Lantern).normalized;
+                float angle = Atan2(direction.x, -direction.y) * Rad2Deg;
+                float size = 32 + guard.Charge * 65;
+                Draw(halo, guard.Lantern, size, size, Hue(Ammo.Lance));
+                Draw(chevron, guard.Lantern + direction * (28 + guard.Charge * 33), 22, 16, null, angle);
             }
         }
 

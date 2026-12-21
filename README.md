@@ -15,7 +15,9 @@ Open this folder in Unity **6000.7.0f1**, load `Assets/Scenes/Escape.unity` and 
 
 Controller X starts unassigned. In Controls, select a row with up/down, press Enter or A, then press the new key or button. Conflicting bindings swap and changes save locally. Esc or Start cancels or closes. Arrows, left stick and menu shortcuts stay available. Use Restore Defaults to reset.
 
-Dodge with the circled star behind the rider. Bomb the red powder barrels when gold brackets appear for 250 points. You can keep firing while bombing. Sidestep the gargoyle's purple arrows. The bronze skull bell fires two fans with a gap down the middle. Harriers ride mechanical hawks and fire parallel shots from their wing guns. Amber beams warn of incoming fans. Fly through the gate opening and fire into the exposed winch.
+Dodge with the circled star behind the rider. Gold brackets mark bomb targets. Powder barrels award 250 points and bridge guards award 100 each. When a guard's lantern flares, sidestep or bomb the guard before it fires. One blast can catch both guards. You can keep firing while bombing.
+
+Sidestep the gargoyle's purple arrows. The bronze skull bell fires two fans with a gap down the middle. Harriers ride mechanical hawks and fire parallel shots from their wing guns. Amber beams warn of incoming fans. Fly through the gate opening and fire into the exposed winch.
 
 Run all EditMode tests in Window → General → Test Runner. They include simulated input and a deterministic playthrough.
 

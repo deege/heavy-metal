@@ -195,17 +195,17 @@ namespace WingRiot
             Hoists(level);
             foreach (var depot in ground.Depots)
             {
-                Vector2 p = ground.OnScreen(depot.World);
+                Vector2 p = depot.Position;
                 if (p.y < -62 || p.y > 862) continue;
                 if (BombRun.Rooms[(int)depot.World.y / 800] == "Lift" && depot.World.y % 800 < 550) Gantry(p.y, dim);
                 Draw(art[depot.Wrecked ? "Crater" : "Powder"], p, 98, 84);
                 if (depot.Wrecked) BurningDepot(p, level.Time - depot.Ignited);
-                if (depot == ground.Target)
-                {
-                    float pulse = 5 * Sin(level.Time * 10);
-                    Draw(sight, p, 120 + pulse, 106 + pulse);
-                }
             }
+            foreach (var bridge in ground.Bridges) DrawPatrol(bridge, level.Time);
+            if (ground.Target == null) return;
+            float pulse = 5 * Sin(level.Time * 10);
+            bool guard = ground.Target is BridgePatrol.Guard;
+            Draw(sight, ground.Target.Position, (guard ? 65 : 120) + pulse, (guard ? 68 : 106) + pulse);
         }
 
         /// <summary>Use the plate's exact footprint and simulation clock so liquid stays registered and pauses with play.</summary>

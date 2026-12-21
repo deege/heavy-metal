@@ -2,17 +2,26 @@ using UnityEngine;
 
 namespace WingRiot
 {
-    /// <summary>World positions stay fixed to the scrolling floor, including the bomb's impact point.</summary>
+    /// <summary>Targeting and blast damage use projected positions so patrols can move above the floor.</summary>
     internal sealed class BombRun
     {
-        internal sealed class Depot
+        internal abstract class GroundTarget
         {
-            internal readonly Vector2 World;
+            internal Vector2 Position;
             internal bool Wrecked;
             internal float Ignited;
-
-            internal Depot(float x, float y) => World = new Vector2(x, y);
         }
+
+        internal sealed class Depot : GroundTarget
+        {
+            internal readonly Vector2 World;
+            internal Depot(float x, float y) => Position = World = new Vector2(x, y);
+        }
+
+        internal readonly BridgePatrol[] Bridges =
+        {
+            new(889, 6), new(5050, -6), new(6950, -4), new(8040, -5), new(8535, 7), new(14480, -7)
+        };
 
         internal const float Speed = 50, GateY = Flight.GateAt * Speed;
         internal static readonly string[] Rooms =
@@ -42,8 +51,8 @@ namespace WingRiot
         internal float Scroll { get; private set; }
         internal float Remaining { get; private set; }
         internal Vector2 Launch { get; private set; }
-        internal Vector2 Impact => OnScreen(destination);
-        internal Depot Target { get; private set; }
+        internal Vector2 Impact { get; private set; }
+        internal GroundTarget Target { get; private set; }
         Vector2 destination;
         float reload;
 
@@ -53,44 +62,68 @@ namespace WingRiot
         internal void Tick(Flight level, float route, bool bomb)
         {
             Scroll = Mathf.Min(route * Speed, GateY);
-            Target = null;
+            foreach (var depot in Depots) depot.Position = OnScreen(depot.World);
+            foreach (var bridge in Bridges) bridge.Move(level);
             reload -= Flight.Step;
             if (Remaining > 0)
             {
+                Impact = Target?.Position ?? OnScreen(destination);
                 Remaining -= Flight.Step;
                 if (Remaining <= 0) Detonate(level);
-                return;
             }
-            if (level.Boss != null || reload > 0) return;
+            else
+            {
+                Target = null;
+                if (level.Boss == null && reload <= 0) Acquire(level, bomb);
+            }
+            foreach (var bridge in Bridges) bridge.ReturnFire(level);
+        }
 
+        /// <summary>Choose the nearest eligible target in the same window as the original barrel lock.</summary>
+        void Acquire(Flight level, bool bomb)
+        {
             Vector2 aim = level.Saddle + Vector2.up * 165;
             float closest = float.PositiveInfinity;
-            foreach (var depot in Depots)
+            void Consider(GroundTarget candidate)
             {
-                Vector2 delta = OnScreen(depot.World) - aim;
-                if (depot.Wrecked || Mathf.Abs(delta.x) > 90 || Mathf.Abs(delta.y) > 145 ||
-                    delta.sqrMagnitude >= closest) continue;
-                Target = depot;
+                Vector2 delta = candidate.Position - aim;
+                if (candidate.Wrecked || Mathf.Abs(delta.x) > 90 || Mathf.Abs(delta.y) > 145 ||
+                    delta.sqrMagnitude >= closest) return;
+                Target = candidate;
                 closest = delta.sqrMagnitude;
             }
+            foreach (var depot in Depots) Consider(depot);
+            foreach (var bridge in Bridges)
+                foreach (var guard in bridge.Guards) Consider(guard);
             if (!bomb) return;
             Launch = level.RiderCenter;
             level.Muzzles.Add((Launch, level.Time, Ammo.Bomb));
-            destination = Target?.World ?? aim + Vector2.up * Scroll;
+            destination = aim + Vector2.up * Scroll;
+            Impact = Target?.Position ?? aim;
             Remaining = Duration;
             reload = .72f;
         }
 
         void Detonate(Flight level)
         {
+            const float radius = 72;
+            Target = null;
             bool hit = false;
             foreach (var depot in Depots)
             {
-                if (depot.Wrecked || (depot.World - destination).sqrMagnitude > 72 * 72) continue;
+                if (depot.Wrecked || (depot.Position - Impact).sqrMagnitude > radius * radius) continue;
                 depot.Wrecked = true;
                 depot.Ignited = level.Time;
                 level.Wrecks.Add((depot.World, level.Time, Machine.Depot));
                 level.Score += 250;
+                hit = true;
+            }
+            foreach (var bridge in Bridges)
+            foreach (var guard in bridge.Guards)
+            {
+                if (guard.Wrecked || (guard.Position - Impact).sqrMagnitude > radius * radius) continue;
+                guard.KnockBack(Impact, level.Time);
+                level.Score += 100;
                 hit = true;
             }
             level.Sparks.Add((Impact, level.Time, hit ? 96 : 40, Ammo.Bomb));
