@@ -5,10 +5,15 @@ namespace WingRiot
 {
     internal sealed partial class FlightView
     {
-        readonly Sprite[] wyvern, knight, chime, airship;
+        readonly Sprite[] wyvern, knight, stonewing, cantor, sanctum, airship;
+        readonly Material canal = new(Resources.Load<Shader>("Coast"));
         readonly Material clouds = new(Resources.Load<Shader>("Coast"));
         static readonly string[] Fossils = { "Crag", "Strata", "Burial", "Talons", "Thorax", "Jawbone" };
-        static readonly string[] City = { "Borough", "Abbey", "Turrets", "Procession", "Spire", "Basilica" };
+        static readonly string[] City =
+        {
+            "Borough", "Procession", "Borough", "Abbey", "Turrets", "Procession", "Abbey", "Basilica",
+            "Turrets", "Abbey", "Borough", "Procession", "Turrets", "Basilica", "Abbey", "Basilica"
+        };
 
         readonly Material scenery = new(Resources.Load<Shader>("ChapterInk"));
         readonly Material comic = new(Resources.Load<Shader>("ChapterInk"));
@@ -27,9 +32,35 @@ namespace WingRiot
             System.Array.Clear(casters, 0, casters.Length);
             var ground = f.Ground;
             bool gorge = f.Land.Gorge;
-            var plates = gorge ? Fossils : City;
+            if (gorge) GorgeWalls(f, ground);
+            else BellCity(f);
+            foreach (var site in f.Land.Sites)
+            {
+                var p = site.Position;
+                if (Abs(p.y - 400) > 565) continue;
+                if (gorge) Draw(art["Crag"], p, 274, 274, new Color(.53f,.53f,.53f), light: scenery);
+                if (site is GorgePost post && !post.Wrecked) DrawPost(post, f.Duel == null);
+                else Draw(art[site.Wrecked ? "Crater" : "Powder"], p, 98, 84);
+                if (site.Wrecked) BurningDepot(p, f.Time - site.Ignited);
+            }
+            for (int i = 0; i < 12; i++)
+            {
+                int side = i % 2 == 0 ? -1 : 1;
+                Vector2 p = Project(f, side * (567 + 66 * Cos(i * 2)), i * 396, 1.38f);
+                p.y = Repeat(p.y + 519, 2376) - 519;
+                if (gorge && i < 6 && Abs(p.y - 400) < 870)
+                    Draw(art[Fossils[3 + i % 3]], p, 780, 780, new Color(.68f,.68f,.68f), side * 8, scenery);
+                Vector2 wisp = Project(f, side * 367 + 147 * Cos(i + f.Time * .23f), i * 438, 1.8f + .24f * (i % 3));
+                wisp.y = Repeat(wisp.y + 200, 1250) - 200;
+                Draw(mist, wisp, 686, 246, gorge ? new Color(.83f,.31f,.21f,.27f) : new Color(.26f,.46f,.42f,.23f), -18);
+            }
+            if (ground.Target != null) Draw(sight, ground.Target.Position, 115 + 6 * Sin(f.Time * 10), 110);
+        }
+
+        void GorgeWalls(Flight f, BombRun ground)
+        {
             var center = new Vector2(0, 400);
-            Draw(beam, center, 1280, 800, gorge ? new Color(.18f, .075f, .14f) : new Color(.063f, .169f, .165f));
+            Draw(beam, center, 1280, 800, new Color(.18f, .075f, .14f));
             for (int layer = 0; layer < 3; layer++)
             {
                 float depth = .41f + layer * .27f;
@@ -42,35 +73,44 @@ namespace WingRiot
                     Vector2 p = Project(f, x, i * step + layer * 141, depth);
                     if (Abs(p.y - 400) > 985) continue;
                     float w = 1220 - layer * 155 + 120 * Sin(i * 4.12f);
-                    int index = (i + i / 4 + 3 * layer) % plates.Length;
+                    int index = (i + i / 4 + 3 * layer) % Fossils.Length;
                     var tint = Color.Lerp(new Color(.32f, .33f, .33f), new Color(.80f, .81f, .8f), layer * .45f);
-                    float turn = (gorge ? 24 : 7) * Sin(i * 2.3f + layer);
-                    Draw(art[plates[index]], p + new Vector2(21, -47), w, w, new Color(0, 0, .03f, .56f), turn);
-                    Draw(art[plates[index]], p, w, w, tint, turn, scenery);
+                    float turn = 24 * Sin(i * 2.3f + layer);
+                    Draw(art[Fossils[index]], p + new Vector2(21, -47), w, w, new Color(0, 0, .03f, .56f), turn);
+                    Draw(art[Fossils[index]], p, w, w, tint, turn, scenery);
                 }
             }
             Draw(beam, center, 1280, 800, new Color(.015f, .015f, .015f, .21f));
-            foreach (var site in f.Land.Sites)
+        }
+
+        /// <summary>Each bank spans two caches. Decks stay at gameplay depth so bomb locks never slide.
+        /// Draw upstream first so the near roofs overlap the next street.</summary>
+        void BellCity(Flight f)
+        {
+            float scroll = f.Ground.Scroll;
+            canal.SetVector(TideId, new Vector4(f.Time, scroll, f.Parallax.x, 0));
+            Draw(beam, new Vector2(0, 400), 1280, 800, light: canal);
+            const int span = 790;
+            // The camera frames the roofs 120 units above the midpoint of each wharf and crossing.
+            float first = f.Land.Sites[0].World.y + span * .25f + 120;
+            int nearest = FloorToInt((scroll - first) / span);
+            for (int i = nearest + 2; i >= nearest; i--)
             {
-                var p = site.Position;
-                if (Abs(p.y - 400) > 565) continue;
-                Draw(art[gorge ? "Crag" : "Borough"], p, 274, 274, new Color(.53f,.53f,.53f), light: scenery);
-                if (site is GorgePost post && !post.Wrecked) DrawPost(post, f.Duel == null);
-                else Draw(art[site.Wrecked ? "Crater" : "Powder"], p, 98, 84);
-                if (site.Wrecked) BurningDepot(p, f.Time - site.Ignited);
+                float y = first + i * span - scroll;
+                if (y < -560 || y > 1360) continue;
+                string plate = City[(i + City.Length) % City.Length];
+                Draw(art[plate], new Vector2(0, y), 1280, 1120, new Color(.74f, .78f, .8f));
             }
-            for (int i = 0; i < 12; i++)
+            // Nearby pinnacles pass outside the decks. The current and mist move independently.
+            for (int i = 0; i < 4; i++)
             {
                 int side = i % 2 == 0 ? -1 : 1;
-                Vector2 p = Project(f, side * (567 + 66 * Cos(i * 2)), i * 396, 1.38f);
-                p.y = Repeat(p.y + 519, 2376) - 519;
-                if (i < 6 && Abs(p.y - 400) < 870)
-                    Draw(art[plates[3 + i % 3]], p, 780, 780, new Color(.68f,.68f,.68f), side * 8, scenery);
-                Vector2 wisp = Project(f, side * 367 + 147 * Cos(i + f.Time * .23f), i * 438, 1.8f + .24f * (i % 3));
-                wisp.y = Repeat(wisp.y + 200, 1250) - 200;
-                Draw(mist, wisp, 686, 246, gorge ? new Color(.83f,.31f,.21f,.27f) : new Color(.26f,.46f,.42f,.46f), -18);
+                Vector2 p = Project(f, side * 648, i * 724, 1.32f);
+                p.y = Repeat(p.y + 460, 2896) - 460;
+                if (Abs(p.y - 400) > 840) continue;
+                Draw(art["Spire"], p + new Vector2(18, -32), 369, 738, new Color(0, 0, .06f, .54f));
+                Draw(art["Spire"], p, 369, 738, new Color(.65f, .71f, .74f));
             }
-            if (ground.Target != null) Draw(sight, ground.Target.Position, 115 + 6 * Sin(f.Time * 10), 110);
         }
 
         /// <summary>Frame zero is the release pose. The hollow ring contracts during the final windup.</summary>
@@ -108,16 +148,30 @@ namespace WingRiot
         {
             float a = guard.Age;
             var p = guard.Position;
-            bool smallBell = guard.Type == Machine.Chorister;
-            bool dragon = guard.Type == Machine.Whelp;
-            var poses = dragon ? fleet[Machine.Whelp] : smallBell ? chime : airship;
-            int index = smallBell ? (int)(Repeat((a - guard.Next) / 2.12f, 1) * 16) % 16 : (int)(a * 25) % 16;
-            float w = dragon ? 173 : smallBell ? 92 : 155;
-            float h = dragon ? 115 : smallBell ? 130 : 87;
-            float angle = dragon ? -Sign(guard.Home) * 22 : smallBell ? 0 : 9 * Sin(3 * a);
-            Draw(poses[index], p + new Vector2(9,-16), w, h, new Color(0,0,0,.6f), angle);
-            Draw(poses[index], p, w, h, null, angle, smallBell ? scenery : null);
+            if (guard.Type is Machine.Chorister or Machine.Cantor)
+                DrawStonewing(guard.Type == Machine.Cantor ? cantor : stonewing, p, 159, guard.Next - a);
+            else
+            {
+                bool dragon = guard.Type == Machine.Whelp;
+                var pose = (dragon ? fleet[Machine.Whelp] : airship)[(int)(a * 25) % 16];
+                float w = dragon ? 173 : 155, h = dragon ? 115 : 87;
+                float angle = dragon ? -Sign(guard.Home) * 22 : 9 * Sin(3 * a);
+                Draw(pose, p + new Vector2(9,-16), w, h, new Color(0,0,0,.6f), angle);
+                Draw(pose, p, w, h, null, angle);
+            }
             if (guard.Hit > 0) Draw(halo, p, 92, 92);
+        }
+
+        /// <summary>The gem sits 41 pixels below frame centre. Each downstroke ends on the shot.</summary>
+        void DrawStonewing(Sprite[] poses, Vector2 center, float width, float countdown)
+        {
+            int index = RoundToInt(Repeat(-countdown * 3 / 2.12f, 1) * 16) % 16;
+            Vector2 p = center + Vector2.up * (width * 41 / 340 - 17);
+            float height = width * 288 / 340;
+            Draw(poses[index], p + new Vector2(12, -26), width, height, new Color(0, 0, 0, .51f));
+            Draw(poses[index], p, width, height);
+            if (countdown > 0 && countdown < .46f)
+                Draw(halo, center + Vector2.down * 17, width * .47f, width * .47f, new Color(1, .32f, .1f, 1 - countdown));
         }
 
         void DrawDuel(Duel duel)
@@ -152,9 +206,14 @@ namespace WingRiot
                     float countdown = bells.Strike(side) - bells.Phase;
                     if (side == 0 && countdown < -.6f) countdown = 3.48f - bells.Phase;
                     int pose = RoundToInt(Repeat(-countdown * 12, 16)) % 16;
-                    float w = side == 0 ? 247 : 177;
-                    Draw(art["Spire"], tower + Vector2.down * 82, w * 1.72f, w * 1.72f, new Color(.48f,.52f,.5f), light: scenery);
-                    Draw(chime[pose], tower + Vector2.up * (w * .28f), w, w * 328 / 232, light: scenery);
+                    if (side == 0)
+                    {
+                        Vector2 body = tower + Vector2.up * 44;
+                        Draw(sanctum[pose], body + new Vector2(21, -35), 418, 320, new Color(0, 0, 0, .58f));
+                        Draw(sanctum[pose], body, 418, 320);
+                    }
+                    else
+                        DrawStonewing(side < 0 ? stonewing : cantor, tower + Vector2.up * 17, bells.Final ? 234 : 310, countdown);
                     if (countdown > 0 && countdown < .78f)
                         Draw(halo, tower, 145, 145, new Color(1,.44f,.1f,1 - countdown));
                     if (countdown <= 0 && countdown > -.48f)

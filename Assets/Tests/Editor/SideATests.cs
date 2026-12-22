@@ -5,6 +5,39 @@ namespace WingRiot
 {
     internal sealed class SideATests
     {
+        /// <summary>Both stone fliers replace the floating bells. Each cache must stay on a dock or bridge.</summary>
+        [Test]
+        public void CanalRouteHasGargoylesAndGroundedCaches()
+        {
+            var f = new Flight(3);
+            var district = f.Land;
+            for (int i = 0; i < district.Sites.Length; i++)
+            {
+                Vector2 point = district.Sites[i].World;
+                Assert.That(point.y, Is.EqualTo(650 + i * 395));
+                Assert.That(i % 2 == 0 ? -point.x : point.x, Is.InRange(90f, 218f));
+            }
+            for (int second = 1; second < 112; second++) district.Advance(f, second * 120, 120);
+            Assert.That(f.Guards.Exists(g => g.Type == Machine.Chorister), Is.True);
+            Assert.That(f.Guards.Exists(g => g.Type == Machine.Cantor), Is.True);
+            Assert.That(f.Guards.Exists(g => g.Type == Machine.Bell), Is.False);
+        }
+
+        /// <summary>On the first toll the diving twin remains vulnerable and emits its fan at the marked chest.</summary>
+        [Test]
+        public void GargoyleDiveMovesTheTargetAndShotOriginTogether()
+        {
+            var f = new Flight(3);
+            var twins = new Bells(false);
+            Vector2 perch = twins.Target;
+            for (int i = 0; i < 120 && f.Toll == 0; i++) twins.Tick(f);
+            Assert.That(f.Toll, Is.EqualTo(1));
+            Assert.That(twins.Target.y, Is.LessThan(perch.y - 75));
+            Assert.That(f.Muzzles[0].position, Is.EqualTo(twins.Target));
+            Assert.That(twins.Intercept(f, perch), Is.False);
+            Assert.That(twins.Intercept(f, twins.Target), Is.True);
+        }
+
         /// <summary>Advance the clear prompt and confirm that retry preserves each selection.</summary>
         [Test]
         public void ChaptersAdvanceInSongOrder()

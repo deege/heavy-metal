@@ -44,7 +44,8 @@ namespace WingRiot
             [Machine.Scorpion] = new[] { Part.Talons, Part.Bolt, Part.Talons, Part.Skull },
             [Machine.Oracle] = new[] { Part.Lens, Part.Skull, Part.Stone },
             [Machine.Whelp] = new[] { Part.Pinion, Part.Skull, Part.Talons, Part.Pinion },
-            [Machine.Chorister] = new[] { Part.Bell, Part.Stone, Part.Clapper, Part.Skull },
+            [Machine.Chorister] = new[] { Part.Stone, Part.Wing, Part.Talons, Part.Stone, Part.Skull },
+            [Machine.Cantor] = new[] { Part.Stone, Part.Wing, Part.Pinion, Part.Stone, Part.Skull },
             [Machine.Escort] = new[] { Part.Wing, Part.Vent, Part.Lens, Part.Ratchet },
             [Machine.Seal] = new[] { Part.Stone, Part.Lens, Part.Stone },
             [Machine.Depot] = new[] { Part.Planks, Part.Bolt, Part.Planks, Part.Bolt }

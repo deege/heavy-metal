@@ -21,11 +21,11 @@ namespace WingRiot
         };
         static readonly Machine[][] TowerWaves =
         {
-            new[] { Chorister, Gargoyle, Bell }, new[] { Bell, Moth, Chorister }, new[] { Harrier, Bell, Skiff },
-            new[] { Maiden, Gargoyle, Chorister }, new[] { Chorister, Drone, Bell }, new[] { Bell, Harrier, Moth },
-            new[] { Maiden, Chorister, Gargoyle }, new[] { Chorister, Bell, Harrier }, new[] { Moth, Maiden, Bell },
-            new[] { Bell, Skiff, Chorister }, new[] { Gargoyle, Chorister, Maiden }, new[] { Harrier, Bell, Drone },
-            new[] { Maiden, Harrier, Bell }, new[] { Chorister, Moth, Gargoyle }, new[] { Bell, Chorister, Bell }
+            new[] { Chorister, Gargoyle, Cantor }, new[] { Cantor, Moth, Chorister }, new[] { Harrier, Cantor, Skiff },
+            new[] { Maiden, Gargoyle, Chorister }, new[] { Chorister, Drone, Cantor }, new[] { Cantor, Harrier, Moth },
+            new[] { Maiden, Chorister, Gargoyle }, new[] { Chorister, Cantor, Harrier }, new[] { Moth, Maiden, Cantor },
+            new[] { Cantor, Skiff, Chorister }, new[] { Gargoyle, Chorister, Maiden }, new[] { Harrier, Cantor, Drone },
+            new[] { Maiden, Harrier, Cantor }, new[] { Chorister, Moth, Gargoyle }, new[] { Cantor, Chorister, Cantor }
         };
 
         // Two ledges per district. Leave powder caches between overlapping waves.
@@ -42,6 +42,8 @@ namespace WingRiot
             for (int i = 0; i < Sites.Length; i++)
             {
                 float x = (i % 2 == 0 ? -1 : 1) * (190 + 115 * Sin(i * 1.7f));
+                // Keep the city caches between the pier posts and clear of the riverside lamps.
+                if (!gorge) x = Sign(x) * Clamp(Abs(x), 90, 218);
                 float y = 650 + i * 395;
                 // A scorpion and an oracle keep powder on the next ledge, just inside blast range.
                 if (gorge && (i == 5 || i == 16))
@@ -80,7 +82,7 @@ namespace WingRiot
             if (beat == 13 && row >= 7) Send(1, -x);
         }
 
-        /// <summary>Small dragons strafe through a shallow dive. Bell carriers stop to toll.
+        /// <summary>Small dragons strafe through a shallow dive. Stone gargoyles stoop to fire.
         /// Escorts with a narrow home lane enter the flagship arena from below.</summary>
         internal static bool Move(Flight f, Flight.Guard g)
         {
@@ -88,8 +90,12 @@ namespace WingRiot
             g.Hit -= Flight.Step;
             if (g.Type == Whelp)
                 g.Position = new Vector2(side * (656 - 270 * a), 845 - 380 * Sin(a * .62f));
-            else if (g.Type == Chorister)
-                g.Position = new Vector2(g.Home + 65 * Sin(a * 1.6f), Max(590, 892 - a * 264) - Max(0, a - 3.8f) * 233);
+            else if (g.Type is Chorister or Cantor)
+            {
+                float stoop = Max(0, 1 - Abs(Repeat(g.Next - a + .6f, 2.12f) - .6f) / .6f);
+                g.Position = new Vector2(g.Home + (g.Type == Cantor ? 104 : 65) * Sin(a * 1.6f),
+                    Max(590, 892 - a * 264) - Max(0, a - 3.8f) * 233 - 54 * stoop * stoop);
+            }
             else if (Abs(g.Home) < 100)
                 g.Position = new Vector2(side * 480, -80 + a * 197);
             else
@@ -97,7 +103,13 @@ namespace WingRiot
             if (a > 7 || g.Position.y < -100 || g.Position.y > 920 || Abs(g.Position.x) > 758) return false;
             if (f.Touches(g.Position, 29)) f.Damage();
             if (a < g.Next || g.Position.y < 270 || g.Position.y > 720 || Abs(g.Position.x) > 590) return true;
-            if (g.Type == Chorister)
+            if (g.Type == Cantor)
+            {
+                f.Fan(g.Muzzle, -.59f, 1, .29f, 178, Ammo.Pulse);
+                f.Fan(g.Muzzle, .59f, 1, .29f, 178, Ammo.Pulse);
+                g.Next += 2.12f;
+            }
+            else if (g.Type == Chorister)
             {
                 f.Fan(g.Muzzle, -side * .33f, 2, .31f, 174, Ammo.Pulse, accent: Ammo.Ember);
                 g.Next += 2.12f;

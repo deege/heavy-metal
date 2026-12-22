@@ -100,14 +100,22 @@ namespace WingRiot
 
     internal sealed class Bells : Duel
     {
-        internal Bells(bool final) : base(final ? "GREAT BELFRY" : "TWIN BELFRIES", final, final ? 194 : 91) { }
+        internal Bells(bool final) : base(final ? "CATHEDRAL GUARDIAN" : "TWIN GARGOYLES", final, final ? 194 : 91) { }
         internal override Machine Debris => Machine.Chorister;
         internal float Phase => Repeat(Age, 5.4f);
         internal int Lead => (int)(Age / 5.4f) % 2 == 0 ? -1 : 1;
         internal int Active => Final ? 0 : Lead;
         internal override Vector2 Target => Tower(Active);
         internal override string Cue => Final && Phase > 2.8f ? "GREAT TOLL" : Phase < 1.62f ? "CALL" : "ANSWER";
-        internal Vector2 Tower(int side) => new(side * (Final ? 303 : 186), side == 0 ? 604 : 570);
+        /// <summary>The target and muzzle follow the chest through the dive and recoil.</summary>
+        internal Vector2 Tower(int side)
+        {
+            if (side == 0) return new Vector2(0, 539 + 9 * Sin(Age * 2.3f));
+            float windup = Clamp01(1 - Abs(Phase - Strike(side)) / .86f);
+            float dive = SmoothStep(0, 1, windup);
+            return new Vector2(side * ((Final ? 328 : 224) + 33 * Sin(Age * 2) - 49 * dive),
+                570 + 23 * Cos(Age * 3 + side) - 103 * dive);
+        }
         internal float Strike(int side) => side == Lead ? .96f : side == 0 ? 1.79f : Final ? 2.62f : 1.98f;
         int beat;
 

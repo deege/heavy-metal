@@ -38,7 +38,10 @@ namespace WingRiot
                 fleet[type] = Frames(type.ToString(), 16);
             wyvern = Frames("Wyvern", 16);
             knight = Frames("BoneKnight", 16);
-            chime = Frames("Carillon", 16);
+            stonewing = Frames("Stonewing", 16);
+            cantor = Frames("Cantor", 16);
+            sanctum = Frames("Sanctum", 16);
+            canal.EnableKeyword("CANAL");
             airship = Frames("TempestShip", 16);
             clouds.EnableKeyword("CLOUDS");
             pieces = BreakupSheet(art["Wreckage"].texture);
@@ -125,6 +128,7 @@ namespace WingRiot
             UnityEngine.Object.Destroy(comic);
             UnityEngine.Object.Destroy(scenery);
             UnityEngine.Object.Destroy(clouds);
+            UnityEngine.Object.Destroy(canal);
             UnityEngine.Object.Destroy(sea);
             UnityEngine.Object.Destroy(surf);
             UnityEngine.Object.Destroy(emergence);
@@ -336,7 +340,7 @@ namespace WingRiot
             {
                 if (guard.Type is Machine.Kite or Machine.Wraith or Machine.Spinner or Machine.Wasp or Machine.Herald)
                     DrawGorgeFlier(guard);
-                else if (guard.Type is Machine.Whelp or Machine.Chorister or Machine.Escort) DrawReinforcement(guard);
+                else if (guard.Type is Machine.Whelp or Machine.Chorister or Machine.Cantor or Machine.Escort) DrawReinforcement(guard);
                 else if (level.Coast == null || guard.SharedFlier) DrawGuard(guard);
                 else if (!guard.Surface) SeaGuard(guard, level.Time);
             }

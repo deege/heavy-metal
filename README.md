@@ -23,7 +23,7 @@ Dodge with the circled star behind the rider. Gold brackets mark bomb targets. B
 
 **2. Bad to the Bone** — Bone Gorge has 11 fliers and four ground enemies. Bomb the Bone Ballista, Ossuary Mortar, Crag Scorpion and Grave Oracle before their orange rings close. Lead the Ribcage Rider across the gorge. Move away from the Wyvern’s hollow tail markers before the spine sweeps in.
 
-**3. Hell’s Bells** — Follow the gold target between the Twin Belfries. Slip through the crossing spreads before the Great Belfry’s slow ring arrives.
+**3. Hell’s Bells** — Follow the canal and bomb the wharves and bridges. Track the gold target as the Twin Gargoyles dive. Shoot the Cathedral Guardian’s rose window and slip through the crossing spreads before the Great Toll expands.
 
 **4. Ridin’ the Storm Out** — Bomb the three pink-ringed seals on the Drowned Coast to awaken the optional Abyssal Queen. Destroy both arms and attack her heart. Watch for Cloudbreaker’s silhouette, then break the Storm Flagship’s guns and fire into the engine. Leave purple lanes before lightning strikes.
 
@@ -39,7 +39,7 @@ The current heroine and bat are in `Source/Ironworks/Rider.blend` alongside the 
 
 The prison uses selected POLYGON Dark Fortress pieces by Synty Studios under the project's [Synty Store license](https://syntystore.com/pages/licences-overview). Keep editable scenes private. `Source/PrisonDistricts.blend` contains the route in frames 1–17. Its Python script builds on `PrisonWorld.blend` and `PrisonWorld.py` and renders to `Source/DistrictRenders`. Unity uses the flattened scenery and `Resources/Flow` masks for animated water and molten metal.
 
-The wordless chapter cards use AI-assisted illustrations. The Unity chapter shader applies the [campaign palettes](CAMPAIGN.md#original-chapter-palettes) separately from the combat cues. In `Source/SideA`, `Chapters.py` builds the original flying creatures, belfry and airship. `Gorge.py` renders the Bone Gorge reinforcements and ground defenders. `Overpass.py` adapts licensed Dark Fortress fossils, towers and statues for Bone Gorge and the Bell Towers.
+The wordless chapter cards use AI-assisted illustrations. The Unity chapter shader applies the [campaign palettes](CAMPAIGN.md#original-chapter-palettes) separately from the combat cues. In `Source/SideA`, `Chapters.py` builds the dragons and airship, `Gorge.py` renders the gorge defenders and `Overpass.py` adapts licensed Dark Fortress fossils for Bone Gorge. `BellCity/City.py` models the canal districts with selected Dark Fortress statues. `BellCity/Wardens.py` renders the original stone gargoyles and Cathedral Guardian.
 
 Audio cues are synthesized in Unity. No licensed recordings.
 

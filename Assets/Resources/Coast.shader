@@ -16,7 +16,7 @@ Shader "Wing Riot/Storm sea"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
-            #pragma multi_compile_local _ SHORE EMERGE BREAKERS CLOUDS
+            #pragma multi_compile_local _ SHORE EMERGE BREAKERS CLOUDS CANAL
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
             TEXTURE2D(_MainTex);
@@ -68,7 +68,24 @@ Shader "Wing Riot/Storm sea"
                 half3 midnight = SRGBToLinear(half3(31,24,54)/255);
                 half3 purple = SRGBToLinear(half3(101,84,127)/255);
                 half3 lavender = SRGBToLinear(half3(185,166,216)/255);
-                #if defined(CLOUDS)
+                #if defined(CANAL)
+                    // Blackwater moves below the quays. Bridge shadows stay locked to the crossing.
+                    float x = (uv.x-.5)*1280;
+                    float y = uv.y*800 + _Tide.y;
+                    float2 current = float2(x-_Tide.z*.23, uv.y*800+_Tide.y*.77+t*16);
+                    float eddy = Noise(current*float2(.013,.021)+float2(.13*t,0));
+                    float ripple = Noise(current*float2(.037,.28)+eddy*2.7);
+                    float shimmer = ripple + .26*Noise(current*float2(.007,.094)-t*.22);
+                    float nearBank = smoothstep(143,275,abs(x)+eddy*23);
+                    float3 water = lerp(float3(16,43,42),float3(53,100,93),eddy*.72);
+                    water += float3(42,62,58)*smoothstep(.86,1.22,shimmer);
+                    water *= 1-.58*nearBank;
+                    float span = frac((y-255)/790+.5)*790-395;
+                    water *= .55+.45*smoothstep(115,215,abs(span+17));
+                    float glint = max(0,1-abs(abs(x+21*(ripple-.5))-245)/29);
+                    water += float3(128,86,31)*glint*smoothstep(.64,1.13,shimmer)*smoothstep(.12,.95,eddy);
+                    return half4(SRGBToLinear(water/255),1);
+                #elif defined(CLOUDS)
                     // Wind shears across the shelf and curls around the calm eye above the fleet.
                     float2 q = (uv-.5)*float2(1.6,1);
                     float r = length(q);

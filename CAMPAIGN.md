@@ -10,7 +10,7 @@ The wardens sell access to the sky and treat bats as inventory. The ordered rows
 |---|---|---|---|
 | 1. Escape | Cliffside Prison | Searchlight Sentry sweeps, stops and fires a fan along the lit lane. | Gatekeeper drops sections between opposing sweeps. Slip through and shoot the winch. |
 | 2. Bad to the Bone | Bone Gorge | Ribcage Rider dives between ribs, fires across the gap and climbs out opposite. | Bone Wyvern weaves through the skeleton, alternating broad fans. A late tail sweep forces a lane change through the last fan. |
-| 3. Hell’s Bells | The Bell Towers | Twin Belfries trade staggered volleys. | Great Belfry conducts three crossing spreads and a slow expanding ring. The warning gets out before she silences it. |
+| 3. Hell’s Bells | The Bell Towers | Twin Gargoyles dive over the canal and trade staggered volleys. | The Cathedral Guardian and its gargoyles fire three crossing spreads. A slow ring expands from its rose window. The warning gets out before she silences it. |
 | 4. Ridin’ the Storm Out | The Stormline | Lightning silhouettes Cloudbreaker before it bursts through a cloud bank and fires. | Storm Flagship calls escorts from the flanks and below. Lightning marks lanes while the broadside travels. |
 | 5. Self Control | The Far Shore | Millwing Squadron threads fast bursts through slow spreads. | The Pursuer starts with escorts, then alternates a spiral and aimed bursts before overlapping them. Only after the duel does the prison transport pass below. |
 
