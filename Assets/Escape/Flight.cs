@@ -9,24 +9,32 @@ using static WingRiot.Machine;
 namespace WingRiot
 {
     internal enum Page { Cover, Chapter, Flight, Lost, Clear }
-    internal enum Machine { Skiff, Drone, Tower, Gargoyle, Bell, Harrier, Sentry, Gatekeeper, Depot }
-    internal enum Ammo { Blade, Bomb, Ember, Saw, Lance, Pulse, Flare }
+    internal enum Machine { Skiff, Drone, Tower, Gargoyle, Bell, Harrier, Sentry, Gatekeeper, Depot, Lancer, Siren, Thunder, Eel, Corsair, Archer, Arm, Leviathan, Queen }
+    internal enum Ammo { Blade, Bomb, Ember, Saw, Lance, Pulse, Flare, Shell, Harpoon, Tempest, Pearl }
 
     internal sealed class Run
     {
         internal Page Page { get; private set; }
         internal Flight Level { get; private set; }
+        internal bool Coast { get; private set; }
         float chapterTime;
+
+        internal void Select(bool coast)
+        {
+            if (Page == Page.Cover) Coast = coast;
+        }
 
         internal void Update(float dt, bool confirm, bool back)
         {
-            if (back || (Page == Page.Clear && confirm))
+            if (back || (Page == Page.Clear && Coast && confirm))
             {
                 Page = Page.Cover;
                 Level = null;
             }
-            else if (Page == Page.Cover && confirm)
+            else if ((Page == Page.Cover || Page == Page.Clear) && confirm)
             {
+                if (Page == Page.Clear) Coast = true;
+                Level = null;
                 Page = Page.Chapter;
                 chapterTime = 0;
             }
@@ -34,7 +42,7 @@ namespace WingRiot
                      (Page == Page.Lost && confirm))
             {
                 Page = Page.Flight;
-                Level = new Flight();
+                Level = new Flight(Coast);
             }
             else if (Page == Page.Flight)
             {
@@ -64,6 +72,12 @@ namespace WingRiot
         internal float Time, Invulnerable, Flash;
         internal bool Cleared;
         internal Searchlights Boss;
+        internal readonly DrownedCoast Coast;
+
+        internal Flight(bool coast = false)
+        {
+            if (coast) Coast = new DrownedCoast();
+        }
         internal readonly BombRun Ground = new();
         internal readonly List<Guard> Guards = new();
         internal readonly List<Vector2> Shots = new();
@@ -80,46 +94,69 @@ namespace WingRiot
         /// of travel absorbs the shorter distance from the clapper or lantern.</summary>
         internal struct Bullet
         {
-            internal readonly Vector2 Velocity;
+            internal Vector2 Velocity;
+            readonly float turn;
             internal readonly Ammo Style;
             readonly Vector2 offset;
             Vector2 path;
             float launch;
             internal float LaunchProgress => launch;
+            // Only the inked core is solid. Sparks, serrations and trails are harmless.
+            internal float Radius => Style switch
+            {
+                Ammo.Shell => 17,
+                Ammo.Tempest => 20,
+                Ammo.Pearl => 32,
+                Ammo.Saw => 11,
+                Ammo.Pulse => 10,
+                Ammo.Harpoon => 9,
+                _ => BulletRadius
+            };
             internal Vector2 Position => path + offset * SmoothStep(1, 0, launch);
 
-            internal Bullet(Vector2 origin, Vector2 velocity, Ammo style, Vector2 offset = default)
+            internal Bullet(Vector2 origin, Vector2 velocity, Ammo style, Vector2 offset = default, float turn = 0)
             {
                 path = origin;
                 Velocity = velocity;
                 Style = style;
                 this.offset = offset;
+                this.turn = turn;
                 launch = 0;
             }
 
             internal void Advance()
             {
+                if (turn != 0)
+                {
+                    float angle = turn * Step;
+                    Velocity = Velocity * Cos(angle) + Vector2.Perpendicular(Velocity) * Sin(angle);
+                }
                 path += Velocity * Step;
                 launch = Min(1, launch + Step / .6f);
             }
         }
 
-        internal sealed class Guard
+        internal sealed class Guard : BombRun.GroundTarget
         {
             internal Machine Type;
-            internal Vector2 Position;
+            internal bool Surface => Type == Machine.Corsair || Type == Machine.Archer || Type == Machine.Eel;
+            internal bool Submerged => Type == Machine.Eel && (Age < 1.25f || Age > 4.6f);
             internal float Age, Next, Home, Hit;
+            internal float Facing = 1;
             internal int Health;
             internal Vector2 Dive;
             internal const float DiveTime = 1.65f;
+            internal const float TowerPeriod = 1.7f, BellPeriod = 2.4f;
             internal float Tilt => Type switch
             {
                 Machine.Bell => Sin(Age * 5) * 14,
+                Machine.Gargoyle => 30 * Dive.x * SmoothStep(0, 1, InverseLerp(.7f, DiveTime, Age)),
                 Machine.Harrier => Sign(Home) * Clamp((Age - 2) * 12, -14, 14),
                 _ => 0
             };
             internal Vector2 Muzzle => Position + (Type switch
             {
+                Machine.Archer => new Vector2(49 * Facing, -15),
                 Machine.Tower => new Vector2(6, -8),
                 Machine.Drone => new Vector2(0, -13),
                 Machine.Bell => new Vector2(Sin(Tilt * Deg2Rad), -Cos(Tilt * Deg2Rad)) * 42,
@@ -237,7 +274,12 @@ namespace WingRiot
             Saddle.y = Clamp(Saddle.y, 60, 516);
             Parallax = Vector2.Lerp(Parallax, new Vector2(Saddle.x, Saddle.y - 124) * .075f, Step * 5);
             bank = Abs(move.x) < .25f ? 0 : move.x > 0 ? 16 : 8;
-            if (Boss == null) Advance();
+            if (Coast != null)
+            {
+                if (Coast.Boss == null) Coast.Advance(this, ++routeTicks, TickRate);
+                else Coast.Boss.Tick(this);
+            }
+            else if (Boss == null) Advance();
             else Boss.Tick(this);
             Ground.Tick(this, routeTicks * Step, bomb);
             MoveGuards();
@@ -254,13 +296,13 @@ namespace WingRiot
                 var bullet = Bullets[i];
                 bullet.Advance();
                 Vector2 position = bullet.Position;
-                if (Touches(position, BulletRadius))
+                if (Touches(position, bullet.Radius))
                 {
-                    Sparks.Add((position, Time, 26, bullet.Style));
+                    Sparks.Add((position, Time, 16 + bullet.Radius * 1.6f, bullet.Style));
                     Damage();
                     Bullets.RemoveAt(i);
                 }
-                else if (position.y < -15 || Abs(position.x) > HalfWidth + 15 || position.y > 820)
+                else if (position.y < -Max(15, bullet.Radius) || Abs(position.x) > HalfWidth + Max(15, bullet.Radius) || position.y > 820)
                     Bullets.RemoveAt(i);
                 else Bullets[i] = bullet;
             }
@@ -300,6 +342,11 @@ namespace WingRiot
             {
                 Guard guard = Guards[i];
                 float age = guard.Age += Step;
+                if (Coast != null && guard.Type != Machine.Harrier)
+                {
+                    if (!DrownedCoast.Move(this, guard)) Guards.RemoveAt(i);
+                    continue;
+                }
                 bool tower = guard.Type == Machine.Tower;
                 bool drone = guard.Type == Machine.Drone;
                 bool diver = guard.Type == Machine.Gargoyle;
@@ -319,12 +366,12 @@ namespace WingRiot
                 if (diver || age < guard.Next || guard.Position.y < 200) continue;
                 if (guard.Type == Machine.Bell)
                 {
-                    guard.Next += 2.4f;
+                    guard.Next += Guard.BellPeriod;
                     Fan(guard.Position, -.59f, 1, .29f, 178, Ammo.Pulse, guard.Muzzle);
                     Fan(guard.Position, .59f, 1, .29f, 178, Ammo.Pulse, guard.Muzzle);
                     continue;
                 }
-                guard.Next += tower ? 1.7f : 1.32f;
+                guard.Next += tower ? Guard.TowerPeriod : 1.32f;
                 if (mounted)
                 {
                     // Parallel shots leave the aimed line open between the guns.
@@ -341,7 +388,7 @@ namespace WingRiot
             }
         }
 
-        internal void Fan(Vector2 origin, float angle, int pairs, float spacing, float speed, Ammo ammo, Vector2? muzzle = null)
+        internal void Fan(Vector2 origin, float angle, int pairs, float spacing, float speed, Ammo ammo, Vector2? muzzle = null, Ammo? accent = null)
         {
             Vector2 emitter = muzzle ?? origin;
             // The bell fires two arcs from the same clapper in one tick.
@@ -350,7 +397,8 @@ namespace WingRiot
             for (int i = -pairs; i <= pairs; i++)
             {
                 float a = angle + i * spacing;
-                Bullets.Add(new Bullet(origin, new Vector2(Sin(a), -Cos(a)) * speed, ammo, emitter - origin));
+                Ammo style = accent.HasValue && i % 2 == 0 ? accent.Value : ammo;
+                Bullets.Add(new Bullet(origin, new Vector2(Sin(a), -Cos(a)) * speed, style, emitter - origin));
             }
         }
 
@@ -360,6 +408,15 @@ namespace WingRiot
             {
                 Vector2 p = Shots[i] += Vector2.up * (840 * Step);
                 if (p.y > 820) Shots.RemoveAt(i);
+                else if (Coast?.Boss != null && Coast.Boss.Intercept(this, p))
+                {
+                    Shots.RemoveAt(i);
+                    if (Cleared)
+                    {
+                        Shots.Clear();
+                        return;
+                    }
+                }
                 else if (Boss != null && Boss.Intercepts(p))
                 {
                     Shots.RemoveAt(i);
@@ -385,6 +442,7 @@ namespace WingRiot
                 {
                     foreach (Guard guard in Guards)
                     {
+                        if (guard.Surface) continue;
                         if ((guard.Position - p).sqrMagnitude > (guard.Type == Machine.Tower ? 2116 : 1444)) continue;
                         Shots.RemoveAt(i);
                         guard.Hit = .06f;

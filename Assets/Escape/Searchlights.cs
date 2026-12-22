@@ -7,6 +7,8 @@ namespace WingRiot
     internal sealed class Searchlights
     {
         internal const float Lock = 1.25f, Fire = 1.95f;
+        const float BurstInterval = .24f;
+        float Period => Gate ? 6.4f : 3.65f;
         internal readonly bool Gate;
         internal readonly int MaxHealth;
         internal int Health;
@@ -29,6 +31,22 @@ namespace WingRiot
 
         internal Vector2 Lamp(int side) => Center + (Gate ? new Vector2(side * 220, 2) : new Vector2(0, 17));
 
+        /// <summary>Follow the beam in tenths of a radian, then turn into the next sweep after the burst.</summary>
+        internal int LensPose(int side)
+        {
+            float angle = Angle(side);
+            if (Clock > Period - .7f)
+            {
+                float next = Gate ? -280 * side : cycle % 2 == 0 ? 360 : -360;
+                Vector2 lamp = Lamp(side);
+                angle = SmoothStep(angle, Atan2(next - lamp.x, lamp.y - 124), 1 - (Period - Clock) / .7f);
+            }
+            return Clamp(8 + RoundToInt(angle * 10), 0, 16);
+        }
+
+        /// <summary>Retract the lens on each shot, keeping the light origin fixed.</summary>
+        internal float Recoil => volley == 0 ? 0 : Clamp01(1 - (Clock - Fire - (volley - 1) * BurstInterval) / .16f);
+
         internal float Angle(int side)
         {
             float end = Gate ? Gap * .76f + side * 208 : cycle % 2 == 0 ? 34 : -34;
@@ -46,13 +64,13 @@ namespace WingRiot
         {
             Clock += Flight.Step;
             Hit -= Flight.Step;
-            if (Clock >= (Gate ? 6.4f : 3.65f))
+            if (Clock >= Period)
             {
                 Clock = 0;
                 volley = 0;
                 cycle++;
             }
-            if (volley < 3 && Clock >= Fire + volley * .24f)
+            if (volley < 3 && Clock >= Fire + volley * BurstInterval)
             {
                 if (Gate) Shoot(level, -1);
                 Shoot(level, 1);

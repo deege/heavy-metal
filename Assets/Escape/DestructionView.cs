@@ -20,6 +20,15 @@ namespace WingRiot
             [Machine.Bell] = new[] { Part.Bell, Part.Skull, Part.Link, Part.Bell, Part.Clapper },
             [Machine.Sentry] = new[] { Part.Vent, Part.Lamp, Part.Lens, Part.Bolt, Part.Vent, Part.Lens, Part.Ratchet },
             [Machine.Gatekeeper] = new[] { Part.Planks, Part.Link, Part.Lens, Part.Ratchet, Part.Planks, Part.Link, Part.Vent, Part.Bolt },
+            [Machine.Lancer] = new[] { Part.Wing, Part.Pinion, Part.Bolt, Part.Talons },
+            [Machine.Siren] = new[] { Part.Pinion, Part.Talons, Part.Pinion },
+            [Machine.Thunder] = new[] { Part.Weight, Part.Vent, Part.Bolt, Part.Lens },
+            [Machine.Corsair] = new[] { Part.Planks, Part.Vent, Part.Ratchet, Part.Planks },
+            [Machine.Archer] = new[] { Part.Skull, Part.Planks, Part.Planks },
+            [Machine.Eel] = new[] { Part.Teeth, Part.Talons },
+            [Machine.Leviathan] = new[] { Part.Ratchet, Part.Link, Part.Vent, Part.Bolt, Part.Skull },
+            [Machine.Arm] = new[] { Part.Talons, Part.Pinion },
+            [Machine.Queen] = new[] { Part.Pinion, Part.Lens, Part.Talons, Part.Pinion },
             [Machine.Depot] = new[] { Part.Planks, Part.Bolt, Part.Planks, Part.Bolt }
         };
 
@@ -54,13 +63,15 @@ namespace WingRiot
                 float age = level.Time - born;
                 if (age < 0)
                 {
+                    if (level.Coast != null) continue;
                     // The two lamp housings stay intact until the blast reaches them.
                     Draw(gateEnds[position.x < 0 ? 0 : 1], position - Vector2.up * 2, 200, 196);
+                    Draw(optics[8], position, 384 * .47f, 328 * .47f);
                     continue;
                 }
                 bool depot = type == Machine.Depot;
                 Vector2 center = depot ? level.Ground.OnScreen(position) : position;
-                float scale = type == Machine.Gatekeeper ? 1.85f : type == Machine.Sentry ? 1.5f : depot ? 1.2f : 1;
+                float scale = type is Machine.Gatekeeper or Machine.Leviathan or Machine.Queen ? 1.85f : type == Machine.Sentry ? 1.5f : depot ? 1.2f : 1;
                 float seed = born * 13 + position.x * .31f;
                 if (!depot && age < .42f)
                     Illuminate(center, Ammo.Bomb, (180 + age * 128) * scale, Pow(1 - age / .42f, 2));

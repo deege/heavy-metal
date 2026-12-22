@@ -24,6 +24,7 @@ namespace WingRiot
             }
 
             // Choose left, right or hold using only visible positions and velocities.
+            if (level.Coast?.Boss != null) aim = level.Coast.Boss.Target.x - Flight.Blade.x;
             float best = float.MaxValue, target = level.Saddle.x;
             for (int direction = -1; direction <= 1; direction++)
             {
@@ -32,13 +33,16 @@ namespace WingRiot
                 if (Mathf.Abs(x) > 605) continue;
                 float cost = Mathf.Abs(x - aim);
                 foreach (var shot in level.Bullets)
-                    cost += Risk(shot.Position - level.Saddle, shot.Velocity - velocity, 24);
+                    cost += Risk(shot.Position - level.Saddle, shot.Velocity - velocity, 17 + shot.Radius);
                 foreach (var guard in level.Guards)
                 {
-                    var speed = guard.Type == Machine.Gargoyle ? guard.Dive * 465 :
+                    if (guard.Surface) continue;
+                    var speed = guard.Type is Machine.Gargoyle or Machine.Lancer ? guard.Dive * 465 :
                         Vector2.down * (guard.Type == Machine.Drone ? 158 : 124);
                     cost += Risk(guard.Position - level.Saddle, speed - velocity, 62);
                 }
+                if (level.Coast?.Boss is { Queen: true } queen && queen.Clock > .72f && queen.Clock < 2.1f)
+                    cost += Mathf.Max(0, 90 - Mathf.Abs(x - queen.Mark.x)) * 5;
                 if (cost >= best) continue;
                 best = cost;
                 target = x;

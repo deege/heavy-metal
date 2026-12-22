@@ -20,14 +20,56 @@ namespace WingRiot
             Ammo.Bomb => new Color(1, .46f, .04f),
             Ammo.Saw => new Color(.95f, .20f, 1),
             Ammo.Lance => new Color(1, .21f, .05f),
+            Ammo.Shell => new Color(1, .31f, .055f),
+            Ammo.Harpoon => new Color(1, .63f, .09f),
+            Ammo.Tempest => new Color(.87f, .18f, 1),
+            Ammo.Pearl => new Color(1, .08f, .58f),
             Ammo.Pulse => new Color(1, .12f, .61f),
             _ => new Color(1, .035f, .25f)
         };
 
-        /// <summary>Keep the solid ink silhouettes close to the seven-unit collision radius.</summary>
+        /// <summary>Keep bright cores distinct from the trail and the outer decorative rings.</summary>
         void PaintRounds()
         {
             rounds[Ammo.Ember] = orb;
+            rounds[Ammo.Pearl] = Paint(192, (x, y, r) =>
+            {
+                // A solid 64-unit pearl sits inside a spinning crown of harmless barbs.
+                float a = Atan2(y, x);
+                float barb = Pow(Max(0, Cos(8 * a + 5 * r)), 4);
+                if (r > .77f + .22f * barb) return Color.clear;
+                if (r > .71f + .17f * barb || r > .61f && r < .68f) return Color.black;
+                if (r > .68f) return Hue(Ammo.Pearl);
+                if (r > .52f || (x + .21f) * (x + .21f) + (y - .26f) * (y - .26f) < .019f) return Color.white;
+                float swirl = Sin(3 * a + 12 * r);
+                return r < .14f ? Color.white : Color.Lerp(new Color(.24f, .01f, .39f), Hue(Ammo.Pearl), .57f + .43f * swirl);
+            });
+            rounds[Ammo.Shell] = Paint(128, (x, y, r) =>
+            {
+                if (r > .99f) return Color.clear;
+                if (r > .86f) return Color.black;
+                if (r > .73f) return Hue(Ammo.Shell);
+                if ((x + .26f) * (x + .26f) + (y - .31f) * (y - .31f) < .045f) return Color.white;
+                if (r < .52f) return new Color(.22f, .035f, .12f);
+                return y < -.28f ? new Color(1, .76f, .22f) : new Color(.86f, .08f, .07f);
+            });
+            rounds[Ammo.Tempest] = Paint(128, (x, y, r) =>
+            {
+                float lobe = r - .066f * Sin(Atan2(y, x) * 6 + 8 * r);
+                if (lobe > .93f) return Color.clear;
+                if (lobe > .82f || r < .61f && r > .51f) return Color.black;
+                if (r < .25f || Abs(x * y) < .022f) return Color.white;
+                return r < .52f ? new Color(1, .08f, .51f) : Hue(Ammo.Tempest);
+            });
+            rounds[Ammo.Harpoon] = Paint(128, (x, y, r) =>
+            {
+                float a = Abs(x);
+                float d = Min(Max(a - (y + 1) * 1.24f, y + .48f - a * .54f),
+                    Max(a - .19f - Max(0, y - .44f) * .53f, y - .95f));
+                if (d > 0) return Color.clear;
+                if (d > -.12f) return Color.black;
+                return a < .15f ? Color.white : Hue(Ammo.Harpoon);
+            });
             rounds[Ammo.Saw] = Paint(96, (x, y, r) =>
             {
                 float tooth = Repeat(Atan2(y, x) * 4 / PI, 1);
@@ -61,7 +103,7 @@ namespace WingRiot
         void Muzzle(Vector2 p, Ammo ammo, float age)
         {
             float fade = 1 - Clamp01(age);
-            float size = (ammo == Ammo.Flare ? 79 : 53) * (.45f + .55f * fade);
+            float size = (ammo is Ammo.Shell or Ammo.Tempest or Ammo.Pearl ? 113 : ammo == Ammo.Flare ? 79 : 53) * (.45f + .55f * fade);
             Color color = Hue(ammo);
             color.a = fade;
             Draw(halo, p, size * 1.7f, size * 1.7f, color);
@@ -97,7 +139,7 @@ namespace WingRiot
             {
                 // Let the muzzle light cover a fan until its projectiles separate.
                 float intensity = bullet.Style == Ammo.Flare ? .09f : .2f;
-                Illuminate(bullet.Position, bullet.Style, 44, intensity * SmoothStep(0, 1, bullet.LaunchProgress * 2));
+                Illuminate(bullet.Position, bullet.Style, 18 + bullet.Radius * 3.8f, intensity * SmoothStep(0, 1, bullet.LaunchProgress * 2));
             }
             foreach (var spark in level.Sparks)
             {
@@ -132,7 +174,7 @@ namespace WingRiot
                 Draw(halo, shot, 58 + pulse * 6, 92, new Color(0, .65f, 1, .83f));
                 Draw(trail, shot - Vector2.up * 30, 24, 67, Color.cyan);
                 Draw(shard, shot - Vector2.up * 25, 4, 44, new Color(.52f, 1, 1));
-                Draw(bolt, shot, 18, 38);
+                Draw(bolt, shot, 22 + pulse * 3, 43 + pulse * 6);
                 Draw(flash, shot + Vector2.up * 3, 23 + pulse * 6, 15);
             }
             if (level.Flash > 0) Muzzle(level.Tip, Ammo.Blade, 1 - level.Flash / .058f);
@@ -149,15 +191,31 @@ namespace WingRiot
                 float direction = Atan2(velocity.x, -velocity.y) * Rad2Deg;
                 Color color = Hue(ammo);
                 color.a = .7f;
-                Draw(trail, p - velocity * .06f, 16, 34, color, direction + 180);
+                float d = bullet.Radius * 2;
+                Draw(trail, p - velocity * .078f, d + 3, 22 + d, color, direction + 180);
+                if (ammo is Ammo.Shell or Ammo.Tempest or Ammo.Pearl)
+                {
+                    color.a = .56f;
+                    Draw(halo, p, d * 2.45f, d * 2.45f, color);
+                }
                 if (ammo == Ammo.Pulse)
                 {
                     float t = Repeat(level.Time * 3 + p.y * .002f, 1);
                     color.a = .55f * (1 - t);
-                    Draw(ring, p, 20 + 14 * t, 20 + 14 * t, color);
+                    Draw(ring, p, 28 + 18 * t, 28 + 18 * t, color);
                 }
-                float size = ammo == Ammo.Saw ? 25 : ammo == Ammo.Lance ? 23 : 19;
-                Draw(rounds[ammo], p, size, size, null, ammo == Ammo.Saw ? level.Time * 315 : direction);
+                if (ammo == Ammo.Harpoon)
+                {
+                    // The shaft trails the point, which sits directly over the collision disk.
+                    Draw(rounds[ammo], p - velocity.normalized * 15, 32, 56, null, direction);
+                    continue;
+                }
+                float size = ammo switch
+                {
+                    Ammo.Saw => 38, Ammo.Lance => 26, Ammo.Pulse => 28, Ammo.Shell => 42,
+                    Ammo.Tempest => 50, Ammo.Pearl => 94, _ => 19
+                };
+                Draw(rounds[ammo], p, size, size, null, ammo is Ammo.Saw or Ammo.Tempest or Ammo.Pearl ? level.Time * 265 : direction);
             }
         }
 

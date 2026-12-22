@@ -12,9 +12,7 @@ namespace WingRiot
         readonly Dictionary<string, Sprite> art = new();
         readonly List<SpriteRenderer> pool = new();
         readonly Sprite[] rider = new Sprite[24];
-        readonly Sprite[] winch = new Sprite[4];
-        readonly Sprite[] gargoyle = new Sprite[6];
-        readonly Sprite[] harrier = new Sprite[8];
+        readonly Sprite[] winch, sentry, optics, skiff, drone, tower, bell, gargoyle, harrier;
         readonly Sprite chevron;
         readonly Sprite orb, bolt, flash, pivot, beam, halo, ring, bomb, sight;
         readonly Material searchlight = new(Resources.Load<Shader>("Searchlight"));
@@ -32,15 +30,22 @@ namespace WingRiot
             this.root = root;
             foreach (var texture in Resources.LoadAll<Texture2D>("Art"))
                 art.Add(texture.name, SpriteFor(texture));
+            LoadCoast();
             pieces = BreakupSheet(art["Wreckage"].texture);
             fireball = BreakupSheet(art["Detonation"].texture);
             for (int i = 0; i < rider.Length; i++) rider[i] = art["Rider" + i];
-            for (int i = 0; i < winch.Length; i++) winch[i] = art["Gatekeeper" + i];
+            winch = Frames("Gatekeeper", 16);
+            sentry = Frames("Sentry", 16);
+            optics = Frames("Optic", 17);
             for (int i = 0; i < gateEnds.Length; i++)
                 gateEnds[i] = Sprite.Create(winch[0].texture, new Rect(i * 880, 0, 400, 392),
                     new Vector2(.5f, .5f), 1, 0, SpriteMeshType.FullRect);
-            for (int i = 0; i < gargoyle.Length; i++) gargoyle[i] = art["Gargoyle" + i];
-            for (int i = 0; i < harrier.Length; i++) harrier[i] = art["Harrier" + i];
+            skiff = Frames("Skiff", 16);
+            drone = Frames("Drone", 16);
+            tower = Frames("Tower", 16);
+            bell = Frames("Bell", 16);
+            gargoyle = Frames("Gargoyle", 22);
+            harrier = Frames("Harrier", 16);
             for (int i = 0; i < colony.Length; i++) colony[i] = art["Colony" + i];
             for (int i = 0; i < patrol.Length; i++) patrol[i] = art["Patrol" + i];
             for (int i = 0; i < drive.Length; i++) drive[i] = art["Drive" + i];
@@ -104,6 +109,8 @@ namespace WingRiot
 
         internal void Release()
         {
+            UnityEngine.Object.Destroy(sea);
+            UnityEngine.Object.Destroy(surf);
             foreach (var end in gateEnds) UnityEngine.Object.Destroy(end);
             UnityEngine.Object.Destroy(soot.texture);
             UnityEngine.Object.Destroy(soot);
@@ -114,6 +121,15 @@ namespace WingRiot
             foreach (var material in projections) UnityEngine.Object.Destroy(material);
             UnityEngine.Object.Destroy(searchlight);
             UnityEngine.Object.Destroy(beam);
+        }
+
+        /// <summary>Former single sprites keep their original asset names for frame zero.</summary>
+        Sprite[] Frames(string name, int count)
+        {
+            var frames = new Sprite[count];
+            frames[0] = art.TryGetValue(name, out var first) ? first : art[name + 0];
+            for (int i = 1; i < count; i++) frames[i] = art[name + i];
+            return frames;
         }
 
         static Sprite SpriteFor(Texture2D texture) => Sprite.Create(texture,
@@ -157,8 +173,7 @@ namespace WingRiot
             }
             var sprite = pool[used++];
             sprite.enabled = true;
-            if (image == beam || sprite.sprite == beam)
-                sprite.sharedMaterial = light ?? spriteMaterial;
+            if (sprite.sharedMaterial != (light ?? spriteMaterial)) sprite.sharedMaterial = light ?? spriteMaterial;
             sprite.sprite = image;
             sprite.color = tint ?? Color.white;
             sprite.transform.SetLocalPositionAndRotation(new Vector3(p.x, p.y - 400, 10), Quaternion.Euler(0, 0, angle));
@@ -176,7 +191,7 @@ namespace WingRiot
                 Draw(logo, new Vector2(-362, 573), logo.rect.width * scale, logo.rect.height * scale);
             }
             else if (game.Page == Page.Chapter)
-                Draw(art["Chapter"], new Vector2(0, 400), 1280, 800);
+                Draw(art[game.Coast ? "CoastChapter" : "Chapter"], new Vector2(0, 400), 1280, 800);
             else RenderFlight(game.Level);
             for (int i = used; i < pool.Count; i++) pool[i].enabled = false;
         }
@@ -224,17 +239,35 @@ namespace WingRiot
                 Draw(art["Gantry"], new Vector2(x, y), 320, 64, tint);
         }
 
+        /// <summary>Anchor the shutter and clapper to release, and play the last six dive poses just once.</summary>
+        internal static int GuardPose(Flight.Guard guard)
+        {
+            float age = guard.Age;
+            int offset = guard.Home < 0 ? 5 : 0;
+            return guard.Type switch
+            {
+                Machine.Tower => RoundToInt(Repeat((age - guard.Next) / Flight.Guard.TowerPeriod, 1) * 16) % 16,
+                Machine.Bell => RoundToInt(Repeat((age - guard.Next) * 2 / Flight.Guard.BellPeriod, 1) * 16) % 16,
+                Machine.Gargoyle => age < Flight.Guard.DiveTime
+                    ? FloorToInt(Repeat((age - Flight.Guard.DiveTime) * 24, 16)) % 16
+                    : Min(21, 16 + FloorToInt((age - Flight.Guard.DiveTime) * 24)),
+                Machine.Drone or Machine.Harrier => ((int)(age * 24) + offset) % 16,
+                _ => ((int)(age * 22) + offset) % 16
+            };
+        }
+
         void DrawGuard(Flight.Guard guard)
         {
-            Sprite image = guard.Type switch
+            Sprite[] frames = guard.Type switch
             {
-                Machine.Tower => art["Tower"],
-                Machine.Drone => art["Drone"],
-                Machine.Bell => art["Bell"],
-                Machine.Gargoyle => gargoyle[(int)(guard.Age * 12) % gargoyle.Length],
-                Machine.Harrier => harrier[(int)(guard.Age * 12) % harrier.Length],
-                _ => art["Skiff"]
+                Machine.Tower => tower,
+                Machine.Drone => drone,
+                Machine.Bell => bell,
+                Machine.Gargoyle => gargoyle,
+                Machine.Harrier => harrier,
+                _ => skiff
             };
+            Sprite image = frames[GuardPose(guard)];
             if (guard.Dive != Vector2.zero && guard.Age < Flight.Guard.DiveTime)
             {
                 float angle = Atan2(guard.Dive.x, -guard.Dive.y) * Rad2Deg;
@@ -249,8 +282,12 @@ namespace WingRiot
 
         void RenderFlight(Flight level)
         {
-            RenderGround(level);
-            ForegroundChains(level);
+            if (level.Coast != null) Ocean(level);
+            else
+            {
+                RenderGround(level);
+                ForegroundChains(level);
+            }
             // Light the scenery before drawing combat sprites. Only the faint haze crosses the boss.
             if (level.Boss is { Warning: true } boss)
             {
@@ -260,23 +297,38 @@ namespace WingRiot
             LightWeaponFire(level);
             DrawWrecks(level);
             Draw(rider[level.Frame], level.RiderCenter + new Vector2(22, -42), 166, 120, new Color(0, 0, 0, .54f));
-            foreach (var guard in level.Guards) DrawGuard(guard);
+            foreach (var guard in level.Guards)
+            {
+                if (level.Coast == null || guard.Type == Machine.Harrier) DrawGuard(guard);
+                else if (!guard.Surface) SeaGuard(guard, level.Time);
+            }
+            if (level.Coast?.Boss != null) DrawEncounter(level.Coast.Boss);
             if (level.Boss != null) RenderBoss(level.Boss);
             Draw(rider[level.Frame], level.RiderCenter, 190, 168 * Flight.RiderScale,
                 level.Invulnerable > 0 && Sin(level.Time * 34) > 0 ? new Color(1, 1, 1, .45f) : Color.white);
             RenderFire(level);
-            Embers(level);
+            if (level.Coast == null) Embers(level);
             Draw(pivot, level.Saddle, 26, 26);
+        }
+
+        /// <summary>The lens turns independently around the shared lamp and projectile origin.</summary>
+        void DrawOptic(Searchlights boss, int side)
+        {
+            float scale = (boss.Gate ? .47f : .45f) * (1 - .16f * boss.Recoil);
+            Draw(optics[boss.LensPose(side)], boss.Lamp(side), 384 * scale, 328 * scale);
         }
 
         void RenderBoss(Searchlights boss)
         {
-            Sprite body = boss.Gate ? winch[(int)(boss.Clock * 10) % winch.Length] : art["Sentry"];
+            Sprite[] frames = boss.Gate ? winch : sentry;
+            Sprite body = frames[(int)(boss.Clock * 20) % frames.Length];
             Vector2 size = boss.Gate ? new Vector2(640, 196) : new Vector2(190, 170);
             Draw(body, boss.Center + new Vector2(9, -14), size.x, size.y, new Color(0, 0, 0, .67f));
             Draw(body, boss.Center, size.x, size.y);
+            DrawOptic(boss, 1);
             if (boss.Gate)
             {
+                DrawOptic(boss, -1);
                 if (boss.Open)
                 {
                     Draw(halo, boss.Center, 184, 184, new Color(1, .48f, .22f, .6f));

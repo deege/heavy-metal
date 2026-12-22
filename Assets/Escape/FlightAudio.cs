@@ -33,7 +33,7 @@ namespace WingRiot
             }
             if (page != Page.Flight) return;
             var level = run.Level;
-            float current = level.Boss?.Clock ?? 0;
+            float current = level.Coast?.Boss?.Clock ?? level.Boss?.Clock ?? 0;
             if (current >= Searchlights.Lock && clock < Searchlights.Lock) source.PlayOneShot(warning, .25f);
             if (current >= Searchlights.Fire && clock < Searchlights.Fire) source.PlayOneShot(volley, .42f);
             if (level.Life < life || level.Score > score) source.PlayOneShot(impact, level.Life < life ? .58f : .3f);

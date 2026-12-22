@@ -8,12 +8,15 @@ namespace WingRiot
     {
         internal sealed class Guard : BombRun.GroundTarget
         {
-            const float Warning = .7f;
+            const float Warning = .7f, Interval = 4.6f;
             readonly int side;
             internal float Stride, Facing, Kick;
             internal Vector2 Lantern;
             internal Vector2? Aim;
             internal float Charge => Aim.HasValue ? Clamp01(1 - countdown / Warning) : 0;
+            /// <summary>Walk by distance, brace during the warning and hold the lantern through the flash.</summary>
+            internal int Pose => Aim.HasValue ? 16 + RoundToInt(Charge * 7)
+                : countdown > Interval - .12f ? 23 : FloorToInt(Repeat(Stride * .4f, 16));
             float countdown;
 
             internal Guard(int side, float height)
@@ -55,7 +58,7 @@ namespace WingRiot
                 if ((level.Saddle - Lantern).sqrMagnitude > 135 * 135 && shot.sqrMagnitude > 1)
                     level.Fan(Lantern, Atan2(shot.x, -shot.y), 0, 0, 180, Ammo.Lance);
                 Aim = null;
-                countdown = 4.6f;
+                countdown = Interval;
             }
 
             internal void KnockBack(Vector2 impact, float time)

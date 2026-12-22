@@ -1,0 +1,193 @@
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace WingRiot
+{
+    internal sealed class CoastTests : InputTestFixture
+    {
+        /// <summary>Check the last unsafe pixel and the first safe one for each projectile core.</summary>
+        [TestCase(nameof(Ammo.Flare), 7)]
+        [TestCase(nameof(Ammo.Harpoon), 9)]
+        [TestCase(nameof(Ammo.Pulse), 10)]
+        [TestCase(nameof(Ammo.Saw), 11)]
+        [TestCase(nameof(Ammo.Shell), 17)]
+        [TestCase(nameof(Ammo.Tempest), 20)]
+        [TestCase(nameof(Ammo.Pearl), 32)]
+        public void SolidCoreMatchesDamage(string name, int radius)
+        {
+            var f = new Flight(true);
+            var ammo = System.Enum.Parse<Ammo>(name);
+            Vector2 edge = f.Saddle + Vector2.right * (Flight.SaddleRadius + radius);
+            f.Bullets.Add(new Flight.Bullet(edge + Vector2.right, Vector2.zero, ammo));
+            f.Tick(Vector2.zero, false);
+            Assert.That(f.Life, Is.EqualTo(4));
+            f.Bullets.Add(new Flight.Bullet(edge, Vector2.zero, ammo));
+            f.Tick(Vector2.zero, false);
+            Assert.That(f.Life, Is.EqualTo(3));
+            Assert.That(f.Sparks[0].ammo, Is.EqualTo(ammo));
+        }
+
+        /// <summary>Removing a deck gun cancels only its harpoon. Closed engine plates block sword hits.</summary>
+        [Test]
+        public void BombDisablesBroadside()
+        {
+            var f = new Flight(true);
+            var ship = f.Coast.Boss = new CoastBoss(false);
+            var cannon = ship.Mounts[0];
+            f.Saddle = cannon.Position - Vector2.up * 165;
+            f.Tick(Vector2.zero, false, true);
+            Assert.That(f.Ground.Target, Is.SameAs(cannon));
+            for (int i = 0; i < 194; i++) f.Tick(Vector2.zero, false);
+            Assert.That(cannon.Wrecked, Is.True);
+            Assert.That(f.Bullets.Count, Is.EqualTo(1));
+            Assert.That(f.Bullets[0].Style, Is.EqualTo(Ammo.Harpoon));
+            Assert.That(ship.Intercept(f, ship.Center), Is.True);
+            Assert.That(ship.Health, Is.EqualTo(ship.Maximum));
+        }
+
+        /// <summary>Both menu devices can pick the coast without changing the flight bindings.</summary>
+        [Test]
+        public void SelectAndRetryCoast()
+        {
+            var pad = InputSystem.AddDevice<Gamepad>();
+            var keys = InputSystem.AddDevice<Keyboard>();
+            Press(keys.rightArrowKey);
+            Assert.That(new Controls(keys, null).ChapterAxis, Is.EqualTo(1));
+            Press(pad.dpad.left);
+            Assert.That(new Controls(null, pad).ChapterAxis, Is.EqualTo(-1));
+            var run = new Run();
+            run.Select(true);
+            run.Update(0, true, false);
+            Assert.That(run.Page, Is.EqualTo(Page.Chapter));
+            run.Update(0, true, false);
+            var lost = run.Level;
+            for (int i = 0; i < 120 * 120 && lost.Life > 0; i++) lost.Tick(Vector2.zero, false);
+            run.Update(0, false, false);
+            Assert.That(run.Page, Is.EqualTo(Page.Lost));
+            run.Update(0, true, false);
+            Assert.That(run.Page, Is.EqualTo(Page.Flight));
+            Assert.That(run.Level.Coast, Is.Not.Null);
+            Assert.That(run.Level.Time, Is.Zero);
+            Assert.That(run.Level.Life, Is.EqualTo(4));
+        }
+
+        /// <summary>Escape's clear screen offers the next chapter and a fresh flight.</summary>
+        [Test]
+        public void EscapeLeadsToCoast()
+        {
+            var run = new Run();
+            run.Update(0, true, false);
+            run.Update(0, true, false);
+            run.Level.Cleared = true;
+            run.Update(0, false, false);
+            run.Update(0, true, false);
+            Assert.That(run.Page, Is.EqualTo(Page.Chapter));
+            run.Update(10, false, false);
+            Assert.That(run.Level.Coast, Is.Not.Null);
+        }
+
+        /// <summary>The patrol is below sword height. Its lock follows the moving target until impact.</summary>
+        [TestCase(nameof(Machine.Archer))]
+        [TestCase(nameof(Machine.Corsair))]
+        [TestCase(nameof(Machine.Eel))]
+        public void BombSurfaceTargets(string name)
+        {
+            var type = System.Enum.Parse<Machine>(name);
+            var f = new Flight(true);
+            var g = new Flight.Guard { Type = type, Age = type == Machine.Eel ? 4 : 5.8f, Health = 2, Next = 8 };
+            DrownedCoast.Move(f, g);
+            f.Guards.Add(g);
+            f.Saddle.x = g.Position.x;
+            f.Shots.Add(g.Position);
+            f.Tick(Vector2.zero, false, true);
+            Assert.That(f.Ground.Target, Is.SameAs(g));
+            Assert.That(g.Health, Is.EqualTo(2));
+            for (int i = 0; i < 55; i++) f.Tick(Vector2.zero, false);
+            Assert.That(g.Wrecked, Is.True);
+            Assert.That(f.Score, Is.EqualTo(250));
+        }
+
+        /// <summary>Only living guard arms shoot. Their central pearl leaves the curled tip.</summary>
+        [Test]
+        public void GuardPearlUsesSurvivingArm()
+        {
+            var f = new Flight(true);
+            var queen = f.Coast.Boss = new CoastBoss(true);
+            queen.BreakMount(f, queen.Mounts[0]);
+            for (int i = 0; i < 193; i++) queen.Tick(f);
+            Assert.That(f.Bullets.Count, Is.EqualTo(3));
+            Assert.That(f.Bullets[1].Style, Is.EqualTo(Ammo.Pearl));
+            Assert.That(Vector2.Distance(f.Bullets[1].Position, CoastBoss.GuardTip(queen.Mounts[1])), Is.LessThan(1));
+        }
+
+        /// <summary>The two whips take turns. A telegraph predicts exactly one launch, even across a fan reset.</summary>
+        [Test]
+        public void QueenWhipsAlternateAtTheMarkedTips()
+        {
+            var f = new Flight(true);
+            var queen = f.Coast.Boss = new CoastBoss(true);
+            foreach (var arm in queen.Mounts) queen.BreakMount(f, arm);
+            int count = 0;
+            var predicted = queen.ReleasePoint(-1);
+            for (int i = 0; i < 7 * 120; i++)
+            {
+                queen.Tick(f);
+                int side = count % 2 == 0 ? -1 : 1;
+                if (queen.LashFrame(side) == 0) predicted = queen.ReleasePoint(side);
+                foreach (var round in f.Bullets)
+                {
+                    if (round.Style != Ammo.Pearl) continue;
+                    Assert.That(queen.LashFrame(side), Is.EqualTo(CoastBoss.ReleaseFrame));
+                    Assert.That(round.Position, Is.EqualTo(queen.ThrowTip(side)));
+                    Assert.That(Vector2.Distance(round.Position, predicted), Is.LessThan(.1f));
+                    Assert.That(round.Velocity.y, Is.LessThan(0));
+                    count++;
+                }
+                f.Bullets.Clear();
+            }
+            Assert.That(count, Is.EqualTo(7));
+        }
+
+        /// <summary>A committed bubble strike must give time to move off the old position.</summary>
+        [Test]
+        public void BubblesLockBeforeStrike()
+        {
+            var f = new Flight(true);
+            var queen = f.Coast.Boss = new CoastBoss(true);
+            for (int i = 0; i < 96; i++) f.Tick(Vector2.zero, false);
+            var mark = f.Saddle;
+            for (int i = 0; i < 110; i++) f.Tick(Vector2.right, false);
+            Assert.That(queen.Mark, Is.EqualTo(mark));
+            Assert.That(f.Life, Is.EqualTo(4));
+            f.Saddle = mark;
+            f.Tick(Vector2.zero, false);
+            Assert.That(f.Life, Is.EqualTo(3));
+        }
+
+        /// <summary>Exercise every attack and boss phase with ordinary movement, hits and damage enabled.</summary>
+        [TestCase(true)]
+        [TestCase(false)]
+        public void ClearCoast(bool bombs)
+        {
+            var f = new Flight(true);
+            bool ship = false, arms = false, heart = false, storm = false;
+            for (int i = 0; i < 330 * 60 && !f.Cleared && f.Life > 0; i++)
+            {
+                var boss = f.Coast.Boss;
+                ship |= boss is { Queen: false };
+                arms |= boss is { Guarded: true };
+                heart |= boss is { Queen: true, Guarded: false, Enraged: false };
+                storm |= boss is { Enraged: true };
+                float dx = Pilot.Target(f) - f.Saddle.x;
+                Vector2 move = Mathf.Abs(dx) > 3 ? Vector2.right * Mathf.Sign(dx) : Vector2.zero;
+                bool drop = bombs && f.Ground.Target != null;
+                f.Tick(move, true, drop);
+                f.Tick(move, true, drop);
+            }
+            Debug.Log($"Coast bombs={bombs} t={f.Time} lives={f.Life} score={f.Score}");
+            Assert.That(ship && arms && heart && storm && f.Cleared, Is.True);
+            Assert.That(f.Time, Is.InRange(270, 330));
+        }
+    }
+}

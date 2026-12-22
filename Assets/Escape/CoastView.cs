@@ -1,0 +1,285 @@
+using System.Collections.Generic;
+using UnityEngine;
+using static UnityEngine.Mathf;
+using static WingRiot.Machine;
+
+namespace WingRiot
+{
+    internal sealed partial class FlightView
+    {
+        readonly Sprite[] freed = new Sprite[16];
+        readonly Sprite[] lash = new Sprite[CoastBoss.LashFrames];
+        readonly Material sea = new(Resources.Load<Shader>("Coast"));
+        readonly Material surf = new(Resources.Load<Shader>("Coast"));
+        readonly Dictionary<Machine, Sprite[]> fleet = new();
+        static readonly int TideId = Shader.PropertyToID("_Tide");
+        static readonly Color Foam = new(.45f, .93f, 1, .73f);
+        static readonly Color Alert = new(1, .55f, .14f);
+
+        // Anchor is distance along the route when the object passes the middle of the screen.
+        // Distant ruins stay visible longer than nearby spars and mist.
+        static readonly (string name, int x, int anchor, int width, float depth, int rotation)[] Coastline =
+        {
+            ("Pavement", 45, 560, 725, .48f, -8), ("Hulk", -180, 1670, 664, .72f, -36),
+            ("Ribs", 217, 2470, 654, .74f, 44), ("Reef", -410, 3300, 615, .68f, -31),
+            ("Pavement", 122, 4200, 587, .55f, 23), ("Hulk", -240, 5090, 900, .71f, -49),
+            ("Temple", 92, 5670, 720, .65f, 11), ("Pavement", -120, 6750, 896, .58f, 0),
+            ("Regent", 200, 7770, 810, .7f, -48), ("Ribs", -153, 8480, 673, .71f, 18),
+            ("Eye", 75, 9960, 970, .69f, -18), ("Temple", -335, 11100, 774, .52f, -31),
+            ("Outfall", -488, 10, 680, 1, 0), ("Outfall", 502, 165, 685, 1, 0),
+            ("Span", -385, 702, 726, 1, -13), ("Wharf", 520, 910, 638, 1, 0),
+            ("Beacon", -546, 1290, 681, 1, 0), ("Fang", 485, 1465, 585, 1, 12),
+            ("Reef", 329, 1960, 494, 1, -11), ("Hulk", -434, 2070, 741, 1, 29),
+            ("Ribs", 471, 2470, 636, 1, -17), ("Fang", -594, 2810, 713, 1, -25),
+            ("Hulk", 360, 3120, 610, 1, -39), ("Ribs", -319, 3504, 622, 1, 24),
+            ("Wharf", 483, 3840, 764, 1, 13), ("Beacon", -460, 4250, 642, 1, 0),
+            ("Fang", 570, 4470, 504, 1, 35), ("Ribs", -596, 4880, 566, 1, -26),
+            ("Hulk", 581, 5270, 516, 1, 18), ("Regent", -505, 5680, 789, 1, 0),
+            ("Regent", 505, 5680, 789, 1, 0), ("Span", -490, 6325, 680, 1, 0),
+            ("Temple", 504, 6630, 830, 1, 0), ("Reef", -373, 6980, 637, 1, 19),
+            ("Regent", 448, 7360, 653, 1, 0), ("Temple", -488, 7700, 760, 1, 0),
+            ("Fang", 534, 8100, 758, 1, -28), ("Span", -537, 8370, 744, 1, 22),
+            ("Hulk", 408, 8660, 556, 1, 52), ("Ribs", -385, 9080, 678, 1, -41),
+            ("Reef", 548, 9440, 696, 1, 5), ("Fang", -552, 9960, 622, 1, -20),
+            ("Wharf", 582, 10460, 500, 1, 47), ("Ribs", -464, 10767, 492, 1, 66),
+            ("Fang", 513, 11240, 767, 1, 14), ("Reef", -575, 11655, 640, 1, 0)
+        };
+
+        void LoadCoast()
+        {
+            surf.EnableKeyword("SHORE");
+            for (int i = 0; i < freed.Length; i++) freed[i] = art["Freed" + i];
+            for (int i = 0; i < lash.Length; i++) lash[i] = art["Lash" + i];
+            foreach (var type in new[] { Lancer, Siren, Thunder, Corsair, Eel, Archer, Arm, Leviathan, Queen })
+            {
+                var frames = fleet[type] = new Sprite[type == Queen ? 24 : 16];
+                for (int i = 0; i < frames.Length; i++) frames[i] = art[type.ToString() + i];
+            }
+        }
+
+        Sprite Pose(Machine type, float t)
+        {
+            var frames = fleet[type];
+            float fps = type switch
+            {
+                Lancer => 24, Siren => 21, Thunder => 26, Eel => 18, Queen => 16, _ => 20
+            };
+            return frames[(int)(t * fps) % frames.Length];
+        }
+
+        void Ocean(Flight f)
+        {
+            System.Array.Clear(casters, 0, casters.Length);
+            float y = f.Ground.Scroll, t = f.Time;
+            float shallows = SmoothStep(0, 1, (y - 1270) / 640) * (1 - InverseLerp(3140, 4200, y))
+                + InverseLerp(5040, 5800, y) * (1 - InverseLerp(7400, 8370, y));
+            float storm = InverseLerp(7780, 8830, y) * (1 - InverseLerp(9450, 10500, y));
+            float elapsed = t - f.Coast.DefeatedAt;
+            if (f.Coast.Boss?.Enraged == true) storm = 1;
+            if (f.Cleared) storm = 1 - SmoothStep(0, 1, elapsed);
+            var tide = new Vector4(t, y, shallows, storm);
+            sea.SetVector(TideId, tide);
+            surf.SetVector(TideId, tide);
+            var center = new Vector2(0, 400);
+            Draw(beam, center, 1280, 800, new Color(.018f, .065f, .15f));
+            bool surface = false;
+            foreach (var (name, x, anchor, width, depth, rotation) in Coastline)
+            {
+                if (depth == 1 && !surface)
+                {
+                    Draw(beam, center, 1280, 800, light: sea);
+                    surface = true;
+                }
+                var p = Project(f, x, 400 + anchor * depth, depth);
+                if (Abs(p.y - 400) > 400 + width * .78f) continue;
+                float h = width * 7f / 6;
+                if (depth < 1)
+                {
+                    Draw(art[name], p, width, h, new Color(.48f, .85f, .97f, .77f), rotation);
+                    continue;
+                }
+                Draw(art[name], p + new Vector2(13, -26), width, h, new Color(0, .02f, .08f, .65f), rotation);
+                Draw(art[name], p, width, h, null, rotation, surf);
+                if (name == "Outfall")
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        var outlet = p + new Vector2(side * 105, -53);
+                        for (int i = 0; i < 8; i++)
+                        {
+                            float a = Repeat(t * 1.36f + i * .125f, 1);
+                            Draw(mist, outlet - Vector2.up * (98 * a), 85 + 124 * a, 145, new Color(.56f, .92f, 1, .74f * (1 - a)));
+                        }
+                        Wake(outlet - Vector2.up * 70, t, 170);
+                    }
+            }
+            for (int i = 0; i < 9; i++)
+            {
+                float depth = 1.23f + i % 3 * .45f;
+                Vector2 p = Project(f, 500 * Sin(i * 4.1f + t * .14f), i * 487, depth);
+                p.y = Repeat(p.y - t * 11 + 200, 1200) - 200;
+                Draw(mist, p, 680, 238, new Color(.47f, .57f, .83f, .3f), -15);
+            }
+            if (elapsed < Flight.WreckLifetime) Sink(f, elapsed);
+            if (y > 8000 && !f.Cleared)
+            {
+                float strike = Repeat(t, 7.7f);
+                if (strike < .28f) Draw(beam, center, 1280, 800, new Color(.6f, .53f, 1, .27f * Abs(Sin(strike * 26)) * (1 - strike / .28f)));
+                for (int i = 0; i < 64; i++)
+                {
+                    Vector2 p = Project(f, Repeat(193 * i - t * 208, 1360) - 680, i * 617, 2.45f);
+                    p.y = Repeat(p.y - t * 782, 920) - 60;
+                    Draw(beam, p, 1.6f, 28 + i % 21, new Color(.62f, .83f, 1, .22f), -15);
+                }
+            }
+            foreach (var g in f.Guards)
+                if (g.Surface) SeaGuard(g, t);
+            if (f.Ground.Target != null) Draw(sight, f.Ground.Target.Position, 117 + Sin(t * 12) * 5, 103);
+        }
+
+        /// <summary>The broken hull settles behind the blast while its freed swimmer dives away.</summary>
+        void Sink(Flight f, float elapsed)
+        {
+            float a = elapsed / Flight.WreckLifetime;
+            Vector2 p = f.Coast.WreckCenter;
+            var hulk = Pose(f.Cleared ? Queen : Leviathan, f.Time);
+            var tint = Color.Lerp(Color.white, new Color(.07f, .26f, .39f, 0), SmoothStep(0, 1, a));
+            Draw(hulk, p - Vector2.up * (a * 107), 606, 272, tint, -22 * a * a);
+            Wake(p - Vector2.up * 78, f.Time, 485);
+            if (f.Cleared) return;
+            Vector2 swimmer = p + new Vector2(-337 * a * a, -102 - 380 * a);
+            float dive = InverseLerp(.57f, .98f, a);
+            var animal = freed[(int)(elapsed * 24) % freed.Length];
+            Draw(animal, swimmer, 253, 250, Color.Lerp(Color.white, new Color(0, .25f, .35f, 0), dive), -49 * a);
+            Wake(swimmer, f.Time, 125);
+        }
+
+        void Wake(Vector2 p, float t, float size)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                float a = Repeat(t * .93f + i / 3f, 1);
+                float w = size * (.54f + a);
+                Draw(ring, p + Vector2.up * (a * 24), w, w * .38f, new Color(.47f, .92f, 1, .68f * (1 - a)));
+            }
+        }
+
+        /// <summary>Keep the nock drawn until the shot, then let the string snap and the hand recover.</summary>
+        Sprite ArcherPose(float untilShot)
+        {
+            float recovery = 2.18f - untilShot;
+            int frame = recovery < .48f ? 8 + (int)(recovery * 16) : Clamp((int)((1 - untilShot) * 8), 0, 7);
+            return fleet[Archer][frame];
+        }
+
+        void SeaGuard(Flight.Guard g, float t)
+        {
+            float phase = g.Age + (g.Home < 0 ? .29f : 0);
+            Sprite image = g.Type == Archer ? ArcherPose(g.Next - g.Age) : Pose(g.Type, phase);
+            var p = g.Position;
+            float bank = g.Type switch
+            {
+                Siren => 15 * Cos(g.Age * 1.64f),
+                Lancer => 32 * g.Dive.x * SmoothStep(0, 1, InverseLerp(.72f, 1.6f, g.Age)),
+                Archer or Corsair => 4 * Sin(phase * 4.3f) * Clamp01(Abs(g.Next - g.Age) * 4),
+                _ => 0
+            };
+            float scale = g.Type == Archer ? .35f : .45f;
+            float w = image.rect.width * scale, h = image.rect.height * scale;
+            if (g.Surface) Wake(p - Vector2.up * 23, t, w);
+            if (g.Submerged)
+            {
+                Draw(image, p, w, h, new Color(0, .18f, .28f, .62f));
+                Bubbles(p, t);
+                return;
+            }
+            if (g.Dive != Vector2.zero && g.Age < Flight.Guard.DiveTime) MarkLane(p, g.Dive);
+            Draw(image, p + new Vector2(11, -17), w * g.Facing, h, new Color(0, 0, 0, .47f), bank);
+            Draw(image, p, w * g.Facing, h, null, bank);
+            if (g.Hit > 0) Draw(halo, p, 92, 92);
+            if (g.Surface && g.Age > g.Next - .5f && p.y > 212) Draw(halo, g.Muzzle, 64, 64, Alert);
+        }
+
+        void MarkLane(Vector2 p, Vector2 direction)
+        {
+            float angle = Atan2(direction.x, -direction.y) * Rad2Deg;
+            for (float d = 66; d < 1250; d += 55)
+                Draw(chevron, p + d * direction, 23, 17, null, angle);
+        }
+
+        void Bubbles(Vector2 p, float t)
+        {
+            for (int j = 0; j < 15; j++)
+            {
+                float a = Repeat(t * 1.47f + j * .27f, 1);
+                float r = 4 + 13 * a;
+                Draw(ring, p + new Vector2(42 * Sin(j * 15 + a), 68 * a - 26), r, r, Foam);
+            }
+        }
+
+        /// <summary>Mirror the Blender lash around the heart. The hollow charge becomes solid only on release.</summary>
+        void DrawLash(CoastBoss boss, int side)
+        {
+            int frame = boss.LashFrame(side);
+            Draw(lash[frame], boss.Center + new Vector2(224 * side, -72), 448 * side, 416);
+            if (frame >= CoastBoss.ReleaseFrame) return;
+            var tip = boss.ThrowTip(side);
+            float size = 16 + 49 * frame / (float)CoastBoss.ReleaseFrame;
+            float warning = 152 - size;
+            Draw(ring, boss.ReleasePoint(side), warning, warning, Alert);
+            Draw(halo, tip, size * 2, size * 2, Hue(Ammo.Pearl));
+            Draw(ring, tip, size, size, Color.white);
+            Draw(flash, tip, size * .8f, size * .8f, null, boss.Age * 220);
+        }
+
+        void DrawEncounter(CoastBoss boss)
+        {
+            var p = boss.Center;
+            float t = boss.Age;
+            if (boss.Queen && boss.Clock < 2.1f)
+            {
+                var mark = boss.Mark;
+                Draw(ring, mark, 102, 102, Alert);
+                if (boss.Clock < 1.6f) Bubbles(mark, t);
+                else Draw(Pose(Arm, (boss.Clock - 1.6f) * 1.6f), mark, 108, 138);
+            }
+            if (!boss.Guarded)
+            {
+                Wake(p - Vector2.up * 74, t, 536);
+                if (boss.Queen)
+                {
+                    DrawLash(boss, -1);
+                    DrawLash(boss, 1);
+                }
+                var sprite = Pose(boss.Queen ? Queen : Leviathan, t);
+                Draw(sprite, p, 606, 272);
+                if (boss.Open)
+                {
+                    Color glow = boss.Queen ? new Color(1, .22f, .68f) : Alert;
+                    glow.a = .46f;
+                    Draw(halo, p, 114, 114, glow);
+                    Draw(ring, p, 94, 94, glow);
+                    Draw(ring, p, 100, 100, Color.white);
+                }
+                else Draw(art[boss.Queen ? "Nautilus" : "Bulkhead"], p, 114, 110, null, boss.Queen ? t * 110 : 0);
+                if (boss.Hit > 0) Draw(halo, p, 89, 89, new Color(1, 1, 1, .55f));
+            }
+            foreach (var m in boss.Mounts)
+            {
+                if (m.Wrecked)
+                {
+                    if (!boss.Queen) Draw(mist, m.Position, 135, 133, new Color(.04f, .06f, .09f, .95f));
+                    continue;
+                }
+                if (boss.Queen)
+                {
+                    Wake(m.Position - Vector2.up * 65, t, 158);
+                    Draw(Pose(Arm, boss.Clock + .2f), m.Position, -151 * m.Side, 187);
+                    float charge = InverseLerp(1.12f, 1.6f, Repeat(boss.Clock, 1.6f));
+                    if (charge > 0) Draw(halo, CoastBoss.GuardTip(m), charge * 100, charge * 100, Hue(Ammo.Pearl));
+                }
+                else if (boss.Clock < 1.6f) MarkLane(m.Position, (boss.Mark - m.Position).normalized);
+                Draw(ring, m.Position, 96, 96, Alert);
+            }
+        }
+    }
+}

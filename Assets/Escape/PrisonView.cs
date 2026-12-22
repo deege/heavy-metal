@@ -6,7 +6,7 @@ namespace WingRiot
     internal sealed partial class FlightView
     {
         readonly Sprite[] colony = new Sprite[6];
-        readonly Sprite[] patrol = new Sprite[8];
+        readonly Sprite[] patrol = new Sprite[24];
         readonly Sprite[] drive = new Sprite[12];
         // Up to two visible decks, the cross-chain, then both foreground chains.
         readonly Vector4[] casters = new Vector4[5];
@@ -135,7 +135,7 @@ namespace WingRiot
             {
                 Vector2 p = guard.Position;
                 if (p.y < -90 || p.y > 850) continue;
-                Sprite warden = patrol[(int)(guard.Stride / 5) % patrol.Length];
+                Sprite warden = patrol[guard.Pose];
                 if (guard.Wrecked)
                 {
                     float age = time - guard.Ignited;

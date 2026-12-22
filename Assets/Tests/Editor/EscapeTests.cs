@@ -267,6 +267,7 @@ namespace WingRiot
             guard.Stride = 525;
             for (int i = 0; i < 75; i++) ground.Tick(level, 0, false);
             Assert.That(guard.Aim, Is.EqualTo(level.Saddle));
+            Assert.That(guard.Pose, Is.InRange(16, 22));
             Assert.That(ground.Target, Is.SameAs(guard));
             Assert.That(level.Bullets, Is.Empty);
             Vector2 direction = (level.Saddle - guard.Lantern).normalized;
@@ -283,6 +284,7 @@ namespace WingRiot
                 return;
             }
             Assert.That(level.Bullets[0].Style, Is.EqualTo(Ammo.Lance));
+            Assert.That(guard.Pose, Is.EqualTo(23));
             Assert.That(level.Bullets[0].Position, Is.EqualTo(level.Muzzles[0].position));
             Assert.That(Vector2.Dot(direction, level.Bullets[0].Velocity.normalized), Is.GreaterThan(.999f));
         }
@@ -313,14 +315,38 @@ namespace WingRiot
         [Test]
         public void GargoyleCommitsBeforeDiving()
         {
-            var guard = new Flight.Guard { Home = 225, Age = 1 };
+            var guard = new Flight.Guard { Type = Machine.Gargoyle, Home = 225, Age = 1 };
             guard.Swoop(new Vector2(-100, 124));
             Vector2 heading = guard.Dive;
             Assert.That(heading.x, Is.Negative);
+            guard.Age = Flight.Guard.DiveTime - Flight.Step;
+            Assert.That(FlightView.GuardPose(guard), Is.EqualTo(15));
+            guard.Age = Flight.Guard.DiveTime;
+            Assert.That(FlightView.GuardPose(guard), Is.EqualTo(16));
             guard.Age = 2;
             guard.Swoop(new Vector2(350, 124));
+            Assert.That(FlightView.GuardPose(guard), Is.EqualTo(21));
             Assert.That(guard.Dive, Is.EqualTo(heading));
             Assert.That(guard.Position.y, Is.LessThan(635));
+        }
+
+        /// <summary>Updating the next shot must leave the open shutter and centred clapper on frame zero.</summary>
+        [TestCase(false)]
+        [TestCase(true)]
+        public void MechanismMeetsMuzzleAtRelease(bool bell)
+        {
+            var level = new Flight();
+            var guard = new Flight.Guard { Type = bell ? Machine.Bell : Machine.Tower, Next = .97f };
+            level.Guards.Add(guard);
+            for (int shot = 0; shot < 2; shot++)
+            {
+                guard.Age = guard.Next - .25f;
+                Assert.That(FlightView.GuardPose(guard), Is.Not.Zero);
+                guard.Age = guard.Next - Flight.Step / 2;
+                level.Tick(Vector2.zero, false);
+                Assert.That(guard.Next, Is.GreaterThan(guard.Age));
+                Assert.That(FlightView.GuardPose(guard), Is.Zero);
+            }
         }
 
         /// <summary>At either bank the muzzle flashes and parallel shots originate on the rotating gun mounts.</summary>
@@ -448,12 +474,17 @@ namespace WingRiot
         {
             var level = new Flight();
             var boss = new Searchlights(gate);
+            int start = boss.LensPose(1);
             while (boss.Clock < Searchlights.Lock) boss.Tick(level);
             float aim = boss.Angle(1);
+            int locked = boss.LensPose(1);
+            Assert.That(locked, Is.Not.EqualTo(start));
             Assert.That(level.Bullets, Is.Empty);
             while (boss.Clock < Searchlights.Fire) boss.Tick(level);
             Assert.That(level.Muzzles.Count, Is.EqualTo(gate ? 2 : 1));
             Assert.That(boss.Angle(1), Is.EqualTo(aim));
+            Assert.That(boss.LensPose(1), Is.EqualTo(locked));
+            Assert.That(boss.Recoil, Is.GreaterThan(.85f));
             Vector2 center = level.Bullets[gate ? 13 : 6].Velocity.normalized;
             Assert.That(Vector2.Distance(center, new Vector2(Mathf.Sin(aim), -Mathf.Cos(aim))), Is.LessThan(.001f));
             if (!gate) return;

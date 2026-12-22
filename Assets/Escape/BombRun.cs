@@ -61,9 +61,8 @@ namespace WingRiot
         /// <summary>One 800-unit room takes 16 seconds of travel. Bosses stop the route clock.</summary>
         internal void Tick(Flight level, float route, bool bomb)
         {
-            Scroll = Mathf.Min(route * Speed, GateY);
-            foreach (var depot in Depots) depot.Position = OnScreen(depot.World);
-            foreach (var bridge in Bridges) bridge.Move(level);
+            if (level.Coast != null) Scroll = route * Speed;
+            else MovePrison(level, route);
             reload -= Flight.Step;
             if (Remaining > 0)
             {
@@ -76,7 +75,15 @@ namespace WingRiot
                 Target = null;
                 if (level.Boss == null && reload <= 0) Acquire(level, bomb);
             }
-            foreach (var bridge in Bridges) bridge.ReturnFire(level);
+            if (level.Coast == null)
+                foreach (var bridge in Bridges) bridge.ReturnFire(level);
+        }
+
+        void MovePrison(Flight level, float route)
+        {
+            Scroll = Mathf.Min(route * Speed, GateY);
+            foreach (var depot in Depots) depot.Position = OnScreen(depot.World);
+            foreach (var bridge in Bridges) bridge.Move(level);
         }
 
         /// <summary>Choose the nearest eligible target in the same window as the original barrel lock.</summary>
@@ -92,9 +99,19 @@ namespace WingRiot
                 Target = candidate;
                 closest = delta.sqrMagnitude;
             }
-            foreach (var depot in Depots) Consider(depot);
-            foreach (var bridge in Bridges)
-                foreach (var guard in bridge.Guards) Consider(guard);
+            if (level.Coast != null)
+            {
+                foreach (var guard in level.Guards)
+                    if (guard.Surface && !guard.Submerged) Consider(guard);
+                if (level.Coast.Boss != null)
+                    foreach (var mount in level.Coast.Boss.Mounts) Consider(mount);
+            }
+            else
+            {
+                foreach (var depot in Depots) Consider(depot);
+                foreach (var bridge in Bridges)
+                    foreach (var guard in bridge.Guards) Consider(guard);
+            }
             if (!bomb) return;
             Launch = level.RiderCenter;
             level.Muzzles.Add((Launch, level.Time, Ammo.Bomb));
@@ -108,6 +125,12 @@ namespace WingRiot
         {
             const float radius = 72;
             Target = null;
+            bool hit = level.Coast != null ? level.Coast.Bomb(level, Impact, radius) : HitPrison(level, radius);
+            level.Sparks.Add((Impact, level.Time, hit ? 96 : 40, Ammo.Bomb));
+        }
+
+        bool HitPrison(Flight level, float radius)
+        {
             bool hit = false;
             foreach (var depot in Depots)
             {
@@ -126,7 +149,7 @@ namespace WingRiot
                 level.Score += 100;
                 hit = true;
             }
-            level.Sparks.Add((Impact, level.Time, hit ? 96 : 40, Ammo.Bomb));
+            return hit;
         }
     }
 }
