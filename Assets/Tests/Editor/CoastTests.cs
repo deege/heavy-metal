@@ -91,6 +91,7 @@ namespace WingRiot
         [TestCase(nameof(Machine.Archer))]
         [TestCase(nameof(Machine.Corsair))]
         [TestCase(nameof(Machine.Eel))]
+        [TestCase(nameof(Machine.Crusher))]
         public void BombSurfaceTargets(string name)
         {
             var type = System.Enum.Parse<Machine>(name);
@@ -106,6 +107,42 @@ namespace WingRiot
             for (int i = 0; i < 55; i++) f.Tick(Vector2.zero, false);
             Assert.That(g.Wrecked, Is.True);
             Assert.That(f.Score, Is.EqualTo(250));
+        }
+
+        /// <summary>Both passes leave the same wide central opening between falling needles.</summary>
+        [TestCase(-1)]
+        [TestCase(1)]
+        public void RazorfinSkipsCentre(int side)
+        {
+            var f = new Flight(true);
+            var g = Flight.Guard.Spawn(Machine.Razorfin, side * 300);
+            for (int i = 0; i < 540; i++)
+            {
+                g.Age += Flight.Step;
+                if (!DrownedCoast.Move(f, g)) break;
+            }
+            Assert.That(f.Bullets.Count, Is.EqualTo(8));
+            foreach (var shot in f.Bullets)
+            {
+                Assert.That(Mathf.Abs(shot.Position.x), Is.GreaterThan(120));
+                Assert.That(shot.Velocity.x, Is.Zero);
+            }
+        }
+
+        /// <summary>Both claw ports fire at the same point beneath the shell.</summary>
+        [Test]
+        public void CrusherCrossesBothShotsBelowTheClaws()
+        {
+            var f = new Flight(true);
+            var g = new Flight.Guard { Type = Machine.Crusher, Age = 1.36f, Next = 1.36f };
+            DrownedCoast.Move(f, g);
+            Assert.That(f.Bullets.Count, Is.EqualTo(2));
+            foreach (var shot in f.Bullets)
+            {
+                Assert.That(shot.Style, Is.EqualTo(Ammo.Shell));
+                float time = -230 / shot.Velocity.y;
+                Assert.That(shot.Position.x + time * shot.Velocity.x, Is.EqualTo(g.Position.x).Within(.01f));
+            }
         }
 
         /// <summary>Only living guard arms shoot. Their central pearl leaves the curled tip.</summary>

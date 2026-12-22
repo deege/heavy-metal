@@ -349,6 +349,59 @@ namespace WingRiot
             }
         }
 
+        /// <summary>The two side lances leave a centre lane until the cage opens to fire its shell.</summary>
+        [Test]
+        public void MaidenWarnsBeforeClosingTheGap()
+        {
+            var level = new Flight();
+            var guard = new Flight.Guard { Type = Machine.Maiden, Age = .969f, Next = .97f };
+            level.Guards.Add(guard);
+            level.Tick(Vector2.zero, false);
+            Assert.That(guard.ShellPrimed, Is.True);
+            Assert.That(level.Bullets.Count, Is.EqualTo(2));
+            foreach (var shot in level.Bullets)
+            {
+                Assert.That(shot.Style, Is.EqualTo(Ammo.Lance));
+                Assert.That(Mathf.Abs(shot.Position.x), Is.GreaterThan(Flight.SaddleRadius + shot.Radius));
+            }
+            for (int i = 0; i < 90 && guard.ShellPrimed; i++) level.Tick(Vector2.zero, false);
+            Assert.That(level.Time, Is.GreaterThan(.6f));
+            Assert.That(level.Bullets.Count, Is.EqualTo(3));
+            Assert.That(level.Bullets[2].Style, Is.EqualTo(Ammo.Shell));
+            Assert.That(level.Muzzles[0].position, Is.EqualTo(guard.Muzzle));
+            Assert.That(FlightView.GuardPose(guard), Is.Zero);
+        }
+
+        /// <summary>The paired blades start together and spin away from the central lane.</summary>
+        [Test]
+        public void ImpOpensASymmetricGap()
+        {
+            var level = new Flight();
+            var guard = new Flight.Guard { Type = Machine.Imp, Age = .969f, Next = .97f };
+            level.Guards.Add(guard);
+            level.Tick(Vector2.zero, false);
+            Assert.That(level.Muzzles[0].position, Is.EqualTo(guard.Muzzle));
+            for (int i = 0; i < 60; i++) level.Tick(Vector2.zero, false);
+            Assert.That(level.Bullets.Count, Is.EqualTo(2));
+            Assert.That(level.Bullets[0].Velocity.x, Is.LessThan(-50));
+            Assert.That(level.Bullets[1].Velocity.x, Is.GreaterThan(50));
+        }
+
+        /// <summary>Both routes use the same S-curve and leave falling pulses behind the moth.</summary>
+        [TestCase(true)]
+        [TestCase(false)]
+        public void MothDropsVerticalTrail(bool coast)
+        {
+            var level = new Flight(coast);
+            var guard = new Flight.Guard { Type = Machine.Moth, Age = 1.36f, Next = 1.36f };
+            level.Guards.Add(guard);
+            for (int i = 0; i < 60; i++) level.Tick(Vector2.zero, false);
+            Assert.That(level.Bullets.Count, Is.EqualTo(2));
+            Assert.That(level.Bullets[0].Velocity.x, Is.Zero);
+            Assert.That(level.Bullets[1].Style, Is.EqualTo(Ammo.Pulse));
+            Assert.That(Mathf.Abs(level.Bullets[0].Position.x - level.Bullets[1].Position.x), Is.GreaterThan(80));
+        }
+
         /// <summary>At either bank the muzzle flashes and parallel shots originate on the rotating gun mounts.</summary>
         [TestCase(-1, .97f)]
         [TestCase(1, 3.61f)]

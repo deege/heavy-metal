@@ -13,45 +13,47 @@ namespace WingRiot
         internal float DefeatedAt = float.NegativeInfinity;
         int wave;
 
+        // Surface patrols follow open channels between the rotated shore silhouettes.
+        // Keep the Crusher at 128 clear of the two eels that surface behind it.
         static readonly (int at, Machine type, int x)[] Waves =
         {
             // Prison outfall. Familiar pursuit gives way to surface fire and marked charges.
             (0, Harrier, -112), (2, Harrier, 112), (4, Corsair, 0), (7, Lancer, 340),
-            (10, Harrier, -225), (12, Corsair, -185), (14, Lancer, -375), (16, Harrier, 205),
-            (19, Harrier, -118), (19, Harrier, 118), (22, Corsair, 220), (23, Lancer, 420),
-            (26, Archer, -145), (28, Lancer, -355), (30, Archer, 150), (32, Harrier, 224),
-            (35, Corsair, -286), (36, Harrier, -148), (37, Lancer, 346), (39, Archer, 0),
+            (10, Razorfin, -225), (12, Corsair, -40), (14, Lancer, -375), (16, Moth, 205),
+            (19, Harrier, -118), (19, Harrier, 118), (22, Crusher, 100), (23, Lancer, 420),
+            (26, Archer, -145), (28, Lancer, -355), (30, Archer, 96), (32, Razorfin, 224),
+            (35, Crusher, -12), (36, Harrier, -148), (37, Lancer, 346), (39, Archer, 0),
             // Graveyard. Follow curved streams between the wrecks.
-            (41, Siren, -220), (44, Siren, 210), (46, Archer, 320), (48, Lancer, -310),
-            (50, Siren, -75), (52, Archer, -278), (53, Archer, 176), (54, Harrier, 265),
-            (56, Siren, 295), (57, Siren, -300), (60, Lancer, 370), (62, Archer, -160),
-            (63, Harrier, 180), (65, Thunder, 0), (68, Siren, -295), (69, Archer, 296),
-            (71, Lancer, 440), (73, Lancer, -380), (75, Thunder, 175), (77, Harrier, -172),
+            (41, Siren, -220), (44, Moth, 210), (46, Archer, 111), (48, Lancer, -310),
+            (50, Siren, -75), (52, Crusher, -224), (53, Archer, 83), (54, Razorfin, 265),
+            (56, Siren, 295), (57, Siren, -300), (60, Lancer, 370), (62, Archer, -12),
+            (63, Moth, 180), (65, Thunder, 0), (68, Siren, -295), (69, Crusher, 49),
+            (71, Lancer, 440), (73, Razorfin, -380), (75, Thunder, 175), (77, Harrier, -172),
             // Blockade. Two flanks rehearse the battleship's broadside.
-            (80, Corsair, -204), (80, Corsair, 204), (82, Harrier, 320), (83, Harrier, -320),
-            (85, Corsair, 0), (86, Lancer, 320), (88, Harrier, -130), (89, Thunder, -290),
+            (80, Corsair, -93), (80, Corsair, 93), (82, Harrier, 320), (83, Harrier, -320),
+            (85, Crusher, 0), (86, Razorfin, 320), (88, Moth, -130), (89, Thunder, -290),
             (91, Corsair, -260), (91, Corsair, 260), (93, Lancer, -388), (95, Harrier, 166),
             // Flooded temples. Bubbles announce eels before they can attack.
-            (102, Eel, 0), (105, Archer, -258), (106, Siren, 278), (108, Eel, 215),
-            (110, Siren, -154), (112, Lancer, 400), (114, Eel, -168), (115, Archer, 305),
-            (117, Thunder, 0), (120, Siren, -325), (120, Siren, 325), (123, Archer, 0),
-            (125, Eel, 380), (126, Lancer, -417), (128, Thunder, -206), (129, Archer, 240),
-            (131, Siren, 120), (133, Eel, -340), (134, Eel, 340), (137, Harrier, -126),
-            (138, Harrier, 126), (140, Corsair, -240), (141, Lancer, 295), (143, Siren, -92),
-            (145, Archer, -300), (146, Thunder, 336), (149, Lancer, -330), (150, Eel, -70),
-            (152, Archer, 264), (153, Siren, 178), (155, Siren, -227), (157, Lancer, 442),
-            (159, Eel, -315), (160, Corsair, 0), (162, Thunder, -144), (164, Harrier, 330),
+            (102, Eel, 0), (105, Crusher, -143), (106, Siren, 278), (108, Eel, 198),
+            (110, Siren, -154), (112, Razorfin, 400), (114, Eel, -168), (115, Archer, 213),
+            (117, Thunder, 0), (120, Moth, -325), (120, Siren, 325), (123, Archer, -63),
+            (125, Eel, 143), (126, Lancer, -417), (128, Thunder, -206), (128, Crusher, 55),
+            (131, Siren, 120), (133, Eel, -158), (134, Eel, 102), (137, Razorfin, -126),
+            (138, Harrier, 126), (140, Corsair, -105), (141, Lancer, 295), (143, Siren, -92),
+            (145, Archer, -92), (146, Thunder, 336), (149, Lancer, -330), (150, Eel, -70),
+            (152, Archer, 138), (153, Siren, 178), (155, Moth, -227), (157, Razorfin, 442),
+            (159, Eel, -48), (160, Crusher, 63), (162, Thunder, -144), (164, Harrier, 330),
             // Maelstrom. Stagger the rings so that they can be crossed one at a time.
-            (166, Thunder, 275), (168, Eel, -233), (170, Siren, 125), (171, Lancer, -397),
-            (174, Thunder, -284), (175, Archer, 120), (177, Siren, 324), (179, Eel, 167),
-            (180, Lancer, 392), (182, Lancer, -370), (184, Siren, -279), (184, Siren, 279),
-            (187, Thunder, 0), (189, Eel, -182), (190, Eel, 198), (193, Siren, -100),
+            (166, Thunder, 275), (168, Eel, -76), (170, Siren, 125), (171, Lancer, -397),
+            (174, Thunder, -284), (175, Crusher, -32), (177, Moth, 324), (179, Eel, 249),
+            (180, Lancer, 392), (182, Razorfin, -370), (184, Siren, -279), (184, Siren, 279),
+            (187, Thunder, 0), (189, Eel, -182), (190, Eel, 198), (193, Moth, -100),
             (194, Archer, 310), (196, Lancer, 343), (198, Thunder, -310), (200, Siren, 183),
-            (202, Eel, 330), (203, Corsair, -140), (205, Lancer, -437), (206, Harrier, 170),
+            (202, Eel, 276), (203, Crusher, -108), (205, Lancer, -437), (206, Razorfin, 170),
             // Abyss. The last machines disappear beneath the swell.
-            (209, Thunder, 202), (210, Siren, -339), (212, Eel, -254), (214, Siren, 87),
-            (216, Lancer, 390), (217, Thunder, -142), (219, Eel, 333), (221, Eel, -319),
-            (223, Siren, -202), (224, Siren, 260), (226, Thunder, 43), (228, Lancer, -345),
+            (209, Thunder, 202), (210, Siren, -339), (212, Eel, -127), (214, Siren, 87),
+            (216, Lancer, 390), (217, Moth, -142), (219, Eel, 119), (221, Eel, -319),
+            (223, Siren, -202), (224, Siren, 260), (226, Thunder, 43), (228, Razorfin, -345),
             (230, Eel, 221), (232, Siren, 247), (232, Siren, -247), (234, Eel, 0)
         };
 
@@ -66,11 +68,7 @@ namespace WingRiot
             while (wave < Waves.Length && Waves[wave].at * rate <= tick)
             {
                 var (_, type, x) = Waves[wave++];
-                f.Guards.Add(new Flight.Guard
-                {
-                    Type = type, Home = x, Health = type == Thunder ? 7 : 4,
-                    Next = type == Eel ? 1.74f : type == Harrier ? .97f : 1.36f
-                });
+                f.Guards.Add(Flight.Guard.Spawn(type, x));
             }
         }
 
@@ -81,6 +79,13 @@ namespace WingRiot
             float a = g.Age;
             g.Hit -= Flight.Step;
             if (g.Type == Lancer) g.Swoop(f.Saddle);
+            else if (g.Type == Razorfin)
+            {
+                g.Facing = -Sign(g.Home);
+                g.Position = new Vector2(g.Facing * (a * 340 - 740), 649 + 62 * Sin(3 * a));
+            }
+            else if (g.Type == Crusher)
+                g.Position = new Vector2(g.Home + 87 * Clamp(Sin(a * 2) * 1.5f, -1, 1), 875 - a * 93);
             else if (g.Type == Eel) g.Position = new Vector2(g.Home + 64 * Sin(a * 1.4f), 625 - a * 66);
             else if (g.Type == Thunder) g.Position = new Vector2(g.Home + 82 * Sin(a), 866 - 117 * a);
             else if (g.Type == Siren) g.Position = new Vector2(g.Home + 137 * Sin(a * 1.64f), 866 - 139 * a);
@@ -91,7 +96,22 @@ namespace WingRiot
             if (g.Type == Lancer || a < g.Next || g.Position.y < 212 || g.Submerged) return true;
             Vector2 p = g.Muzzle;
             float aim = Clamp(Atan2(f.Saddle.x - p.x, Max(100, p.y - f.Saddle.y)), -1, 1);
-            if (g.Type == Thunder)
+            if (g.Type == Razorfin)
+            {
+                // Skip the middle beat of the pass, leaving a double-width lane.
+                if (Abs(p.x) > Flight.HalfWidth) return true;
+                f.Fan(p, 0, 0, 0, 223, Ammo.Harpoon);
+                g.Next += Abs(g.Position.x) < 175 && g.Position.x * g.Facing < 0 ? .8f : .4f;
+            }
+            else if (g.Type == Crusher)
+            {
+                // The two claw shots cross 230 units below the ports, then separate.
+                float angle = Atan2(54, 230);
+                f.Fan(g.Claw(-1), angle, 0, 0, 172, Ammo.Shell);
+                f.Fan(g.Claw(1), -angle, 0, 0, 172, Ammo.Shell);
+                g.Next += Flight.Guard.ClawPeriod;
+            }
+            else if (g.Type == Thunder)
             {
                 // Leave a double-width opening that changes sides on the second ring.
                 float gap = a < 3 ? -.3f : .3f;

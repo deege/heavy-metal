@@ -30,7 +30,7 @@ namespace WingRiot
 
         // Anchor is distance along the route when the object passes the middle of the screen.
         // Distant ruins stay visible longer than nearby spars and mist.
-        static readonly (string name, int x, int anchor, int width, float depth, int rotation)[] Coastline =
+        internal static readonly (string name, int x, int anchor, int width, float depth, int rotation)[] Coastline =
         {
             ("Pavement", 45, 560, 725, .48f, -8), ("Hulk", -180, 1670, 664, .72f, -36),
             ("Ribs", 217, 2470, 654, .74f, 44), ("Reef", -410, 3300, 615, .68f, -31),
@@ -39,19 +39,19 @@ namespace WingRiot
             ("Regent", 200, 7770, 810, .7f, -48), ("Ribs", -153, 8480, 673, .71f, 18),
             ("Eye", 75, 9960, 970, .69f, -18), ("Temple", -335, 11100, 774, .52f, -31),
             ("Outfall", -488, 10, 680, 1, 0), ("Outfall", 502, 165, 685, 1, 0),
-            ("Span", -385, 702, 726, 1, -13), ("Wharf", 520, 910, 638, 1, 0),
+            ("Span", -475, 702, 726, 1, -13), ("Wharf", 520, 910, 638, 1, 0),
             ("Beacon", -546, 1290, 681, 1, 0), ("Fang", 485, 1465, 585, 1, 12),
-            ("Reef", 329, 1960, 494, 1, -11), ("Hulk", -434, 2070, 741, 1, 29),
-            ("Ribs", 471, 2470, 636, 1, -17), ("Fang", -594, 2810, 713, 1, -25),
+            ("Reef", 400, 1960, 494, 1, -11), ("Hulk", -434, 2070, 741, 1, 29),
+            ("Ribs", 471, 2470, 636, 1, -17), ("Fang", -655, 2810, 713, 1, -25),
             ("Hulk", 360, 3120, 610, 1, -39), ("Ribs", -319, 3504, 622, 1, 24),
             ("Wharf", 483, 3840, 764, 1, 13), ("Beacon", -460, 4250, 642, 1, 0),
             ("Fang", 570, 4470, 504, 1, 35), ("Ribs", -596, 4880, 566, 1, -26),
-            ("Hulk", 581, 5270, 516, 1, 18), ("Regent", -505, 5680, 789, 1, 0),
-            ("Regent", 505, 5680, 789, 1, 0), ("Span", -490, 6325, 680, 1, 0),
-            ("Temple", 504, 6630, 830, 1, 0), ("Reef", -373, 6980, 637, 1, 19),
+            ("Hulk", 581, 5270, 516, 1, 18), ("Regent", -593, 5680, 789, 1, 0),
+            ("Regent", 593, 5680, 789, 1, 0), ("Span", -490, 6325, 680, 1, 0),
+            ("Temple", 583, 6630, 830, 1, 0), ("Reef", -502, 6980, 637, 1, 19),
             ("Regent", 448, 7360, 653, 1, 0), ("Temple", -488, 7700, 760, 1, 0),
             ("Fang", 534, 8100, 758, 1, -28), ("Span", -537, 8370, 744, 1, 22),
-            ("Hulk", 408, 8660, 556, 1, 52), ("Ribs", -385, 9080, 678, 1, -41),
+            ("Hulk", 408, 8660, 556, 1, 52), ("Ribs", -485, 9080, 678, 1, -41),
             ("Reef", 548, 9440, 696, 1, 5), ("Fang", -552, 9960, 622, 1, -20),
             ("Wharf", 582, 10460, 500, 1, 47), ("Ribs", -464, 10767, 492, 1, 66),
             ("Fang", 513, 11240, 767, 1, 14), ("Reef", -575, 11655, 640, 1, 0)
@@ -64,7 +64,7 @@ namespace WingRiot
             breakers.EnableKeyword("BREAKERS");
             for (int i = 0; i < freed.Length; i++) freed[i] = art["Freed" + i];
             for (int i = 0; i < lash.Length; i++) lash[i] = art["Lash" + i];
-            foreach (var type in new[] { Lancer, Siren, Thunder, Corsair, Eel, Archer, Arm, Leviathan, Queen })
+            foreach (var type in new[] { Lancer, Siren, Thunder, Corsair, Eel, Archer, Arm, Leviathan, Queen, Razorfin, Crusher })
             {
                 var frames = fleet[type] = new Sprite[type is Queen or Archer ? 24 : 16];
                 for (int i = 0; i < frames.Length; i++) frames[i] = art[type.ToString() + i];
@@ -191,7 +191,12 @@ namespace WingRiot
         void SeaGuard(Flight.Guard g, float t)
         {
             float phase = g.Age + (g.Home < 0 ? .29f : 0);
-            Sprite image = g.Type == Archer ? ArcherPose(g.Next - g.Age) : Pose(g.Type, phase);
+            Sprite image = g.Type switch
+            {
+                Archer => ArcherPose(g.Next - g.Age),
+                Crusher => fleet[Crusher][RoundToInt(Repeat((g.Age - g.Next) / Flight.Guard.ClawPeriod, 1) * 32) % 16],
+                _ => Pose(g.Type, phase)
+            };
             var p = g.Position;
             float bank = g.Type switch
             {
@@ -213,7 +218,15 @@ namespace WingRiot
             Draw(image, p + new Vector2(11, -17), w * g.Facing, h, new Color(0, 0, 0, .47f), bank);
             Draw(image, p, w * g.Facing, h, null, bank);
             if (g.Hit > 0) Draw(halo, p, 92, 92);
-            if (g.Surface && g.Age > g.Next - .5f && p.y > 212) Draw(halo, g.Muzzle, 64, 64, Alert);
+            if (g.Surface && g.Age > g.Next - .5f && p.y > 212)
+            {
+                if (g.Type == Crusher)
+                {
+                    Draw(halo, g.Claw(-1), 85, 85, Alert);
+                    Draw(halo, g.Claw(1), 85, 85, Alert);
+                }
+                else Draw(halo, g.Muzzle, 64, 64, Alert);
+            }
         }
 
         void MarkLane(Vector2 p, Vector2 direction)

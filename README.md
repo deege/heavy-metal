@@ -21,7 +21,7 @@ Dodge with the circled star behind the rider. Gold brackets mark bomb targets. P
 
 Sidestep the gargoyle's purple arrows. The bronze skull bell fires two fans with a gap down the middle. Harriers ride mechanical hawks and fire parallel shots from their wing guns. Amber beams warn of incoming fans. Fly through the gate opening and fire into the exposed winch.
 
-On the coast, bomb boats, archers and surfaced eels. Follow the chevrons to spot charges and harpoons. Break the Leviathan's guns to thin the broadside and shoot the open engine. Destroy both arms to raise the Queen. Move off the bubbling circle before she strikes, then fire at the exposed heart.
+On the coast, bomb boats, archers, Reef Crushers and surfaced eels. Follow the chevrons to spot charges and harpoons. Break the Leviathan's guns to thin the broadside and shoot the open engine. Destroy both arms to raise the Queen. Move off the bubbling circle before she strikes, then fire at the exposed heart.
 
 Run all EditMode tests in Window → General → Test Runner. They include simulated input and deterministic clears of both levels.
 
@@ -35,6 +35,6 @@ The prison uses selected POLYGON Dark Fortress pieces by Synty Studios under the
 
 Audio cues are synthesized in Unity. No licensed recordings.
 
-Level 2 concept sheets are in `03 Drowned Coast concepts`. In `Source/Coast`, Blender 5.2.3 scripts `Tide.py` and `Shore.py` build original enemies and coastal scenes using the Level 1 tools. The scenery adapts selected licensed POLYGON Pirates, Ancient Empire and Dark Fortress meshes. Only flattened renders go into Unity. The new chapter card and corrected illustrations are AI-assisted. Bat anatomy references are in `01 Early concepts`.
+Level 2 concept sheets are in `03 Drowned Coast concepts`. In `Source/Coast`, Blender 5.2.3 scripts `Tide.py`, `Rogues.py` and `Shore.py` build original enemies and coastal scenes using the Level 1 tools. The scenery adapts selected licensed POLYGON Pirates, Ancient Empire and Dark Fortress meshes. Only flattened renders go into Unity. The new chapter card and corrected illustrations are AI-assisted. Bat anatomy references are in `01 Early concepts`.
 
 Replace `Assets/Resources/Art/Logo.png` to rebrand the title independently of the unlettered `Cover.png`. The app name is the Product Name in Player Settings.

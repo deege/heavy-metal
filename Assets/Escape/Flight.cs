@@ -9,7 +9,7 @@ using static WingRiot.Machine;
 namespace WingRiot
 {
     internal enum Page { Cover, Chapter, Flight, Lost, Clear }
-    internal enum Machine { Skiff, Drone, Tower, Gargoyle, Bell, Harrier, Sentry, Gatekeeper, Depot, Lancer, Siren, Thunder, Eel, Corsair, Archer, Arm, Leviathan, Queen }
+    internal enum Machine { Skiff, Drone, Tower, Gargoyle, Bell, Harrier, Sentry, Gatekeeper, Depot, Lancer, Siren, Thunder, Eel, Corsair, Archer, Arm, Leviathan, Queen, Maiden, Imp, Moth, Razorfin, Crusher }
     internal enum Ammo { Blade, Bomb, Ember, Saw, Lance, Pulse, Flare, Shell, Harpoon, Tempest, Pearl }
 
     internal sealed class Run
@@ -139,14 +139,34 @@ namespace WingRiot
         internal sealed class Guard : BombRun.GroundTarget
         {
             internal Machine Type;
-            internal bool Surface => Type == Machine.Corsair || Type == Machine.Archer || Type == Machine.Eel;
+            internal bool Surface => Type is Corsair or Archer or Eel or Crusher;
+            internal bool SharedFlier => Type is Harrier or Moth;
             internal bool Submerged => Type == Machine.Eel && (Age < 1.25f || Age > 4.6f);
             internal float Age, Next, Home, Hit;
             internal float Facing = 1;
             internal int Health;
+            internal bool ShellPrimed;
+            internal const float DoorPeriod = 2, ShellDelay = .68f, HopPeriod = 1.2f, ClawPeriod = 2.2f;
+            internal float UntilShell => Next - Age + (ShellPrimed ? 0 : ShellDelay);
             internal Vector2 Dive;
             internal const float DiveTime = 1.65f;
             internal const float TowerPeriod = 1.7f, BellPeriod = 2.4f;
+            const float FirstShot = .97f;
+
+            /// <summary>Use the same launch timing and durability for fliers on both routes.</summary>
+            internal static Guard Spawn(Machine type, int home) => new()
+            {
+                Type = type, Home = home,
+                Health = type switch { Tower or Maiden => 8, Thunder => 7, Moth => 6, Skiff => 3, _ => 4 },
+                Next = type switch
+                {
+                    Razorfin => .59f,
+                    Eel => 1.74f,
+                    Archer or Corsair or Crusher or Thunder or Siren or Lancer => 1.36f,
+                    _ => FirstShot
+                }
+            };
+
             internal float Tilt => Type switch
             {
                 Machine.Bell => Sin(Age * 5) * 14,
@@ -159,9 +179,32 @@ namespace WingRiot
                 Machine.Archer => new Vector2(49 * Facing, -15),
                 Machine.Tower => new Vector2(6, -8),
                 Machine.Drone => new Vector2(0, -13),
+                Imp => new Vector2(0, -33),
+                Moth => new Vector2(0, -19),
+                Maiden => new Vector2(0, -15),
                 Machine.Bell => new Vector2(Sin(Tilt * Deg2Rad), -Cos(Tilt * Deg2Rad)) * 42,
                 _ => new Vector2(0, -17)
             });
+
+            internal Vector2 Claw(int side) => Position + new Vector2(54 * side, 8);
+            internal Vector2 DoorGun(int side) => Position + new Vector2(35 * side, -25);
+
+            /// <summary>Finish the last turn above the rider and leave on a predictable vertical line.</summary>
+            internal void Flutter()
+            {
+                float phase = Min(Age * 2.3f, 2.5f * PI);
+                Position = new Vector2(Home + (Home > 0 ? -150 : 150) * Sin(phase),
+                    856 - 122 * Age - 90 * Min(1, Age * 1.6f) + 34 * Sin(2 * phase));
+            }
+
+            /// <summary>Cross the home lane at the crest of each hop, firing from the crucible.</summary>
+            internal void Hop()
+            {
+                float phase = (Age - FirstShot) * PI / HopPeriod;
+                float arc = Sin(phase);
+                Position = new Vector2(Home + 129 * arc, 810 - 116 * Age
+                    - 106 * arc * arc + Max(0, 120 - Age * 360));
+            }
 
             /// <summary>Bank in from the edge, pass over Home and peel away on the same side.</summary>
             internal void Strafe()
@@ -196,26 +239,26 @@ namespace WingRiot
             (0, Skiff, 0), (3, Skiff, -160), (5, Skiff, 160),
             (8, Skiff, -220), (8, Skiff, 220), (11, Drone, 0), (14, Skiff, -105),
             // Armoury. Introduce aimed fire from alternating sides.
-            (16, Tower, -260), (18, Skiff, 165), (20, Skiff, 55), (22, Drone, -100),
+            (16, Tower, -260), (18, Skiff, 165), (20, Skiff, 55), (22, Moth, -100),
             (24, Tower, 260), (26, Skiff, -165), (28, Skiff, -55), (30, Drone, 100),
             // Lift. Each bell splits around a clear middle lane.
-            (32, Bell, 0), (35, Skiff, -290), (35, Skiff, 290), (38, Drone, 80),
-            (41, Bell, -175), (43, Skiff, 200), (46, Bell, 175),
+            (32, Bell, 0), (35, Skiff, -290), (35, Skiff, 290), (38, Moth, 80),
+            (41, Maiden, -175), (43, Skiff, 200), (46, Bell, 175),
             // Upper cells. Stagger the first dives so the player can change course.
-            (48, Gargoyle, -310), (51, Gargoyle, 310), (54, Skiff, 0),
+            (48, Gargoyle, -310), (51, Gargoyle, 310), (54, Moth, 0),
             (56, Drone, -180), (58, Drone, 180), (60, Gargoyle, -240), (62, Harrier, 125),
             // Gun decks. Sweep a line of skiffs across a tower fan.
             (64, Tower, -320), (65, Skiff, 320), (66, Skiff, 160), (67, Skiff, 0),
-            (69, Drone, -200), (72, Tower, 320), (73, Skiff, -320), (74, Skiff, -160),
-            (75, Skiff, 0), (78, Drone, 200),
+            (69, Imp, -200), (72, Maiden, 320), (73, Skiff, -320), (74, Skiff, -160),
+            (75, Skiff, 0), (78, Moth, 200),
             // First crossing. Winged patrols approach along the bridges.
             (80, Gargoyle, -400), (81, Gargoyle, 225), (83, Bell, 0),
             (84, Harrier, -150), (86, Drone, -230), (86, Drone, 230), (89, Gargoyle, 400),
-            (91, Gargoyle, -225), (93, Bell, 95),
+            (91, Gargoyle, -225), (93, Imp, 95),
             // Freight lift. Split the escort to leave a bombing lane.
-            (96, Skiff, -235), (96, Skiff, 65), (98, Tower, 340),
-            (100, Drone, -235), (103, Bell, 60), (104, Harrier, 165), (106, Tower, -300),
-            (108, Skiff, -75), (108, Skiff, 275), (110, Drone, 150),
+            (96, Skiff, -235), (96, Skiff, 65), (98, Maiden, 340),
+            (100, Drone, -235), (103, Moth, 60), (104, Harrier, 165), (106, Tower, -300),
+            (108, Skiff, -75), (108, Skiff, 275), (110, Imp, 150),
             // Sentry approach. Rehearse crossing between two fans.
             (112, Tower, -310), (113, Tower, 310), (115, Skiff, -110), (115, Skiff, 110),
             (117, Gargoyle, 0), (119, Bell, 0), (121, Drone, -230), (121, Drone, 230),
@@ -223,36 +266,36 @@ namespace WingRiot
 
             // Ravine. Resume with a staggered pursuit after the Sentry.
             (130, Skiff, 0), (131, Skiff, -145), (131, Skiff, 145),
-            (133, Gargoyle, 375), (135, Drone, -250), (137, Bell, 130),
-            (139, Gargoyle, -375), (141, Drone, 250), (143, Skiff, -70),
+            (133, Gargoyle, 375), (135, Imp, -250), (137, Bell, 130),
+            (139, Gargoyle, -375), (141, Moth, 250), (143, Skiff, -70),
             // Lift shafts. Pressure the edges, then switch sides.
-            (144, Tower, 405), (145, Bell, -80), (147, Harrier, -130), (148, Drone, 150),
-            (150, Gargoyle, 280), (152, Tower, -405), (153, Bell, 80),
+            (144, Maiden, 405), (145, Bell, -80), (147, Harrier, -130), (148, Drone, 150),
+            (150, Gargoyle, 280), (152, Tower, -405), (153, Imp, 80),
             (155, Harrier, 130), (156, Drone, -150), (158, Gargoyle, -280),
             // Lockup. A flight of skiffs folds inward behind the drones.
             (160, Drone, -210), (160, Drone, 210), (162, Skiff, -380), (162, Skiff, 380),
             (163, Skiff, -225), (163, Skiff, 225), (164, Skiff, -70), (164, Skiff, 70),
-            (167, Bell, 0), (169, Gargoyle, -335), (171, Gargoyle, 335),
-            (173, Drone, -110), (174, Drone, 110),
+            (167, Moth, 0), (169, Gargoyle, -335), (171, Gargoyle, 335),
+            (173, Imp, -110), (174, Drone, 110),
             // Battery. Offset the follow-up salvos to move the gap.
-            (176, Tower, -325), (176, Tower, 85), (178, Skiff, 330), (180, Drone, -80),
+            (176, Maiden, -325), (176, Tower, 85), (178, Skiff, 330), (180, Imp, -80),
             (183, Bell, -140), (185, Tower, 325), (185, Tower, -85),
-            (187, Gargoyle, -410), (189, Drone, 130), (191, Harrier, -170),
+            (187, Gargoyle, -410), (189, Moth, 130), (191, Harrier, -170),
             // Smelter. Alternate a central target with escorts on the flanks.
-            (192, Bell, 0), (193, Skiff, -240), (193, Skiff, 240), (196, Gargoyle, 0),
-            (198, Drone, -280), (199, Drone, 280), (201, Tower, 0),
+            (192, Imp, 0), (193, Skiff, -240), (193, Skiff, 240), (196, Gargoyle, 0),
+            (198, Imp, -280), (199, Imp, 280), (201, Maiden, 0),
             (203, Skiff, -340), (203, Harrier, 170), (205, Bell, -105),
             // Armoury exit. Two moving columns with a beat between them.
-            (208, Tower, 295), (209, Drone, -310), (210, Drone, -135),
-            (211, Skiff, 50), (213, Gargoyle, 350), (215, Bell, 130),
-            (217, Tower, -295), (218, Drone, 310), (219, Drone, 135),
+            (208, Tower, 295), (209, Moth, -310), (210, Drone, -135),
+            (211, Skiff, 50), (213, Gargoyle, 350), (215, Imp, 130),
+            (217, Maiden, -295), (218, Drone, 310), (219, Drone, 135),
             (220, Skiff, -50), (222, Gargoyle, -350),
             // Final crossing. No stationary towers over the open drop.
             (224, Bell, -195), (225, Bell, 195), (227, Gargoyle, -420),
-            (229, Gargoyle, 420), (231, Skiff, 0), (232, Harrier, -185), (232, Harrier, 185),
-            (234, Drone, 280), (235, Drone, -280), (237, Gargoyle, 0),
+            (229, Gargoyle, 420), (231, Moth, 0), (232, Harrier, -185), (232, Harrier, 185),
+            (234, Imp, 280), (235, Drone, -280), (237, Gargoyle, 0),
             // Gate escort. Leave the last few seconds clear for the first sweep.
-            (240, Tower, -310), (240, Tower, 310), (242, Bell, 0),
+            (240, Tower, -310), (240, Tower, 310), (242, Maiden, 0),
             (244, Drone, -160), (245, Drone, 160), (247, Skiff, -280), (247, Skiff, 280),
             (249, Gargoyle, -390), (250, Gargoyle, 390), (251, Skiff, 0)
         };
@@ -331,8 +374,7 @@ namespace WingRiot
             while (waveIndex < Waves.Length && Waves[waveIndex].at * TickRate <= routeTicks)
             {
                 var (_, type, x) = Waves[waveIndex++];
-                Guards.Add(new Guard { Type = type, Home = x, Next = .97f,
-                    Health = type == Machine.Tower ? 8 : type == Machine.Skiff ? 3 : 4 });
+                Guards.Add(Guard.Spawn(type, x));
             }
         }
 
@@ -342,7 +384,7 @@ namespace WingRiot
             {
                 Guard guard = Guards[i];
                 float age = guard.Age += Step;
-                if (Coast != null && guard.Type != Machine.Harrier)
+                if (Coast != null && !guard.SharedFlier)
                 {
                     if (!DrownedCoast.Move(this, guard)) Guards.RemoveAt(i);
                     continue;
@@ -353,6 +395,10 @@ namespace WingRiot
                 bool mounted = guard.Type == Machine.Harrier;
                 if (diver) guard.Swoop(Saddle);
                 else if (mounted) guard.Strafe();
+                else if (guard.Type == Imp) guard.Hop();
+                else if (guard.Type == Moth) guard.Flutter();
+                else if (guard.Type == Maiden) guard.Position = new Vector2(guard.Home,
+                    Max(628, 876 - age * 298) - Max(0, age - 4) * 228);
                 else if (tower) guard.Position = new Vector2(guard.Home, Max(610, 855 - age * 240) - Max(0, age - 4.5f) * 275);
                 else guard.Position = new Vector2(guard.Home + Sin(age * (drone ? 2 : 1.35f)) * (drone ? 96 : 50),
                     850 - age * (drone ? 158 : 124));
@@ -364,6 +410,39 @@ namespace WingRiot
                 }
                 if (Touches(guard.Position, tower ? 40 : 29)) Damage();
                 if (diver || age < guard.Next || guard.Position.y < 200) continue;
+                if (guard.Type == Maiden)
+                {
+                    // Frame a safe slot with the two side guns before filling it with a slower shell.
+                    if (guard.ShellPrimed)
+                    {
+                        Fan(guard.Muzzle, 0, 0, 0, 154, Ammo.Shell);
+                        guard.Next += Guard.DoorPeriod - Guard.ShellDelay;
+                    }
+                    else
+                    {
+                        Fan(guard.DoorGun(-1), 0, 0, 0, 230, Ammo.Lance);
+                        Fan(guard.DoorGun(1), 0, 0, 0, 230, Ammo.Lance);
+                        guard.Next += Guard.ShellDelay;
+                    }
+                    guard.ShellPrimed = !guard.ShellPrimed;
+                    continue;
+                }
+                if (guard.Type == Imp)
+                {
+                    // Opposite spins peel the blades away from the centre of the hop.
+                    Muzzles.Add((guard.Muzzle, Time, Ammo.Saw));
+                    for (int side = -1; side <= 1; side += 2)
+                        Bullets.Add(new Bullet(guard.Muzzle, new Vector2(26 * side, -194), Ammo.Saw, turn: side * .39f));
+                    guard.Next += Guard.HopPeriod;
+                    continue;
+                }
+                if (guard.Type == Moth)
+                {
+                    // A slow dotted trail follows the S-curve instead of tracking the saddle.
+                    Fan(guard.Muzzle, 0, 0, 0, 165, Ammo.Pulse);
+                    guard.Next += .43f;
+                    continue;
+                }
                 if (guard.Type == Machine.Bell)
                 {
                     guard.Next += Guard.BellPeriod;

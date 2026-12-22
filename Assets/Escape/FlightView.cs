@@ -13,6 +13,7 @@ namespace WingRiot
         readonly List<SpriteRenderer> pool = new();
         readonly Sprite[] rider = new Sprite[24];
         readonly Sprite[] winch, sentry, optics, skiff, drone, tower, bell, gargoyle, harrier;
+        readonly Sprite[] maiden, imp, moth;
         readonly Sprite chevron;
         readonly Sprite orb, bolt, flash, pivot, beam, halo, ring, bomb, sight;
         readonly Material searchlight = new(Resources.Load<Shader>("Searchlight"));
@@ -46,6 +47,9 @@ namespace WingRiot
             bell = Frames("Bell", 16);
             gargoyle = Frames("Gargoyle", 22);
             harrier = Frames("Harrier", 16);
+            maiden = Frames("Maiden", 16);
+            imp = Frames("Imp", 16);
+            moth = Frames("Moth", 16);
             for (int i = 0; i < colony.Length; i++) colony[i] = art["Colony" + i];
             for (int i = 0; i < patrol.Length; i++) patrol[i] = art["Patrol" + i];
             for (int i = 0; i < drive.Length; i++) drive[i] = art["Drive" + i];
@@ -251,6 +255,9 @@ namespace WingRiot
             return guard.Type switch
             {
                 Machine.Tower => RoundToInt(Repeat((age - guard.Next) / Flight.Guard.TowerPeriod, 1) * 16) % 16,
+                Machine.Maiden => RoundToInt(Repeat(-guard.UntilShell / Flight.Guard.DoorPeriod, 1) * 16) % 16,
+                Machine.Imp => RoundToInt(Repeat((age - guard.Next) / Flight.Guard.HopPeriod, 1) * 32) % 16,
+                Machine.Moth => ((int)(age * 28) + offset) % 16,
                 Machine.Bell => RoundToInt(Repeat((age - guard.Next) * 2 / Flight.Guard.BellPeriod, 1) * 16) % 16,
                 Machine.Gargoyle => age < Flight.Guard.DiveTime
                     ? FloorToInt(Repeat((age - Flight.Guard.DiveTime) * 24, 16)) % 16
@@ -265,6 +272,9 @@ namespace WingRiot
             Sprite[] frames = guard.Type switch
             {
                 Machine.Tower => tower,
+                Machine.Maiden => maiden,
+                Machine.Imp => imp,
+                Machine.Moth => moth,
                 Machine.Drone => drone,
                 Machine.Bell => bell,
                 Machine.Gargoyle => gargoyle,
@@ -280,7 +290,14 @@ namespace WingRiot
             }
             Draw(image, guard.Position + new Vector2(11, -19), image.rect.width * .36f, image.rect.height * .36f,
                 new Color(0, 0, 0, .58f), guard.Tilt);
-            Draw(image, guard.Position, image.rect.width * .4f, image.rect.height * .4f, null, guard.Tilt);
+            float scale = guard.Type is Machine.Maiden or Machine.Imp or Machine.Moth ? .45f : .4f;
+            Draw(image, guard.Position, image.rect.width * scale, image.rect.height * scale, null, guard.Tilt);
+            if (guard.ShellPrimed && guard.Position.y >= 200)
+            {
+                float charge = InverseLerp(Flight.Guard.ShellDelay, 0, guard.UntilShell);
+                Draw(halo, guard.Muzzle, 60 + charge * 76, 60 + charge * 76, Alert);
+                Draw(ring, guard.Muzzle, 60 - charge * 35, 60 - charge * 35, Alert);
+            }
             if (guard.Hit > 0) Draw(halo, guard.Position, 90, 90);
         }
 
@@ -303,7 +320,7 @@ namespace WingRiot
             Draw(rider[level.Frame], level.RiderCenter + new Vector2(22, -42), 166, 120, new Color(0, 0, 0, .54f));
             foreach (var guard in level.Guards)
             {
-                if (level.Coast == null || guard.Type == Machine.Harrier) DrawGuard(guard);
+                if (level.Coast == null || guard.SharedFlier) DrawGuard(guard);
                 else if (!guard.Surface) SeaGuard(guard, level.Time);
             }
             if (level.Coast?.Boss != null) DrawEncounter(level.Coast.Boss);
