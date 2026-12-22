@@ -44,10 +44,24 @@ namespace WingRiot
             [Machine.Scorpion] = new[] { Part.Talons, Part.Bolt, Part.Talons, Part.Skull },
             [Machine.Oracle] = new[] { Part.Lens, Part.Skull, Part.Stone },
             [Machine.Whelp] = new[] { Part.Pinion, Part.Skull, Part.Talons, Part.Pinion },
+            [Machine.Sanctum] = new[] { Part.Stone, Part.Link, Part.Wing, Part.Skull, Part.Talons, Part.Stone },
             [Machine.Chorister] = new[] { Part.Stone, Part.Wing, Part.Talons, Part.Stone, Part.Skull },
             [Machine.Cantor] = new[] { Part.Stone, Part.Wing, Part.Pinion, Part.Stone, Part.Skull },
             [Machine.Escort] = new[] { Part.Wing, Part.Vent, Part.Lens, Part.Ratchet },
             [Machine.Seal] = new[] { Part.Stone, Part.Lens, Part.Stone },
+            [Machine.Glasswing] = new[] { Part.Wing, Part.Lens, Part.Wing },
+            [Machine.Rook] = new[] { Part.Pinion, Part.Talons, Part.Wing },
+            [Machine.Censer] = new[] { Part.Link, Part.Skull, Part.Lamp },
+            [Machine.Reaper] = new[] { Part.Teeth, Part.Skull, Part.Teeth },
+            [Machine.Organist] = new[] { Part.Vent, Part.Lens, Part.Vent },
+            [Machine.Seraph] = new[] { Part.Wing, Part.Lens, Part.Pinion },
+            [Machine.Prism] = new[] { Part.Lens, Part.Stone, Part.Lens },
+            [Machine.Binder] = new[] { Part.Link, Part.Weight, Part.Link },
+            [Machine.Chimera] = new[] { Part.Talons, Part.Wing, Part.Stone },
+            [Machine.Watchman] = new[] { Part.Bolt, Part.Planks, Part.Stone },
+            [Machine.Brazier] = new[] { Part.Skull, Part.Lamp, Part.Stone },
+            [Machine.Capstan] = new[] { Part.Link, Part.Ratchet, Part.Bolt },
+            [Machine.Basilisk] = new[] { Part.Teeth, Part.Lens, Part.Stone },
             [Machine.Depot] = new[] { Part.Planks, Part.Bolt, Part.Planks, Part.Bolt }
         };
 
@@ -88,7 +102,14 @@ namespace WingRiot
                     Draw(optics[8], position, 384 * .47f, 328 * .47f);
                     continue;
                 }
-                bool depot = type is Machine.Depot or Machine.Ballista or Machine.Mortar or Machine.Scorpion or Machine.Oracle;
+                if (type == Machine.Sanctum && age < .84f)
+                {
+                    Vector2 falling = position + new Vector2(8 * Sin(age * 61), 54 - 195 * age * age);
+                    Draw(sanctum[(int)(age * 14) % 16], falling, 1040, 508,
+                        new Color(1, .76f, .57f, 1 - InverseLerp(.31f, .84f, age)), age * 8);
+                }
+                bool depot = type is Machine.Depot or Machine.Ballista or Machine.Mortar or Machine.Scorpion or Machine.Oracle
+                    or Machine.Watchman or Machine.Brazier or Machine.Capstan or Machine.Basilisk;
                 Vector2 center = depot ? level.Ground.OnScreen(position) : position;
                 if (type == Machine.Depot && age < .36f)
                 {
@@ -96,7 +117,7 @@ namespace WingRiot
                     float diameter = 2 * BombRun.KegRadius * (1 - (1 - t) * (1 - t));
                     Draw(ring, center, diameter, diameter, new Color(1, .63f, .22f, 1 - t * t));
                 }
-                float scale = type is Machine.Gatekeeper or Machine.Leviathan or Machine.Queen ? 1.85f : type == Machine.Sentry ? 1.5f : depot ? 1.2f : 1;
+                float scale = type is Machine.Gatekeeper or Machine.Leviathan or Machine.Queen or Machine.Sanctum ? 1.85f : type == Machine.Sentry ? 1.5f : depot ? 1.2f : 1;
                 float seed = born * 13 + position.x * .31f;
                 if (!depot && age < .42f)
                     Illuminate(center, Ammo.Bomb, (180 + age * 128) * scale, Pow(1 - age / .42f, 2));

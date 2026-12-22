@@ -10,7 +10,8 @@ namespace WingRiot
 {
     internal enum Page { Cover, Chapter, Flight, Lost, Clear }
     internal enum Machine { Skiff, Drone, Tower, Gargoyle, Bell, Harrier, Sentry, Gatekeeper, Depot, Lancer, Siren, Thunder, Eel, Corsair, Archer, Arm, Leviathan, Queen, Maiden, Imp, Moth, Razorfin, Crusher, Whelp, Chorister, Escort, Seal,
-        Kite, Wraith, Spinner, Wasp, Herald, Ballista, Mortar, Scorpion, Oracle, Cantor }
+        Kite, Wraith, Spinner, Wasp, Herald, Ballista, Mortar, Scorpion, Oracle, Cantor, Sanctum,
+        Glasswing, Rook, Censer, Reaper, Organist, Seraph, Prism, Binder, Chimera, Watchman, Brazier, Capstan, Basilisk }
     internal enum Ammo { Blade, Bomb, Ember, Saw, Lance, Pulse, Flare, Shell, Harpoon, Tempest, Pearl }
 
     internal sealed class Run
@@ -108,6 +109,9 @@ namespace WingRiot
         {
             internal Vector2 Velocity;
             readonly float turn;
+            internal float Fuse, Gravity, Weave, TurnDuration;
+            internal bool Ricochet;
+            float age;
             internal readonly Ammo Style;
             readonly Vector2 offset;
             Vector2 path;
@@ -133,12 +137,22 @@ namespace WingRiot
                 Style = style;
                 this.offset = offset;
                 this.turn = turn;
-                launch = 0;
+                TurnDuration = float.PositiveInfinity;
+                launch = age = Fuse = Gravity = Weave = 0;
+                Ricochet = false;
             }
 
             internal void Advance()
             {
-                if (turn != 0)
+                age += Step;
+                if (Gravity != 0) Velocity.y -= Gravity * Step;
+                if (Weave != 0) Velocity.x = Weave * Cos(4 * age);
+                if (Ricochet && Abs(path.x) >= HalfWidth - Radius && path.x * Velocity.x > 0)
+                {
+                    Ricochet = false;
+                    Velocity.x = -Velocity.x;
+                }
+                if (turn != 0 && age < TurnDuration)
                 {
                     float angle = turn * Step;
                     Velocity = Velocity * Cos(angle) + Vector2.Perpendicular(Velocity) * Sin(angle);
@@ -152,6 +166,8 @@ namespace WingRiot
         {
             internal Machine Type;
             internal bool Surface => Type is Corsair or Archer or Eel or Crusher or Seal;
+            internal int Beat;
+            internal bool Choir => Type is Glasswing or Rook or Censer or Reaper or Organist or Seraph or Prism or Binder or Chimera;
             internal bool SharedFlier => Type is Harrier or Moth;
             internal bool Submerged => Type == Machine.Eel && (Age < 1.25f || Age > 4.6f);
             internal float Age, Next, Home, Hit;
@@ -169,7 +185,7 @@ namespace WingRiot
             internal static Guard Spawn(Machine type, int home) => new()
             {
                 Type = type, Home = home,
-                Health = type switch { Tower or Maiden or Herald => 8, Thunder => 7, Moth => 6, Skiff => 3, _ => 4 },
+                Health = type switch { Tower or Maiden or Herald or Organist or Seraph => 8, Chimera or Binder => 6, Thunder => 7, Moth => 6, Skiff => 3, _ => 4 },
                 Next = type switch
                 {
                     Razorfin => .59f,
@@ -360,6 +376,11 @@ namespace WingRiot
                     Damage();
                     Bullets.RemoveAt(i);
                 }
+                else if (bullet.Fuse > 0 && (bullet.Fuse -= Step) <= 0)
+                {
+                    Bullets.RemoveAt(i);
+                    BellTowers.Burst(this, position, bullet.Style);
+                }
                 else if (position.y < -Max(15, bullet.Radius) || Abs(position.x) > HalfWidth + Max(15, bullet.Radius) || position.y > 820)
                     Bullets.RemoveAt(i);
                 else Bullets[i] = bullet;
@@ -399,6 +420,11 @@ namespace WingRiot
             {
                 Guard guard = Guards[i];
                 float age = guard.Age += Step;
+                if (guard.Choir)
+                {
+                    if (!BellTowers.Move(this, guard)) Guards.RemoveAt(i);
+                    continue;
+                }
                 if (guard.Type is Kite or Wraith or Spinner or Wasp or Herald)
                 {
                     if (!GorgeFlight.Move(this, guard)) Guards.RemoveAt(i);

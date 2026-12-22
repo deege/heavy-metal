@@ -14,6 +14,7 @@ namespace WingRiot
         readonly AudioClip volley = Tone("Fan", .28f, 240, 48, .19f);
         readonly AudioClip clear = Tone("Release", .8f, 220, 880);
         readonly AudioClip bell = Chime();
+        readonly AudioClip peal = Tone("Cathedral", 1.35f, 115, 35, .11f);
         int toll;
         float flash, clock, bombTime;
         int life, score;
@@ -39,6 +40,8 @@ namespace WingRiot
             {
                 toll = level.Toll;
                 source.PlayOneShot(bell, .54f);
+                if (level.Duel is Bells { Final: true } || level.Chapter == 3 && level.Cleared)
+                    source.PlayOneShot(peal, .48f);
             }
             float current = level.Coast?.Boss?.Clock ?? level.Boss?.Clock ?? 0;
             if (current >= Searchlights.Lock && clock < Searchlights.Lock) source.PlayOneShot(warning, .25f);

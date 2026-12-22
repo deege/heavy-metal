@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -23,6 +24,83 @@ namespace WingRiot
             Assert.That(f.Guards.Exists(g => g.Type == Machine.Bell), Is.False);
         }
 
+        /// <summary>Count actual spawns and armed sites, excluding caches, bosses and the earlier chapters' fliers.</summary>
+        [Test]
+        public void CanalFieldsElevenFliersAndFourDefenders()
+        {
+            var f = new Flight(3) { Invulnerable = 500 };
+            var air = new HashSet<Machine>();
+            var ground = new HashSet<Machine>();
+            for (int tick = 0; tick < 240 * 120; tick++)
+            {
+                f.Tick(Vector2.zero, false);
+                f.Duel = null;
+                foreach (var guard in f.Guards) air.Add(guard.Type);
+                foreach (var site in f.Land.Sites)
+                    if (site is CanalPost post && post.Active) ground.Add(post.Type);
+            }
+            Assert.That(air, Is.EquivalentTo(new[] { Machine.Chorister, Machine.Cantor, Machine.Glasswing,
+                Machine.Rook, Machine.Censer, Machine.Reaper, Machine.Organist, Machine.Seraph, Machine.Prism,
+                Machine.Binder, Machine.Chimera }));
+            Assert.That(ground, Is.EquivalentTo(new[] { Machine.Watchman, Machine.Brazier, Machine.Capstan, Machine.Basilisk }));
+        }
+
+        /// <summary>Give the player a full warning, hold the original mark, then disarm with one tracked bomb.</summary>
+        [TestCase("Watchman", "Harpoon", 1)]
+        [TestCase("Brazier", "Shell", 2)]
+        [TestCase("Capstan", "Saw", 2)]
+        [TestCase("Basilisk", "Tempest", 1)]
+        public void CanalBatteryWarnsFiresAndCanBeBombed(string type, string ammo, int count)
+        {
+            var f = new Flight(3);
+            var post = new CanalPost(System.Enum.Parse<Machine>(type), 150, 450);
+            f.Land.Sites[0] = post;
+            Vector2 mark = f.Saddle;
+            for (int i = 0; i < 100; i++) post.Defend(f);
+            Assert.That(post.Mark, Is.EqualTo(mark));
+            Assert.That(f.Bullets, Is.Empty);
+            f.Saddle = new Vector2(150, 285);
+            for (int i = 0; i < 94; i++) post.Defend(f);
+            Assert.That(f.Bullets.Count, Is.EqualTo(count));
+            foreach (var shot in f.Bullets) Assert.That(shot.Style.ToString(), Is.EqualTo(ammo));
+            if (post.Type == Machine.Watchman)
+                Assert.That(Vector2.Angle(f.Bullets[0].Velocity, mark - post.Muzzle), Is.LessThan(.1f));
+
+            f.Shots.Add(post.Position);
+            f.Tick(Vector2.zero, false, true);
+            Assert.That(f.Ground.Target, Is.SameAs(post));
+            Assert.That(f.Shots, Is.Not.Empty);
+            for (int i = 0; i < 54; i++) f.Tick(Vector2.zero, false);
+            Assert.That(post.Wrecked, Is.True);
+            Assert.That(f.Wrecks[0].type, Is.EqualTo(post.Type));
+            f.Bullets.Clear();
+            post.Countdown = 0;
+            post.Defend(f);
+            Assert.That(f.Bullets, Is.Empty);
+        }
+
+        /// <summary>Split once at the moving projectile, even if the original shooter is gone.</summary>
+        [TestCase("Censer", 8)]
+        [TestCase("Prism", 3)]
+        public void FusedRoundsBreakIntoDistinctPatterns(string name, int fragments)
+        {
+            var f = new Flight(3);
+            var guard = Flight.Guard.Spawn(System.Enum.Parse<Machine>(name), 170);
+            guard.Age = 1.3f;
+            BellTowers.Move(f, guard);
+            Assert.That(f.Bullets.Count, Is.EqualTo(1));
+            var parent = f.Bullets[0];
+            Assert.That(parent.Fuse, Is.GreaterThan(.8f));
+            Vector2 end = parent.Position + parent.Velocity * parent.Fuse;
+            for (int i = 0; i < 180 && f.Bullets.Count == 1; i++) f.Tick(Vector2.zero, false);
+            Assert.That(f.Bullets.Count, Is.EqualTo(fragments));
+            foreach (var child in f.Bullets)
+            {
+                Assert.That(child.Fuse, Is.Zero);
+                Assert.That(Vector2.Distance(child.Position, end), Is.LessThan(2));
+            }
+        }
+
         /// <summary>On the first toll the diving twin remains vulnerable and emits its fan at the marked chest.</summary>
         [Test]
         public void GargoyleDiveMovesTheTargetAndShotOriginTogether()
@@ -36,6 +114,35 @@ namespace WingRiot
             Assert.That(f.Muzzles[0].position, Is.EqualTo(twins.Target));
             Assert.That(twins.Intercept(f, perch), Is.False);
             Assert.That(twins.Intercept(f, twins.Target), Is.True);
+        }
+
+        /// <summary>The rose opens after the entrance. Only the wounded Guardian echoes, leaving a centre lane.</summary>
+        [TestCase(false)]
+        [TestCase(true)]
+        public void GuardianOpensAndSoundsTheGreatToll(bool wounded)
+        {
+            var boss = new Bells(true);
+            var f = new Flight(3) { Duel = boss };
+            if (wounded) boss.Health = boss.Maximum / 2;
+            Assert.That(boss.Intercept(f, boss.Target), Is.False);
+            while (boss.Age < Bells.Entrance + Bells.TollAt + .1f) boss.Tick(f);
+            Assert.That(f.Toll, Is.EqualTo(4));
+            int beforeEcho = f.Bullets.Count;
+            while (boss.Age < Bells.Entrance + Bells.EchoAt + .1f) boss.Tick(f);
+            Assert.That(f.Toll, Is.EqualTo(wounded ? 5 : 4));
+            Assert.That(f.Bullets.Count - beforeEcho, Is.EqualTo(wounded ? 16 : 0));
+            for (int i = beforeEcho; i < f.Bullets.Count; i++)
+            {
+                Vector2 v = f.Bullets[i].Velocity;
+                if (v.y < 0) Assert.That(Mathf.Abs(v.x), Is.GreaterThan(60));
+            }
+
+            boss.Health = 1;
+            Assert.That(boss.Intercept(f, boss.Target), Is.True);
+            Assert.That(f.Cleared, Is.True);
+            Assert.That(f.Bullets, Is.Empty);
+            Assert.That(f.Wrecks[0].type, Is.EqualTo(Machine.Sanctum));
+            Assert.That(f.Wrecks[^1].born, Is.GreaterThan(f.Time + .6f));
         }
 
         /// <summary>Advance the clear prompt and confirm that retry preserves each selection.</summary>

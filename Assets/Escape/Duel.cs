@@ -42,9 +42,14 @@ namespace WingRiot
             f.Cleared = Final;
             f.Duel = null;
             f.Bullets.Clear();
+            BreakApart(f);
+            return true;
+        }
+
+        protected virtual void BreakApart(Flight f)
+        {
             for (int i = -1; i <= 1; i++)
                 f.Wrecks.Add((Target + Vector2.right * (i * 88), f.Time + Abs(i) * .1f, Debris));
-            return true;
         }
     }
 
@@ -100,27 +105,57 @@ namespace WingRiot
 
     internal sealed class Bells : Duel
     {
-        internal Bells(bool final) : base(final ? "CATHEDRAL GUARDIAN" : "TWIN GARGOYLES", final, final ? 194 : 91) { }
+        internal Bells(bool final) : base(final ? "CATHEDRAL GUARDIAN" : "TWIN GARGOYLES", final, final ? 338 : 91) { }
         internal override Machine Debris => Machine.Chorister;
-        internal float Phase => Repeat(Age, 5.4f);
-        internal int Lead => (int)(Age / 5.4f) % 2 == 0 ? -1 : 1;
+        internal const float Entrance = 2.6f, TollAt = 3.48f, EchoAt = 4.37f;
+        internal float Clock => Final ? Max(0, Age - Entrance) : Age;
+        internal override bool Open => !Final || Age >= Entrance;
+        internal bool Unbound => Final && Health <= Maximum / 2;
+        internal float Phase => Repeat(Clock, 5.4f);
+        internal int Lead => (int)(Clock / 5.4f) % 2 == 0 ? -1 : 1;
         internal int Active => Final ? 0 : Lead;
         internal override Vector2 Target => Tower(Active);
-        internal override string Cue => Final && Phase > 2.8f ? "GREAT TOLL" : Phase < 1.62f ? "CALL" : "ANSWER";
+        internal override string Cue => !Open ? "AWAKEN" : Unbound && Phase > TollAt ? "ECHO" :
+            Final && Phase > 2.8f ? "GREAT TOLL" : Phase < 1.62f ? "CALL" : "ANSWER";
+
+        /// <summary>Break the wardens first, then tear through the glass from the wing tips to the rose.</summary>
+        protected override void BreakApart(Flight f)
+        {
+            if (!Final) { base.BreakApart(f); return; }
+            f.Toll++;
+            f.Wrecks.Add((Target, f.Time, Machine.Sanctum));
+            for (int i = 0; i < 4; i++)
+            {
+                foreach (int side in new[] { -1, 1 })
+                {
+                    Vector2 p = i == 0 ? Tower(side) : Target + new Vector2(side * (455 - 111 * i), 46 + 32 * i);
+                    f.Wrecks.Add((p, f.Time + .16f * i, Machine.Chorister));
+                }
+            }
+            f.Wrecks.Add((Target + Vector2.up * 45, f.Time + .67f, Machine.Cantor));
+        }
+
         /// <summary>The target and muzzle follow the chest through the dive and recoil.</summary>
         internal Vector2 Tower(int side)
         {
-            if (side == 0) return new Vector2(0, 539 + 9 * Sin(Age * 2.3f));
+            if (side == 0)
+            {
+                float sway = 64 + 54 * SmoothStep(0, 1, (float)(Maximum / 2 - Health) / 20);
+                float lift = SmoothStep(520, 0, Age / Entrance);
+                return new Vector2(sway * Sin(Clock * .94f), 459 + lift + 16 * Cos(Clock * 2.1f));
+            }
             float windup = Clamp01(1 - Abs(Phase - Strike(side)) / .86f);
             float dive = SmoothStep(0, 1, windup);
-            return new Vector2(side * ((Final ? 328 : 224) + 33 * Sin(Age * 2) - 49 * dive),
-                570 + 23 * Cos(Age * 3 + side) - 103 * dive);
+            return new Vector2(side * ((Final ? 496 : 224) + 33 * Sin(Age * 2) - 49 * dive),
+                (Final ? 510 : 570) + 23 * Cos(Age * 3 + side) - 103 * dive +
+                (Final ? SmoothStep(370, 0, Age / 1.6f) : 0));
         }
         internal float Strike(int side) => side == Lead ? .96f : side == 0 ? 1.79f : Final ? 2.62f : 1.98f;
         int beat;
 
         protected override void Attack(Flight f)
         {
+            if (!Open) return;
             if (Phase < .1f) beat = 0;
             if (beat < (Final ? 3 : 2))
             {
@@ -130,12 +165,23 @@ namespace WingRiot
                 f.Fan(Tower(side), -side * .48f, Final ? 4 : 3, .229f, 191, Ammo.Pulse, accent: Ammo.Ember);
                 beat++;
             }
-            else if (Final && beat == 3 && Phase >= 3.48f)
+            else if (Final && beat == 3 && Phase >= TollAt)
             {
                 f.Toll++;
                 for (int i = 0; i < 28; i++)
                     f.Fan(Target, (i + .5f) * PI / 14, 0, 0, 126, i % 4 == 0 ? Ammo.Tempest : Ammo.Pulse);
                 beat++;
+            }
+            else if (Unbound && beat == 4 && Phase >= EchoAt)
+            {
+                // A second, slower toll leaves the centre open as the first ring crosses the saddle.
+                f.Toll++;
+                beat++;
+                for (int i = -9; i <= 9; i++)
+                {
+                    if (Abs(i) < 2) continue;
+                    f.Fan(Target, i * PI / 10, 0, 0, 104, i % 3 == 0 ? Ammo.Tempest : Ammo.Ember);
+                }
             }
         }
     }

@@ -39,7 +39,7 @@ namespace WingRiot
                 var p = site.Position;
                 if (Abs(p.y - 400) > 565) continue;
                 if (gorge) Draw(art["Crag"], p, 274, 274, new Color(.53f,.53f,.53f), light: scenery);
-                if (site is GorgePost post && !post.Wrecked) DrawPost(post, f.Duel == null);
+                if (site is BombRun.Post post && !post.Wrecked) DrawPost(post, f.Duel == null);
                 else Draw(art[site.Wrecked ? "Crater" : "Powder"], p, 98, 84);
                 if (site.Wrecked) BurningDepot(p, f.Time - site.Ignited);
             }
@@ -114,17 +114,56 @@ namespace WingRiot
         }
 
         /// <summary>Frame zero is the release pose. The hollow ring contracts during the final windup.</summary>
-        void DrawPost(GorgePost post, bool travelling)
+        void DrawPost(BombRun.Post post, bool travelling)
         {
-            int frame = RoundToInt(Repeat(-post.Countdown / GorgePost.Period, 1) * 16) % 16;
+            int frame = RoundToInt(Repeat(-post.Countdown / BombRun.Post.Period, 1) * 16) % 16;
             Sprite pose = fleet[post.Type][frame];
             var p = post.Position;
-            Draw(pose, p + new Vector2(6, -9), pose.rect.width * .27f, pose.rect.height * .27f, new Color(0, 0, 0, .66f));
-            Draw(pose, p, pose.rect.width * .27f, pose.rect.height * .27f);
-            if (!travelling || !post.Active || post.Countdown >= GorgePost.Warning) return;
-            float t = post.Countdown / GorgePost.Warning;
+            float scale = post is CanalPost ? .43f : .27f;
+            float w = pose.rect.width * scale, h = pose.rect.height * scale;
+            Draw(pose, p + new Vector2(6, -9), w, h, new Color(0, 0, 0, .66f));
+            Draw(pose, p, w, h);
+            if (!travelling || !post.Active || post.Countdown >= BombRun.Post.Warning) return;
+            float t = post.Countdown / BombRun.Post.Warning;
+            if (post is CanalPost { Type: Machine.Watchman } watch)
+                MarkLane(post.Muzzle, watch.Mark, t);
             Draw(halo, post.Muzzle, 85, 85, new Color(1, .26f, .12f, 1 - t));
             Draw(ring, post.Muzzle, 21 + t * 46, 21 + t * 46, Alert);
+        }
+
+        /// <summary>Each model uses one four-by-four sheet ordered from the top left.</summary>
+        static Sprite[] ChoirFrames(Texture2D sheet)
+        {
+            int w = sheet.width / 4, h = sheet.height / 4;
+            var poses = new Sprite[16];
+            for (int i = 0; i < poses.Length; i++)
+                poses[i] = Sprite.Create(sheet, new Rect(i % 4 * w, (3 - i / 4) * h, w, h),
+                    new Vector2(.5f, .5f), 1, 0, SpriteMeshType.FullRect);
+            return poses;
+        }
+
+        /// <summary>Broken gold marks and a shrinking hollow sight stay distinct from live rounds.</summary>
+        void MarkLane(Vector2 origin, Vector2 mark, float remaining)
+        {
+            Vector2 delta = mark - origin;
+            float angle = Atan2(delta.x, -delta.y) * Rad2Deg;
+            Color tint = new(1, .7f, .24f, .85f - remaining * .4f);
+            for (float d = 0; d < delta.magnitude; d += 32)
+                Draw(beam, origin + delta.normalized * d, 3, 14, tint, angle);
+            float size = 39 + 51 * remaining;
+            Draw(sight, mark, size, size, tint);
+        }
+
+        void DrawChoir(Flight.Guard g)
+        {
+            var pose = fleet[g.Type][BellTowers.Pose(g)];
+            var p = g.Position;
+            if (g.Type == Machine.Chimera && g.Age > 1 && g.Age < BellTowers.Rush)
+                MarkLane(p, new Vector2(p.x, 86), (BellTowers.Rush - g.Age) / (BellTowers.Rush - 1));
+            float w = pose.rect.width * .44f, h = pose.rect.height * .44f;
+            Draw(pose, p + new Vector2(9, -15), w, h, new Color(0, 0, 0, .56f));
+            Draw(pose, p, w, h);
+            if (g.Hit > 0) Draw(halo, p, 91, 91);
         }
 
         void DrawGorgeFlier(Flight.Guard guard)
@@ -199,21 +238,13 @@ namespace WingRiot
             }
             else if (duel is Bells bells)
             {
-                for (int side = -1; side <= 1; side++)
+                if (bells.Final) DrawGuardian(bells);
+                for (int side = -1; side <= 1; side += 2)
                 {
-                    if (!bells.Final && side == 0) continue;
                     var tower = bells.Tower(side);
                     float countdown = bells.Strike(side) - bells.Phase;
-                    if (side == 0 && countdown < -.6f) countdown = 3.48f - bells.Phase;
-                    int pose = RoundToInt(Repeat(-countdown * 12, 16)) % 16;
-                    if (side == 0)
-                    {
-                        Vector2 body = tower + Vector2.up * 44;
-                        Draw(sanctum[pose], body + new Vector2(21, -35), 418, 320, new Color(0, 0, 0, .58f));
-                        Draw(sanctum[pose], body, 418, 320);
-                    }
-                    else
-                        DrawStonewing(side < 0 ? stonewing : cantor, tower + Vector2.up * 17, bells.Final ? 234 : 310, countdown);
+                    DrawStonewing(side < 0 ? stonewing : cantor, tower + Vector2.up * 17,
+                        bells.Final ? 260 : 310, countdown);
                     if (countdown > 0 && countdown < .78f)
                         Draw(halo, tower, 145, 145, new Color(1,.44f,.1f,1 - countdown));
                     if (countdown <= 0 && countdown > -.48f)
@@ -231,8 +262,56 @@ namespace WingRiot
                 }
                 Draw(airship[(int)(ship.Age * 29) % 16], p, 421, 236);
             }
+            if (!duel.Open) return;
             Draw(ring, p, 111, 111, new Color(1,.84f,.42f,.86f));
             if (duel.Hit > 0) Draw(halo, p, 162, 162);
+        }
+
+        /// <summary>The rose is 54 pixels below centre in every pose. Keep the target attached as the wings open.</summary>
+        void DrawGuardian(Bells boss)
+        {
+            float entry = SmoothStep(0, 1, boss.Age / Bells.Entrance);
+            float phase = boss.Phase;
+            float fury = boss.Unbound ? 1 : 0;
+            Vector2 heart = boss.Target;
+            float strike = phase < 2.26f ? boss.Strike(0) : boss.Unbound && phase > 3.95f ? Bells.EchoAt : Bells.TollAt;
+            float remaining = strike - phase;
+            float charge = boss.Open ? Clamp01(1 - Abs(remaining) / .8f) : entry;
+            float recoil = remaining <= 0 ? Clamp01(1 + remaining / .48f) : 0;
+            float width = Lerp(690, 1040, entry) + 46 * recoil;
+            float size = width / 1040;
+            Vector2 body = heart + Vector2.up * (54 * size);
+            // Six complete wingbeats in one call-and-response cycle.
+            int pose = RoundToInt(Repeat(boss.Open ? (phase - .8f) / .9f : boss.Age / 1.42f, 1) * 16) % 16;
+            Draw(beam, new Vector2(0, 400), 1280, 800, new Color(.02f, .01f, .06f, entry * .34f));
+            Draw(halo, body, 1190, 764, new Color(1, .22f, .07f, .42f + .36f * charge));
+            Draw(sanctum[pose], body + new Vector2(20, -37), width, 508 * size, new Color(0, 0, 0, .78f));
+            Color lit = Color.Lerp(new Color(.16f, .18f, .24f), Color.white, entry);
+            Draw(sanctum[pose], body, width, 508 * size, lit);
+            if (!boss.Open)
+            {
+                for (int side = -1; side <= 1; side += 2)
+                    Draw(mist, heart + new Vector2(side * 312 * entry, 38), 890, 420,
+                        new Color(.51f, .72f, .72f, 1 - entry), side * 12);
+            }
+            if (boss.Unbound)
+            {
+                for (int i = 0; i < 22; i++)
+                {
+                    float a = i * 2.4f + boss.Age * .31f;
+                    float u = Repeat(boss.Age * .83f + i * .38f, 1);
+                    Vector2 spark = heart + new Vector2(Cos(a) * (80 + 238 * u), 160 * u + 61 * Sin(a));
+                    Draw(shard, spark, 5, 18, new Color(1, .52f, .14f, Sin(u * PI)), a * Rad2Deg);
+                }
+            }
+            Draw(halo, heart, 312 + 210 * charge, 284 + 160 * charge, new Color(1, .24f, .04f, .34f * fury + .72f * charge));
+            if (remaining > 0 && remaining < .8f)
+                Draw(ring, heart, 220 - charge * 132, 220 - charge * 132, new Color(1, .77f, .29f, charge));
+            if (recoil > 0)
+            {
+                float wave = 108 + 457 * (1 - recoil);
+                Draw(ring, heart, wave, wave, new Color(1, .65f, .28f, .63f * recoil));
+            }
         }
 
         void Stormline(Flight f)

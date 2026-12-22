@@ -18,6 +18,31 @@ namespace WingRiot
             internal Depot(float x, float y) => Position = World = new Vector2(x, y);
         }
 
+        /// <summary>Both districts pause their bombable batteries while the arena is locked.</summary>
+        internal abstract class Post : Depot
+        {
+            internal readonly Machine Type;
+            internal const float Period = 3.2f, Warning = .8f;
+            internal float Countdown = 1.6f;
+            internal bool Active => !Wrecked && Position.y <= 668 && Position.y >= 335;
+            internal abstract Vector2 Muzzle { get; }
+
+            protected Post(Machine type, float x, float y) : base(x, y) => Type = type;
+
+            internal void Defend(Flight f)
+            {
+                if (!Active || f.Duel != null) return;
+                if (Countdown > Warning && Countdown - Flight.Step <= Warning) Warn(f);
+                Countdown -= Flight.Step;
+                if (Countdown > 0) return;
+                Countdown += Period;
+                if (Muzzle.y - f.Saddle.y >= 100) Fire(f);
+            }
+
+            protected virtual void Warn(Flight f) { }
+            protected abstract void Fire(Flight f);
+        }
+
         internal readonly BridgePatrol[] Bridges =
         {
             new(889, 6), new(5050, -6), new(6950, -4), new(8040, -5), new(8535, 7), new(14480, -7)
@@ -81,9 +106,9 @@ namespace WingRiot
                 Target = null;
                 if (level.Boss == null && reload <= 0) Acquire(level, bomb);
             }
-            if (level.Land?.Gorge == true)
+            if (level.Land != null)
                 foreach (var site in level.Land.Sites)
-                    if (site is GorgePost post) post.Defend(level);
+                    if (site is Post post) post.Defend(level);
             if (level.Chapter == 1)
                 foreach (var bridge in Bridges) bridge.ReturnFire(level);
         }
@@ -149,7 +174,7 @@ namespace WingRiot
             {
                 if (depot.Wrecked || (depot.Position - Impact).sqrMagnitude > radius * radius) continue;
                 Wreck(level, depot);
-                if (depot is not GorgePost) IgnitePowder(level, depot.Position);
+                if (depot is not Post) IgnitePowder(level, depot.Position);
                 hit = true;
             }
             if (level.Land == null) hit |= HitPatrols(level, Impact, radius);
@@ -160,7 +185,7 @@ namespace WingRiot
         {
             depot.Wrecked = true;
             depot.Ignited = level.Time;
-            level.Wrecks.Add((depot.World, level.Time, depot is GorgePost post ? post.Type : Machine.Depot));
+            level.Wrecks.Add((depot.World, level.Time, depot is Post post ? post.Type : Machine.Depot));
             level.Score += 250;
         }
 
@@ -174,9 +199,9 @@ namespace WingRiot
                 level.HitGuard(guard, 4);
             }
             if (level.Land == null) HitPatrols(level, center, KegRadius);
-            else if (level.Land.Gorge)
+            else
                 foreach (var site in level.Land.Sites)
-                    if (site is GorgePost && !site.Wrecked && (site.Position - center).sqrMagnitude <= KegRadius * KegRadius)
+                    if (site is Post && !site.Wrecked && (site.Position - center).sqrMagnitude <= KegRadius * KegRadius)
                         Wreck(level, site);
         }
 

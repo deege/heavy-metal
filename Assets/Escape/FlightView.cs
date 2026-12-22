@@ -36,6 +36,10 @@ namespace WingRiot
             foreach (var type in new[] { Machine.Ballista, Machine.Mortar, Machine.Scorpion, Machine.Oracle,
                          Machine.Whelp, Machine.Kite, Machine.Wraith, Machine.Spinner, Machine.Wasp, Machine.Herald })
                 fleet[type] = Frames(type.ToString(), 16);
+            foreach (var type in new[] { Machine.Glasswing, Machine.Rook, Machine.Censer, Machine.Reaper,
+                         Machine.Organist, Machine.Seraph, Machine.Prism, Machine.Binder, Machine.Chimera,
+                         Machine.Watchman, Machine.Brazier, Machine.Capstan, Machine.Basilisk })
+                fleet[type] = ChoirFrames(art[type + "Strip"].texture);
             wyvern = Frames("Wyvern", 16);
             knight = Frames("BoneKnight", 16);
             stonewing = Frames("Stonewing", 16);
@@ -338,7 +342,8 @@ namespace WingRiot
             Draw(rider[level.Frame], level.RiderCenter + new Vector2(22, -42), 166, 120, new Color(0, 0, 0, .54f));
             foreach (var guard in level.Guards)
             {
-                if (guard.Type is Machine.Kite or Machine.Wraith or Machine.Spinner or Machine.Wasp or Machine.Herald)
+                if (guard.Choir) DrawChoir(guard);
+                else if (guard.Type is Machine.Kite or Machine.Wraith or Machine.Spinner or Machine.Wasp or Machine.Herald)
                     DrawGorgeFlier(guard);
                 else if (guard.Type is Machine.Whelp or Machine.Chorister or Machine.Cantor or Machine.Escort) DrawReinforcement(guard);
                 else if (level.Coast == null || guard.SharedFlier) DrawGuard(guard);

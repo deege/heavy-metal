@@ -5,28 +5,18 @@ using static WingRiot.Machine;
 namespace WingRiot
 {
     /// <summary>Bombable emplacements use the same rock anchors and blast radius as powder caches.</summary>
-    internal sealed class GorgePost : BombRun.Depot
+    internal sealed class GorgePost : BombRun.Post
     {
-        internal readonly Machine Type;
-        internal const float Period = 3.2f, Warning = .8f;
-        internal float Countdown = 1.6f;
-        internal bool Active => !Wrecked && Position.y <= 668 && Position.y >= 335;
-        internal Vector2 Muzzle => Position + Vector2.up * (Type switch
+        internal override Vector2 Muzzle => Position + Vector2.up * (Type switch
         {
             Ballista => -38, Mortar => -7, Scorpion => 18, _ => -14
         });
 
-        internal GorgePost(Machine type, float x, float y) : base(x, y) => Type = type;
+        internal GorgePost(Machine type, float x, float y) : base(type, x, y) { }
 
-        /// <summary>Arm only while the ledge is visible. Stop firing well before passing under the saddle.</summary>
-        internal void Defend(Flight f)
+        protected override void Fire(Flight f)
         {
-            if (!Active || f.Duel != null) return;
-            Countdown -= Flight.Step;
-            if (Countdown > 0) return;
-            Countdown += Period;
             var p = Muzzle;
-            if (p.y - f.Saddle.y < 100) return;
             if (Type == Ballista)
             {
                 float angle = Clamp(Atan2(f.Saddle.x - p.x, p.y - f.Saddle.y), -.88f, .88f);

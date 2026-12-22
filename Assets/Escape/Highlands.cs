@@ -21,11 +21,18 @@ namespace WingRiot
         };
         static readonly Machine[][] TowerWaves =
         {
-            new[] { Chorister, Gargoyle, Cantor }, new[] { Cantor, Moth, Chorister }, new[] { Harrier, Cantor, Skiff },
-            new[] { Maiden, Gargoyle, Chorister }, new[] { Chorister, Drone, Cantor }, new[] { Cantor, Harrier, Moth },
-            new[] { Maiden, Chorister, Gargoyle }, new[] { Chorister, Cantor, Harrier }, new[] { Moth, Maiden, Cantor },
-            new[] { Cantor, Skiff, Chorister }, new[] { Gargoyle, Chorister, Maiden }, new[] { Harrier, Cantor, Drone },
-            new[] { Maiden, Harrier, Cantor }, new[] { Chorister, Moth, Gargoyle }, new[] { Cantor, Chorister, Cantor }
+            new[] { Chorister, Glasswing, Rook }, new[] { Glasswing, Cantor, Censer }, new[] { Rook, Reaper, Chorister },
+            new[] { Organist, Glasswing, Chimera }, new[] { Censer, Rook, Binder }, new[] { Prism, Reaper, Cantor },
+            new[] { Chimera, Seraph, Rook }, new[] { Binder, Glasswing, Censer }, new[] { Reaper, Organist, Prism },
+            new[] { Seraph, Chimera, Glasswing }, new[] { Cantor, Binder, Reaper }, new[] { Rook, Prism, Censer },
+            new[] { Organist, Chimera, Chorister }, new[] { Glasswing, Seraph, Binder }, new[] { Prism, Rook, Cantor }
+        };
+
+        static readonly Machine[] CanalSites =
+        {
+            Watchman, Depot, Brazier, Watchman, Capstan, Depot, Basilisk, Brazier, Watchman, Capstan,
+            Basilisk, Depot, Brazier, Watchman, Depot, Capstan, Basilisk, Watchman, Brazier, Depot,
+            Capstan, Basilisk, Brazier, Capstan, Watchman, Depot, Basilisk, Capstan, Watchman, Depot
         };
 
         // Two ledges per district. Leave powder caches between overlapping waves.
@@ -52,7 +59,9 @@ namespace WingRiot
                     x = post.x - Sign(post.x) * 156;
                     y = post.y - 60;
                 }
-                Sites[i] = gorge && GorgeSites[i] != Depot ? new GorgePost(GorgeSites[i], x, y) : new BombRun.Depot(x, y);
+                Machine type = (gorge ? GorgeSites : CanalSites)[i];
+                Sites[i] = type == Depot ? new BombRun.Depot(x, y) :
+                    gorge ? new GorgePost(type, x, y) : new CanalPost(type, x, y);
             }
         }
 

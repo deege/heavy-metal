@@ -198,6 +198,11 @@ namespace WingRiot
                     color.a = .56f;
                     Draw(halo, p, d * 2.45f, d * 2.45f, color);
                 }
+                if (bullet.Fuse > 0)
+                {
+                    float warning = d + 16 + 58 * bullet.Fuse;
+                    Draw(ring, p, warning, warning, new Color(1, .77f, .36f, .89f));
+                }
                 if (ammo == Ammo.Pulse)
                 {
                     float t = Repeat(level.Time * 3 + p.y * .002f, 1);
