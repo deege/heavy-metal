@@ -61,6 +61,7 @@ namespace WingRiot
             [Machine.Watchman] = new[] { Part.Bolt, Part.Planks, Part.Stone },
             [Machine.Brazier] = new[] { Part.Skull, Part.Lamp, Part.Stone },
             [Machine.Capstan] = new[] { Part.Link, Part.Ratchet, Part.Bolt },
+            [Machine.Sniper] = new[] { Part.Bolt, Part.Lens, Part.Stone },
             [Machine.Basilisk] = new[] { Part.Teeth, Part.Lens, Part.Stone },
             [Machine.Depot] = new[] { Part.Planks, Part.Bolt, Part.Planks, Part.Bolt }
         };
@@ -109,7 +110,7 @@ namespace WingRiot
                         new Color(1, .76f, .57f, 1 - InverseLerp(.31f, .84f, age)), age * 8);
                 }
                 bool depot = type is Machine.Depot or Machine.Ballista or Machine.Mortar or Machine.Scorpion or Machine.Oracle
-                    or Machine.Watchman or Machine.Brazier or Machine.Capstan or Machine.Basilisk;
+                    or Machine.Watchman or Machine.Brazier or Machine.Capstan or Machine.Basilisk or Machine.Sniper;
                 Vector2 center = depot ? level.Ground.OnScreen(position) : position;
                 if (type == Machine.Depot && age < .36f)
                 {

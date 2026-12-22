@@ -5,16 +5,11 @@ namespace WingRiot
 {
     internal sealed partial class FlightView
     {
-        readonly Sprite[] wyvern, knight, stonewing, cantor, sanctum, airship;
+        readonly Sprite[] wyvern, knight, stonewing, cantor, sanctum, airship, millWheel;
         readonly Material canal = new(Resources.Load<Shader>("Coast"));
+        readonly Material canalClouds = new(Resources.Load<Shader>("Coast"));
         readonly Material clouds = new(Resources.Load<Shader>("Coast"));
         static readonly string[] Fossils = { "Crag", "Strata", "Burial", "Talons", "Thorax", "Jawbone" };
-        static readonly string[] City =
-        {
-            "Borough", "Procession", "Borough", "Abbey", "Turrets", "Procession", "Abbey", "Basilica",
-            "Turrets", "Abbey", "Borough", "Procession", "Turrets", "Basilica", "Abbey", "Basilica"
-        };
-
         readonly Material scenery = new(Resources.Load<Shader>("ChapterInk"));
         readonly Material comic = new(Resources.Load<Shader>("ChapterInk"));
         static readonly int ChapterId = Shader.PropertyToID("_Chapter");
@@ -90,26 +85,43 @@ namespace WingRiot
             float scroll = f.Ground.Scroll;
             canal.SetVector(TideId, new Vector4(f.Time, scroll, f.Parallax.x, 0));
             Draw(beam, new Vector2(0, 400), 1280, 800, light: canal);
-            const int span = 790;
-            // The camera frames the roofs 120 units above the midpoint of each wharf and crossing.
-            float first = f.Land.Sites[0].World.y + span * .25f + 120;
+            const int span = Highlands.Span;
+            const float first = Highlands.FirstDistrict;
+            var city = Highlands.City;
             int nearest = FloorToInt((scroll - first) / span);
             for (int i = nearest + 2; i >= nearest; i--)
             {
                 float y = first + i * span - scroll;
                 if (y < -560 || y > 1360) continue;
-                string plate = City[(i + City.Length) % City.Length];
-                Draw(art[plate], new Vector2(0, y), 1280, 1120, new Color(.74f, .78f, .8f));
+                string plate = city[(i + city.Length) % city.Length].plate;
+                Color tint = new(.74f, .78f, .8f);
+                Draw(art[plate], new Vector2(0, y), 1280, 1120, tint);
+                if (plate == "TideMill")
+                {
+                    // The 25-frame Blender pass advances three paddles, a quarter turn at 20 fps.
+                    var wheel = millWheel[FloorToInt(f.Time * 20) % millWheel.Length];
+                    Draw(wheel, new Vector2(176, y - 160), wheel.rect.width, wheel.rect.height, tint);
+                }
+                BridgeLamps(plate, y, f.Time);
             }
-            // Nearby pinnacles pass outside the decks. The current and mist move independently.
-            for (int i = 0; i < 4; i++)
+            // The clouds move 32% faster than the grounded city. Draw targets above the haze.
+            canalClouds.SetVector(TideId, new Vector4(f.Time, scroll * 1.32f, f.Parallax.x * .32f, f.Parallax.y * .32f));
+            Draw(beam, new Vector2(0, 400), 1280, 800, light: canalClouds);
+        }
+
+        /// <summary>The four corner lamps sit higher on trusses. Vary their light independently below the clouds.</summary>
+        void BridgeLamps(string plate, float y, float time)
+        {
+            bool truss = plate is "Fishmarket" or "Shipyard" or "TideMill" or "Copperworks" or "Barracks" or "ChainGate";
+            for (int bank = -1; bank <= 1; bank += 2)
+            for (int rail = -1; rail <= 1; rail += 2)
             {
-                int side = i % 2 == 0 ? -1 : 1;
-                Vector2 p = Project(f, side * 648, i * 724, 1.32f);
-                p.y = Repeat(p.y + 460, 2896) - 460;
-                if (Abs(p.y - 400) > 840) continue;
-                Draw(art["Spire"], p + new Vector2(18, -32), 369, 738, new Color(0, 0, .06f, .54f));
-                Draw(art["Spire"], p, 369, 738, new Color(.65f, .71f, .74f));
+                float height = y + (truss ? 132 + rail * 69 : 118 + rail * 72);
+                if (height < -50 || height > 850) continue;
+                float phase = bank * 2.3f + rail * 1.6f;
+                float flame = .68f + .19f * Sin(time * 5 + phase) + .13f * Sin(time * 13 - phase);
+                float width = 53 + 41 * flame;
+                Draw(halo, new Vector2(bank * 280, height), width, width, new Color(1, .52f, .16f, .5f * flame));
             }
         }
 
@@ -119,25 +131,31 @@ namespace WingRiot
             int frame = RoundToInt(Repeat(-post.Countdown / BombRun.Post.Period, 1) * 16) % 16;
             Sprite pose = fleet[post.Type][frame];
             var p = post.Position;
+            float angle = 0;
             float scale = post is CanalPost ? .43f : .27f;
+            if (post is CanalPost { Type: Machine.Sniper } sniper)
+            {
+                scale = .51f;
+                angle = Atan2(sniper.Aim.x, -sniper.Aim.y) * Rad2Deg;
+            }
             float w = pose.rect.width * scale, h = pose.rect.height * scale;
-            Draw(pose, p + new Vector2(6, -9), w, h, new Color(0, 0, 0, .66f));
-            Draw(pose, p, w, h);
+            Draw(pose, p + new Vector2(6, -9), w, h, new Color(0, 0, 0, .66f), angle);
+            Draw(pose, p, w, h, angle: angle);
             if (!travelling || !post.Active || post.Countdown >= BombRun.Post.Warning) return;
             float t = post.Countdown / BombRun.Post.Warning;
-            if (post is CanalPost { Type: Machine.Watchman } watch)
+            if (post is CanalPost { Type: Machine.Watchman or Machine.Sniper } watch)
                 MarkLane(post.Muzzle, watch.Mark, t);
             Draw(halo, post.Muzzle, 85, 85, new Color(1, .26f, .12f, 1 - t));
             Draw(ring, post.Muzzle, 21 + t * 46, 21 + t * 46, Alert);
         }
 
-        /// <summary>Each model uses one four-by-four sheet ordered from the top left.</summary>
-        static Sprite[] ChoirFrames(Texture2D sheet)
+        /// <summary>Read a square grid of Blender poses in rows starting at the top left.</summary>
+        static Sprite[] GridFrames(Texture2D sheet, int side)
         {
-            int w = sheet.width / 4, h = sheet.height / 4;
-            var poses = new Sprite[16];
+            int w = sheet.width / side, h = sheet.height / side;
+            var poses = new Sprite[side * side];
             for (int i = 0; i < poses.Length; i++)
-                poses[i] = Sprite.Create(sheet, new Rect(i % 4 * w, (3 - i / 4) * h, w, h),
+                poses[i] = Sprite.Create(sheet, new Rect(i % side * w, (side - 1 - i / side) * h, w, h),
                     new Vector2(.5f, .5f), 1, 0, SpriteMeshType.FullRect);
             return poses;
         }

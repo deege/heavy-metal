@@ -32,14 +32,15 @@ namespace WingRiot
             internal void Defend(Flight f)
             {
                 if (!Active || f.Duel != null) return;
-                if (Countdown > Warning && Countdown - Flight.Step <= Warning) Warn(f);
+                if (Countdown > Warning) Track(f);
                 Countdown -= Flight.Step;
                 if (Countdown > 0) return;
                 Countdown += Period;
                 if (Muzzle.y - f.Saddle.y >= 100) Fire(f);
             }
 
-            protected virtual void Warn(Flight f) { }
+            /// <summary>Update the aim until the warning begins, then hold it through release.</summary>
+            protected virtual void Track(Flight f) { }
             protected abstract void Fire(Flight f);
         }
 

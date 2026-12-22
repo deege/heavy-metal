@@ -8,23 +8,25 @@ namespace WingRiot
     internal sealed class CanalPost : BombRun.Post
     {
         internal Vector2 Mark;
-        internal override Vector2 Muzzle => Position + Vector2.down * (Type switch
+        internal Vector2 Aim => (Mark - Position).normalized;
+        internal override Vector2 Muzzle => Type == Sniper ? Position + Aim * 49 : Position + Vector2.down * (Type switch
         {
             Watchman => 39, Brazier => 4, Basilisk => 18, _ => 0
         });
 
         internal CanalPost(Machine type, float x, float y) : base(type, x, y) { }
 
-        protected override void Warn(Flight f) => Mark = f.Saddle;
+        protected override void Track(Flight f) => Mark = f.Saddle;
 
         protected override void Fire(Flight f)
         {
             Vector2 p = Muzzle;
-            if (Type == Watchman)
+            if (Type is Watchman or Sniper)
             {
                 // Keep aiming at the old saddle position as the bridge scrolls.
                 float aim = Atan2(Mark.x - p.x, p.y - Mark.y);
-                f.Fan(p, aim, 0, 0, 395, Ammo.Harpoon);
+                if (Type == Sniper) f.Fan(p, aim, 0, 0, 520, Ammo.Lance);
+                else f.Fan(p, aim, 0, 0, 395, Ammo.Harpoon);
                 return;
             }
             if (Type == Basilisk)

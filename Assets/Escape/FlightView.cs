@@ -38,14 +38,16 @@ namespace WingRiot
                 fleet[type] = Frames(type.ToString(), 16);
             foreach (var type in new[] { Machine.Glasswing, Machine.Rook, Machine.Censer, Machine.Reaper,
                          Machine.Organist, Machine.Seraph, Machine.Prism, Machine.Binder, Machine.Chimera,
-                         Machine.Watchman, Machine.Brazier, Machine.Capstan, Machine.Basilisk })
-                fleet[type] = ChoirFrames(art[type + "Strip"].texture);
+                         Machine.Watchman, Machine.Brazier, Machine.Capstan, Machine.Basilisk, Machine.Sniper })
+                fleet[type] = GridFrames(art[type + "Strip"].texture, 4);
             wyvern = Frames("Wyvern", 16);
             knight = Frames("BoneKnight", 16);
             stonewing = Frames("Stonewing", 16);
+            millWheel = GridFrames(art["MillWheel"].texture, 5);
             cantor = Frames("Cantor", 16);
             sanctum = Frames("Sanctum", 16);
             canal.EnableKeyword("CANAL");
+            canalClouds.EnableKeyword("CANAL_CLOUDS");
             airship = Frames("TempestShip", 16);
             clouds.EnableKeyword("CLOUDS");
             pieces = BreakupSheet(art["Wreckage"].texture);
@@ -133,6 +135,7 @@ namespace WingRiot
             UnityEngine.Object.Destroy(scenery);
             UnityEngine.Object.Destroy(clouds);
             UnityEngine.Object.Destroy(canal);
+            UnityEngine.Object.Destroy(canalClouds);
             UnityEngine.Object.Destroy(sea);
             UnityEngine.Object.Destroy(surf);
             UnityEngine.Object.Destroy(emergence);

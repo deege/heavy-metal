@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using static UnityEngine.Mathf;
 using static WingRiot.Machine;
@@ -8,7 +9,21 @@ namespace WingRiot
     internal sealed class Highlands
     {
         internal readonly bool Gorge;
-        internal readonly BombRun.Depot[] Sites = new BombRun.Depot[30];
+        internal readonly BombRun.Depot[] Sites;
+
+        // The Blender camera frames each crossing 120 pixels above its midpoint. Roof offsets
+        // are measured from the rendered centre, with 240 pixels between paired firing decks.
+        internal const int Span = 790;
+        internal const float FirstDistrict = 650 + Span * .25f + 120;
+        internal static readonly (string plate, int? left, int? right)[] City =
+        {
+            ("Borough", null, null), ("Fishmarket", null, -96), ("Shipyard", 96, null),
+            ("Procession", null, null), ("TideMill", null, null), ("Turrets", null, null),
+            ("ClockQuay", -96, null), ("ChainGate", -96, 144), ("Abbey", null, null),
+            ("Copperworks", null, 96), ("Observatory", -96, null), ("Gardens", null, null),
+            ("Barracks", 144, -96), ("Citadel", null, 96), ("Basilica", null, null),
+            ("WardSquare", null, null)
+        };
 
         // Each row describes the lead, flanks and rear of a formation. The route pauses between districts.
         static readonly Machine[][] GorgeWaves =
@@ -46,7 +61,9 @@ namespace WingRiot
         internal Highlands(bool gorge)
         {
             Gorge = gorge;
-            for (int i = 0; i < Sites.Length; i++)
+            var layout = gorge ? GorgeSites : CanalSites;
+            var sites = new List<BombRun.Depot>(layout.Length);
+            for (int i = 0; i < layout.Length; i++)
             {
                 float x = (i % 2 == 0 ? -1 : 1) * (190 + 115 * Sin(i * 1.7f));
                 // Keep the city caches between the pier posts and clear of the riverside lamps.
@@ -55,14 +72,24 @@ namespace WingRiot
                 // A scorpion and an oracle keep powder on the next ledge, just inside blast range.
                 if (gorge && (i == 5 || i == 16))
                 {
-                    Vector2 post = Sites[i - 1].World;
+                    Vector2 post = sites[i - 1].World;
                     x = post.x - Sign(post.x) * 156;
                     y = post.y - 60;
                 }
-                Machine type = (gorge ? GorgeSites : CanalSites)[i];
-                Sites[i] = type == Depot ? new BombRun.Depot(x, y) :
-                    gorge ? new GorgePost(type, x, y) : new CanalPost(type, x, y);
+                Machine type = layout[i];
+                sites.Add(type == Depot ? new BombRun.Depot(x, y) :
+                    gorge ? new GorgePost(type, x, y) : new CanalPost(type, x, y));
             }
+            if (!gorge)
+            {
+                for (int i = 0; i < City.Length; i++)
+                {
+                    float centre = FirstDistrict + i * Span;
+                    if (City[i].left is int left) sites.Add(new CanalPost(Sniper, -472, centre + left));
+                    if (City[i].right is int right) sites.Add(new CanalPost(Sniper, 472, centre + right));
+                }
+            }
+            Sites = sites.ToArray();
         }
 
         internal void Advance(Flight f, int tick, int rate)

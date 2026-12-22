@@ -16,7 +16,7 @@ Shader "Wing Riot/Storm sea"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
-            #pragma multi_compile_local _ SHORE EMERGE BREAKERS CLOUDS CANAL
+            #pragma multi_compile_local _ SHORE EMERGE BREAKERS CLOUDS CANAL CANAL_CLOUDS
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
             TEXTURE2D(_MainTex);
@@ -60,6 +60,15 @@ Shader "Wing Riot/Storm sea"
                     lerp(Hash(i+float2(0,1)), Hash(i+1), f.x),f.y);
             }
 
+            // Broken banks of sea cloud. Larger lobes follow the wind, small wisps roll across them.
+            float CanalCloud(float2 p, float t)
+            {
+                float billow = Noise(p);
+                p = p * 2.17 + float2(.41, -.37) * billow;
+                return .54 * billow + .26 * Noise(p) + .13 * Noise(p * 2.37 + t * .053)
+                    + .07 * Noise(p * 6.3 - t * .11);
+            }
+
             half4 Frag(Varyings input) : SV_Target
             {
                 float2 uv = input.uv;
@@ -85,6 +94,17 @@ Shader "Wing Riot/Storm sea"
                     float glint = max(0,1-abs(abs(x+21*(ripple-.5))-245)/29);
                     water += float3(128,86,31)*glint*smoothstep(.64,1.13,shimmer)*smoothstep(.12,.95,eddy);
                     return half4(SRGBToLinear(water/255),1);
+                #elif defined(CANAL_CLOUDS)
+                    float2 sky = uv * float2(1280,800) + _Tide.zw + float2(-t * 27, _Tide.y + t * 7);
+                    float2 p = float2(sky.x, sky.y + sky.x * .28) / float2(345,215);
+                    float edge = smoothstep(.08, .48, abs(uv.x - .5));
+                    float density = CanalCloud(p, t);
+                    float shade = CanalCloud(p + float2(-.21, .25), t);
+                    float cloud = smoothstep(.51, .84, density) * (.07 + .46 * edge);
+                    float shadow = smoothstep(.47, .78, shade) * (.10 + .28 * edge);
+                    float alpha = cloud + shadow * (1 - cloud);
+                    half3 light = lerp(half3(.13,.25,.27), half3(.50,.69,.68), smoothstep(.57,.86,density));
+                    return half4(light * cloud / max(.001,alpha), alpha);
                 #elif defined(CLOUDS)
                     // Wind shears across the shelf and curls around the calm eye above the fleet.
                     float2 q = (uv-.5)*float2(1.6,1);

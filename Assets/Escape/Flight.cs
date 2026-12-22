@@ -11,7 +11,7 @@ namespace WingRiot
     internal enum Page { Cover, Chapter, Flight, Lost, Clear }
     internal enum Machine { Skiff, Drone, Tower, Gargoyle, Bell, Harrier, Sentry, Gatekeeper, Depot, Lancer, Siren, Thunder, Eel, Corsair, Archer, Arm, Leviathan, Queen, Maiden, Imp, Moth, Razorfin, Crusher, Whelp, Chorister, Escort, Seal,
         Kite, Wraith, Spinner, Wasp, Herald, Ballista, Mortar, Scorpion, Oracle, Cantor, Sanctum,
-        Glasswing, Rook, Censer, Reaper, Organist, Seraph, Prism, Binder, Chimera, Watchman, Brazier, Capstan, Basilisk }
+        Glasswing, Rook, Censer, Reaper, Organist, Seraph, Prism, Binder, Chimera, Watchman, Brazier, Capstan, Basilisk, Sniper }
     internal enum Ammo { Blade, Bomb, Ember, Saw, Lance, Pulse, Flare, Shell, Harpoon, Tempest, Pearl }
 
     internal sealed class Run

@@ -12,7 +12,7 @@ namespace WingRiot
         {
             var f = new Flight(3);
             var district = f.Land;
-            for (int i = 0; i < district.Sites.Length; i++)
+            for (int i = 0; i < 30; i++)
             {
                 Vector2 point = district.Sites[i].World;
                 Assert.That(point.y, Is.EqualTo(650 + i * 395));
@@ -24,9 +24,36 @@ namespace WingRiot
             Assert.That(f.Guards.Exists(g => g.Type == Machine.Bell), Is.False);
         }
 
+        /// <summary>Each canal backdrop appears once. Both banks use the deck centres from Blender.</summary>
+        [Test]
+        public void CanalSnipersStandOnDistinctDistrictRoofs()
+        {
+            var sites = new Highlands(false).Sites;
+            var plates = new HashSet<string>();
+            int index = 30;
+            foreach (var district in Highlands.City)
+            {
+                float centre = Highlands.FirstDistrict + Highlands.Span * plates.Count;
+                Assert.That(plates.Add(district.plate), Is.True);
+                Assert.That(Resources.Load<Texture2D>("Art/" + district.plate), Is.Not.Null);
+                if (district.left is int left) CheckRoof(-472, centre + left);
+                if (district.right is int right) CheckRoof(472, centre + right);
+            }
+            Assert.That(plates.Count, Is.EqualTo(16));
+            Assert.That(index, Is.EqualTo(40));
+            Assert.That(sites.Length, Is.EqualTo(index));
+
+            void CheckRoof(float x, float y)
+            {
+                var post = (CanalPost)sites[index++];
+                Assert.That(post.Type, Is.EqualTo(Machine.Sniper));
+                Assert.That(post.World, Is.EqualTo(new Vector2(x, y)));
+            }
+        }
+
         /// <summary>Count actual spawns and armed sites, excluding caches, bosses and the earlier chapters' fliers.</summary>
         [Test]
-        public void CanalFieldsElevenFliersAndFourDefenders()
+        public void CanalFieldsElevenFliersAndFiveDefenders()
         {
             var f = new Flight(3) { Invulnerable = 500 };
             var air = new HashSet<Machine>();
@@ -42,10 +69,11 @@ namespace WingRiot
             Assert.That(air, Is.EquivalentTo(new[] { Machine.Chorister, Machine.Cantor, Machine.Glasswing,
                 Machine.Rook, Machine.Censer, Machine.Reaper, Machine.Organist, Machine.Seraph, Machine.Prism,
                 Machine.Binder, Machine.Chimera }));
-            Assert.That(ground, Is.EquivalentTo(new[] { Machine.Watchman, Machine.Brazier, Machine.Capstan, Machine.Basilisk }));
+            Assert.That(ground, Is.EquivalentTo(new[] { Machine.Watchman, Machine.Brazier, Machine.Capstan, Machine.Basilisk, Machine.Sniper }));
         }
 
         /// <summary>Give the player a full warning, hold the original mark, then disarm with one tracked bomb.</summary>
+        [TestCase("Sniper", "Lance", 1)]
         [TestCase("Watchman", "Harpoon", 1)]
         [TestCase("Brazier", "Shell", 2)]
         [TestCase("Capstan", "Saw", 2)]
@@ -59,12 +87,16 @@ namespace WingRiot
             for (int i = 0; i < 100; i++) post.Defend(f);
             Assert.That(post.Mark, Is.EqualTo(mark));
             Assert.That(f.Bullets, Is.Empty);
+            Vector2 lockedMuzzle = post.Muzzle;
             f.Saddle = new Vector2(150, 285);
             for (int i = 0; i < 94; i++) post.Defend(f);
             Assert.That(f.Bullets.Count, Is.EqualTo(count));
             foreach (var shot in f.Bullets) Assert.That(shot.Style.ToString(), Is.EqualTo(ammo));
-            if (post.Type == Machine.Watchman)
-                Assert.That(Vector2.Angle(f.Bullets[0].Velocity, mark - post.Muzzle), Is.LessThan(.1f));
+            if (post.Type is Machine.Watchman or Machine.Sniper)
+            {
+                Assert.That(f.Bullets[0].Position, Is.EqualTo(lockedMuzzle));
+                Assert.That(Vector2.Angle(f.Bullets[0].Velocity, mark - lockedMuzzle), Is.LessThan(.1f));
+            }
 
             f.Shots.Add(post.Position);
             f.Tick(Vector2.zero, false, true);
