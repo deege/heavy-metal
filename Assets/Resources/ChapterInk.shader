@@ -48,6 +48,7 @@ Shader "Wing Riot/Chapter ink"
                 if (_Chapter == 2) { dark = half3(51,32,33); mid = half3(164,86,61); high = half3(232,209,167); }
                 if (_Chapter == 3) { dark = half3(16,43,42); mid = half3(66,118,106); high = half3(178,154,92); }
                 if (_Chapter == 4) { dark = half3(31,24,54); mid = half3(101,84,127); high = half3(185,166,216); }
+                if (_Chapter == 5) { dark = half3(85,54,71); mid = half3(201,131,134); high = half3(243,184,135); }
                 half l = dot(rgb,half3(.29,.56,.15));
                 half3 ink = lerp(dark,mid,saturate((l-.13)/.30));
                 ink = lerp(ink,high,saturate((l-.43)/.38)) / 255;
@@ -61,6 +62,16 @@ Shader "Wing Riot/Chapter ink"
                     half red = smoothstep(.18,.42,rgb.r-max(rgb.b,rgb.g));
                     if (_Chapter==4 && input.uv.x>.27 && input.uv.x<.65) red = max(red,smoothstep(.11,.31,rgb.r-rgb.b));
                     blend = lerp(.83,.12,red);
+                }
+                if (_Chapter == 5)
+                {
+                    blend = _Card > .5 ? .12 : .28;
+                    // Preserve copper patina and pick out the fine edges of the relief in dusk ink.
+                    if (_Card < .5)
+                    {
+                        blend *= 1 - .7 * smoothstep(.03,.21,rgb.g-rgb.r);
+                        rgb *= 1 - .23 * smoothstep(.09,.52,fwidth(l));
+                    }
                 }
                 return half4(SRGBToLinear(lerp(rgb,ink,blend)),tex.a)*input.tint;
             }

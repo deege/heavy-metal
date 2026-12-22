@@ -118,9 +118,10 @@ namespace WingRiot
                         new Color(1, .76f, .57f, 1 - InverseLerp(.31f, .84f, age)), age * 8);
                 }
                 bool depot = type is Machine.Depot or Machine.Ballista or Machine.Mortar or Machine.Scorpion or Machine.Oracle
-                    or Machine.Watchman or Machine.Brazier or Machine.Capstan or Machine.Basilisk or Machine.Sniper;
+                    or Machine.Watchman or Machine.Brazier or Machine.Capstan or Machine.Basilisk or Machine.Sniper
+                    or Machine.Rampart or Machine.Alchemist or Machine.Wagon or Machine.Battery or Machine.Lobber;
                 Vector2 center = depot ? level.Ground.OnScreen(position) : position;
-                if (type == Machine.Depot && age < .36f)
+                if (type is Machine.Depot or Machine.Wagon && age < .36f)
                 {
                     float t = age / .36f;
                     float diameter = 2 * BombRun.KegRadius * (1 - (1 - t) * (1 - t));
@@ -154,7 +155,15 @@ namespace WingRiot
                         new Color(1, 1, 1, alpha), seed * Rad2Deg);
                 }
 
-                var parts = Fragments[type];
+                var parts = Fragments[type switch
+                {
+                    Machine.Wagon or Machine.Millwing or Machine.Scout => Machine.Skiff,
+                    Machine.Duelist or Machine.Falcon or Machine.Griffin or Machine.Arbalest => Machine.Harrier,
+                    Machine.Priestess or Machine.Keeper or Machine.Twin or Machine.Thorn => Machine.Siren,
+                    Machine.Scythe or Machine.Standard => Machine.Drone,
+                    Machine.Lobber or Machine.Battery or Machine.Rampart or Machine.Alchemist => Machine.Tower,
+                    _ => type
+                }];
                 for (int i = 0; i < parts.Length; i++)
                 {
                     float angle = i * 2 * PI / parts.Length + .44f * Sin(seed);

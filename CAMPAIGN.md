@@ -16,6 +16,8 @@ The wardens sell access to the sky and treat bats as inventory. The ordered rows
 
 The Drowned Coast is the opening of chapter 4. The Abyssal Queen is a secret encounter before the climb above the clouds.
 
+In Self Control, the warning from the Bell Towers has reached the Crown. Its patrols defend the Far Shore, while villagers continue working beside the canal. The Pursuer retreats on her white eagle. The rose and windmill insignia on the prison transport reveals who profits from the numbered cages. The rider turns back.
+
 ## Side B · The raid
 
 Increase what the player has to read. Give each new threat a distinct cue and leave a way through.

@@ -16,7 +16,7 @@ namespace WingRiot
 
         void ChapterCard(int chapter)
         {
-            string card = chapter switch { 2 => "BoneChapter", 3 => "BellsChapter", 4 => "StormChapter", _ => "Chapter" };
+            string card = chapter switch { 2 => "BoneChapter", 3 => "BellsChapter", 4 => "StormChapter", 5 => "ShoreChapter", _ => "Chapter" };
             comic.SetFloat(ChapterId, chapter);
             Draw(art[card], new Vector2(0, 400), 1280, 800, light: chapter == 1 ? null : comic);
         }
@@ -129,20 +129,23 @@ namespace WingRiot
         void DrawPost(BombRun.Post post, bool travelling)
         {
             int frame = RoundToInt(Repeat(-post.Countdown / BombRun.Post.Period, 1) * 16) % 16;
-            Sprite pose = fleet[post.Type][frame];
             var p = post.Position;
             float angle = 0;
             float scale = post is CanalPost ? .43f : .27f;
+            if (post is RoyalPost) frame = (int)(Repeat(-post.Countdown / BombRun.Post.Period * 4, 1) * 16) % 16;
             if (post is CanalPost { Type: Machine.Sniper } sniper)
             {
                 scale = .51f;
                 angle = Atan2(sniper.Aim.x, -sniper.Aim.y) * Rad2Deg;
             }
+            Sprite pose = fleet[post.Type][frame];
             float w = pose.rect.width * scale, h = pose.rect.height * scale;
             Draw(pose, p + new Vector2(6, -9), w, h, new Color(0, 0, 0, .66f), angle);
             Draw(pose, p, w, h, angle: angle);
-            if (!travelling || !post.Active || post.Countdown >= BombRun.Post.Warning) return;
+            if (post.Type == Machine.Wagon || !travelling || !post.Active || post.Countdown >= BombRun.Post.Warning) return;
             float t = post.Countdown / BombRun.Post.Warning;
+            if (post is RoyalPost royal && post.Type != Machine.Battery)
+                MarkLane(post.Muzzle, royal.Mark, t);
             if (post is CanalPost { Type: Machine.Watchman or Machine.Sniper } watch)
                 MarkLane(post.Muzzle, watch.Mark, t);
             Draw(halo, post.Muzzle, 85, 85, new Color(1, .26f, .12f, 1 - t));
@@ -268,6 +271,17 @@ namespace WingRiot
                         Draw(ring, tower, 54 - countdown * 453, 54 - countdown * 453, new Color(1,.69f,.33f,1 + countdown * 2));
                 }
             }
+            else if (duel is Squadron squadron) DrawMillwing(squadron);
+            else if (duel is Pursuit pursuit)
+            {
+                var tip = pursuit.Lance;
+                float glow = (pursuit.Tracking ? 98 : 62) + 6 * Sin(pursuit.Age * 12);
+                Draw(halo, tip, glow, glow, new Color(1, .01f, .04f, .95f));
+                Draw(fleet[Machine.Pursuer][pursuit.Frame], p, 608, 348);
+                if (pursuit.Tracking) MarkLane(tip, pursuit.Mark, .45f);
+                Draw(halo, tip, glow * .54f, glow * .54f, new Color(1, .04f, .07f, .82f));
+                Draw(flash, tip, glow * .3f, glow * .16f, new Color(1, .8f, .67f));
+            }
             else if (duel is Cloudbreaker ship)
             {
                 Sprite hull = airship[(int)(ship.Age * 29) % 16];
@@ -279,7 +293,11 @@ namespace WingRiot
             }
             if (!duel.Open) return;
             Draw(ring, p, 111, 111, new Color(1,.84f,.42f,.86f));
-            if (duel.Hit > 0) Draw(halo, p, 162, 162);
+            if (duel.Hit > 0)
+            {
+                if (duel is Pursuit) Draw(halo, p, 85, 85, new Color(1, .7f, .45f, .52f));
+                else Draw(halo, p, 162, 162);
+            }
         }
 
         /// <summary>The rose is 54 pixels below centre in every pose. Keep the target attached as the wings open.</summary>

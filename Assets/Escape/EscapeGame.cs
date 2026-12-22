@@ -91,7 +91,7 @@ namespace WingRiot
             else if (run.Page == Page.Cover)
             {
                 Label(207, 509, 16, "LEFT  /  RIGHT     SELECT LEVEL", Amber);
-                Banner(207, 575, 386, "<  " + run.Title + "  >", run.Last ? 21 : 24);
+                Banner(207, 575, 386, "<  " + run.Title + "  >", run.Chapter == 4 ? 21 : 24);
                 Label(196, 648, 19, confirm + "    START", Paper);
                 Label(196, 687, 17, (pad ? "TAB  /  Y" : "TAB") + "    CONTROLS", Amber);
                 var map = controls.Map;
@@ -166,12 +166,25 @@ namespace WingRiot
 
         void Hud(Flight level)
         {
+            if (level.Shore?.Revealed == true) return;
             Box(21, 21, 199, 80, Ink);
-            Label(120, 45, run.Last ? 12 : 15, run.Title, Paper);
+            Label(120, 45, run.Chapter == 4 ? 12 : 15, run.Title, Paper);
             for (int i = 0; i < 4; ++i) Box(38 + 43 * i, 69, 36, 13, i < level.Life ? Red : Color.gray);
             Box(1060, 21, 199, 80, Ink);
             Label(1159, 43, 15, "S C O R E", Amber);
             Label(1159, 72, 28, level.Score.ToString("D6"), Paper);
+            if (level.Shore != null)
+            {
+                Box(1060, 104, 199, 38, Ink);
+                Label(1159, 123, 15, (level.Ground.Scroll / 800) switch
+                {
+                    < 2.5f => "CLIFF HAVEN",
+                    < 6.5f => "THE VINEYARDS",
+                    < 8.5f => "HIGH AQUEDUCT",
+                    < 13.5f => "COPPER HEIGHTS",
+                    _ => "ROYAL CAUSEWAY"
+                }, Amber);
+            }
             if (level.Coast != null && level.Time < DrownedCoast.SummonAt)
             {
                 Box(1060, 104, 199, 44, Ink);

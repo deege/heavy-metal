@@ -5,6 +5,7 @@ Shader "Wing Riot/Storm sea"
         [PerRendererData] _MainTex ("Shore", 2D) = "white" {}
         _Tide ("Time, scroll, shoals, storm", Vector) = (0,0,0,0)
         [HideInInspector] _Awakening ("Broken seals", Float) = 0
+        [HideInInspector] _Chapter ("Chapter", Float) = 0
     }
     SubShader
     {
@@ -17,7 +18,7 @@ Shader "Wing Riot/Storm sea"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
-            #pragma multi_compile_local _ SHORE EMERGE BREAKERS CLOUDS CANAL CANAL_CLOUDS
+            #pragma multi_compile_local _ SHORE EMERGE BREAKERS CLOUDS CANAL CANAL_CLOUDS COURT_FLOW
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
             TEXTURE2D(_MainTex);
@@ -25,6 +26,7 @@ Shader "Wing Riot/Storm sea"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Tide;
                 float _Awakening;
+                float _Chapter;
             CBUFFER_END
 
             struct Varyings
@@ -71,6 +73,59 @@ Shader "Wing Riot/Storm sea"
                     + .07 * Noise(p * 6.3 - t * .11);
             }
 
+            // Coordinates are in pixels relative to the banks. Increasing sample Y carries
+            // crests toward the bottom of the screen even while the camera holds for a duel.
+            half3 FarRiver(float2 bank, float t)
+            {
+                float coast = 1 - smoothstep(1950,2450,bank.y);
+                float2 p = bank + float2(0, 63*t);
+                float bend = Noise(p*float2(.015,.008) + float2(.08*t,0));
+                p.x += 25*(bend-.5);
+                p.y += 14*(Noise(p*.018)-.5);
+                float sheet = Noise(p*float2(.02,.042));
+                float ripple = Noise(p*float2(.036,.163) + float2(bend,sheet)*1.7);
+                float crest = .55*sheet + .45*ripple;
+                float sunset = 1-smoothstep(0,156,abs(bank.x+sin(bank.y*.007)*46+42*(bend-.5)));
+                half3 deep = lerp(half3(35,38,64),half3(24,48,65),coast);
+                half3 sky = lerp(half3(114,87,118),half3(65,135,143),coast);
+                half3 water = lerp(deep,sky,.46*bend+.54*crest);
+                water += half3(104,66,42)*sunset*smoothstep(.44,.87,crest);
+                // Break up the bright edge of each crest with short ripples across the current.
+                float capillary = Noise(float2(.048*p.x,.32*p.y+.027*p.x) + 2.3*ripple);
+                float froth = smoothstep(.58,.84,crest)*smoothstep(.36,.78,capillary);
+                float rim = smoothstep(.57,.77,ripple)*(1-smoothstep(.77,.94,ripple));
+                water += half3(51,45,35)*rim*sheet + half3(78,98,102)*froth;
+                return SRGBToLinear(water/255);
+            }
+
+            // Blender's red channel follows the two aqueduct arms, green covers the drops,
+            // blue marks pools and cyan picks out the thin fountain jets.
+            half4 Spillways(float2 uv, float t)
+            {
+                half3 mask = SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv).rgb;
+                half opacity = max(mask.r,max(mask.g,mask.b));
+                clip(opacity-.08);
+                float2 p = uv*float2(1280,1160);
+                float fromLip = abs(p.x-640);
+                float2 flow = mask.r > mask.g ? float2(p.y,fromLip+96*t) : p+float2(0,244*t);
+                float eddy = Noise(flow*float2(.054,.017));
+                flow.x += 5*(eddy-.5);
+                float strands = Noise(flow*float2(.18,.026));
+                float lace = Noise(flow*float2(.096,.074)+eddy);
+                float filaments = Noise(flow*float2(.36,.061)+strands);
+                float light = .36*strands+.28*eddy+.16*lace+.2*filaments;
+                half3 color = lerp(half3(27,72,88),half3(123,186,198),light);
+                color += half3(44,45,53)*mask.g;
+                color += half3(103,94,81)*smoothstep(.54,.8,light);
+                if (mask.b > .1)
+                {
+                    float swirl = Noise(p*.117 + float2(sin(t*3),3*t));
+                    half3 pool = lerp(half3(46,99,117),half3(153,203,203),swirl);
+                    color = lerp(color,pool + mask.g*67,mask.b);
+                }
+                return half4(SRGBToLinear(color/255),opacity*.91);
+            }
+
             half4 Frag(Varyings input) : SV_Target
             {
                 float2 uv = input.uv;
@@ -79,10 +134,13 @@ Shader "Wing Riot/Storm sea"
                 half3 midnight = SRGBToLinear(half3(31,24,54)/255);
                 half3 purple = SRGBToLinear(half3(101,84,127)/255);
                 half3 lavender = SRGBToLinear(half3(185,166,216)/255);
-                #if defined(CANAL)
+                #if defined(COURT_FLOW)
+                    return Spillways(uv,t);
+                #elif defined(CANAL)
                     // Blackwater moves below the quays. Bridge shadows stay locked to the crossing.
                     float x = (uv.x-.5)*1280;
                     float y = uv.y*800 + _Tide.y;
+                    if (_Tide.w > .5) return half4(FarRiver(float2(x,y),t),1);
                     float2 current = float2(x-_Tide.z*.23, uv.y*800+_Tide.y*.77+t*16);
                     float eddy = Noise(current*float2(.013,.021)+float2(.13*t,0));
                     float ripple = Noise(current*float2(.037,.28)+eddy*2.7);
@@ -106,6 +164,12 @@ Shader "Wing Riot/Storm sea"
                     float shadow = smoothstep(.47, .78, shade) * (.10 + .28 * edge);
                     float alpha = cloud + shadow * (1 - cloud);
                     half3 light = lerp(half3(.13,.25,.27), half3(.50,.69,.68), smoothstep(.57,.86,density));
+                    if (_Chapter == 5)
+                    {
+                        light = lerp(half3(.35,.18,.24), half3(.89,.56,.49), smoothstep(.57,.86,density));
+                        alpha *= .59;
+                        cloud *= .59;
+                    }
                     return half4(light * cloud / max(.001,alpha), alpha);
                 #elif defined(CLOUDS)
                     // Low cloud passes under a faster torn shelf. Curl both layers into the eye wall.

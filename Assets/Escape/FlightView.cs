@@ -32,6 +32,10 @@ namespace WingRiot
             foreach (var texture in Resources.LoadAll<Texture2D>("Art"))
                 art.Add(texture.name, SpriteFor(texture));
             LoadCoast();
+            LoadCourt();
+            canvas = GridFrames(art["CanvasStrip"].texture, 4);
+            villagers = GridFrames(art["FarmhandStrip"].texture, 4);
+            courier = GridFrames(art["CourierStrip"].texture, 4);
             comic.SetFloat("_Card", 1);
             foreach (var type in new[] { Machine.Ballista, Machine.Mortar, Machine.Scorpion, Machine.Oracle,
                          Machine.Whelp, Machine.Kite, Machine.Wraith, Machine.Spinner, Machine.Wasp, Machine.Herald })
@@ -135,6 +139,7 @@ namespace WingRiot
             UnityEngine.Object.Destroy(scenery);
             UnityEngine.Object.Destroy(clouds);
             UnityEngine.Object.Destroy(canal);
+            UnityEngine.Object.Destroy(spill);
             UnityEngine.Object.Destroy(canalClouds);
             UnityEngine.Object.Destroy(sea);
             UnityEngine.Object.Destroy(sealRing.texture);
@@ -331,7 +336,17 @@ namespace WingRiot
         void RenderFlight(Flight level)
         {
             scenery.SetFloat(ChapterId, level.Chapter);
-            if (level.Land != null) Districts(level);
+            canalClouds.SetFloat(ChapterId, level.Chapter);
+            if (level.Shore != null)
+            {
+                FarBank(level);
+                if (level.Shore.Revealed)
+                {
+                    Transport(level);
+                    return;
+                }
+            }
+            else if (level.Land != null) Districts(level);
             else if (level.Coast != null) Ocean(level);
             else
             {
@@ -349,7 +364,8 @@ namespace WingRiot
             Draw(rider[level.Frame], level.RiderCenter + new Vector2(22, -42), 166, 120, new Color(0, 0, 0, .54f));
             foreach (var guard in level.Guards)
             {
-                if (guard.Choir) DrawChoir(guard);
+                if (level.Shore != null) DrawCourtGuard(guard, level);
+                else if (guard.Choir) DrawChoir(guard);
                 else if (guard.Type is Machine.Kite or Machine.Wraith or Machine.Spinner or Machine.Wasp or Machine.Herald)
                     DrawGorgeFlier(guard);
                 else if (guard.StormFlier) DrawStormFlier(guard);

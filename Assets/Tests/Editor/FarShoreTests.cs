@@ -1,0 +1,172 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using UnityEngine;
+using static WingRiot.Machine;
+
+namespace WingRiot
+{
+    internal sealed class FarShoreTests
+    {
+        /// <summary>Check that the spill masks register with the full plate, including its upper overlap.</summary>
+        [Test]
+        public void CurrentsAlignWithTheirDistricts()
+        {
+            foreach (int i in new[] { 0, 2, 6, 7, 8, 9, 10, 11, 12, 13, 14 })
+            {
+                var plate = Resources.Load<Texture2D>($"Art/Estate{i:D2}");
+                var mask = Resources.Load<Texture2D>($"Art/Current{i:D2}");
+                Assert.That(mask, Is.Not.Null, $"Missing current for district {i}");
+                Assert.That((mask.width * 2, mask.height * 2), Is.EqualTo((plate.width, plate.height)));
+            }
+        }
+
+        /// <summary>Keep the face and diadem at two source pixels per gameplay pixel in each of 16 poses.</summary>
+        [Test]
+        public void PursuerKeepsFullRenderResolution()
+        {
+            var sheet = Resources.Load<Texture2D>("Art/PursuerStrip");
+            Assert.That((sheet.width, sheet.height), Is.EqualTo((4 * 1216, 4 * 696)));
+        }
+
+        /// <summary>Count patrols and military decks separately. Neither bosses nor scenery count.</summary>
+        [Test]
+        public void PatrolsDeployElevenFliersAndFiveBatteryTypes()
+        {
+            var f = new Flight(5);
+            var air = new HashSet<Machine>();
+            var ground = new HashSet<Machine>();
+            foreach (RoyalPost site in f.Sites) ground.Add(site.Type);
+            for (int second = 0; second < 240; second++)
+            {
+                f.Shore.Advance(f, second * 120, 120);
+                foreach (var g in f.Guards) air.Add(g.Type);
+                f.Guards.Clear();
+            }
+            Assert.That(air.Count, Is.EqualTo(11));
+            Assert.That(ground, Is.EquivalentTo(new[] { Wagon, Lobber, Battery, Rampart, Alchemist }));
+        }
+
+        /// <summary>Holding fire into a raised shield returns one pulse per intercepted blade.</summary>
+        [Test]
+        public void RoseShieldReturnsShotsThenOpens()
+        {
+            var f = new Flight(5);
+            var rose = Flight.Guard.Spawn(Duelist, 132);
+            f.Guards.Add(rose);
+            rose.Age = 1.3f;
+            FarShore.Move(f, rose);
+            f.Shots.Add(rose.Position);
+            f.Tick(Vector2.zero, false);
+            Assert.That(rose.Health, Is.EqualTo(8));
+            Assert.That(f.Bullets[0].Style, Is.EqualTo(Ammo.Pulse));
+            rose.Age = 2.1f;
+            FarShore.Move(f, rose);
+            f.Shots.Add(rose.Position);
+            f.Tick(Vector2.zero, false);
+            Assert.That(rose.Health, Is.EqualTo(7));
+        }
+
+        /// <summary>Bombing the powder wagon can clear a passing flier at the same time.</summary>
+        [Test]
+        public void WagonCatchesNearbyPatrol()
+        {
+            var f = new Flight(5);
+            var wagon = (RoyalPost)f.Sites[0];
+            f.Saddle = wagon.World - Vector2.up * 165;
+            f.Ground.Tick(f, 0, true);
+            var scout = Flight.Guard.Spawn(Scout, 0);
+            scout.Position = wagon.World + Vector2.left * 100;
+            f.Guards.Add(scout);
+            for (int i = 0; i < 60; i++) f.Ground.Tick(f, 0, false);
+            Assert.That(wagon.Wrecked, Is.True);
+            Assert.That(f.Guards, Is.Empty);
+        }
+
+        /// <summary>The port rotor is an optional target. Losing it removes one set of rotating shots.</summary>
+        [Test]
+        public void RotorLossSilencesOneSide()
+        {
+            var f = new Flight(5);
+            var ship = new Squadron { Age = 1.51f };
+            for (int shot = 0; shot < 17; shot++) ship.Intercept(f, ship.Rotor(-1));
+            ship.Tick(f);
+            Assert.That(ship.Engines, Is.EqualTo(new[] { 0, 17 }));
+            Assert.That(f.Bullets.FindAll(b => b.Style == Ammo.Saw).Count, Is.EqualTo(4));
+            Assert.That(ship.Health, Is.EqualTo(ship.Maximum));
+        }
+
+        /// <summary>Spiral shots, aimed bursts and their flashes all leave the animated lance tip.</summary>
+        [Test]
+        public void PursuerAttacksTrackTheRenderedLance()
+        {
+            var f = new Flight(5);
+            var duel = new Pursuit();
+            var poses = new HashSet<int>();
+            var styles = new HashSet<Ammo>();
+            int shots = 0;
+            while (duel.Age < 12)
+            {
+                f.Bullets.Clear();
+                f.Muzzles.Clear();
+                duel.Tick(f);
+                foreach (var bullet in f.Bullets)
+                {
+                    Assert.That(bullet.Position, Is.EqualTo(duel.Lance));
+                    styles.Add(bullet.Style);
+                }
+                foreach (var muzzle in f.Muzzles)
+                {
+                    Assert.That(muzzle.position, Is.EqualTo(duel.Lance));
+                    if (muzzle.ammo != Ammo.Harpoon) continue;
+                    poses.Add(duel.Frame);
+                    shots++;
+                }
+            }
+            Assert.That(styles, Is.EquivalentTo(new[] { Ammo.Pulse, Ammo.Ember, Ammo.Harpoon }));
+            Assert.That(shots, Is.EqualTo(4));
+            Assert.That(poses.Count, Is.EqualTo(4));
+        }
+
+        /// <summary>Only the final phase keeps the spiral running through the targeted volley.</summary>
+        [TestCase(189, false)]
+        [TestCase(55, true)]
+        public void LanceOverlapsSpiralAtLowHealth(int health, bool overlap)
+        {
+            var f = new Flight(5);
+            var duel = new Pursuit { Health = health };
+            for (int tick = 0; tick < 1320; tick++) duel.Tick(f);
+            f.Bullets.Clear();
+            for (int tick = 0; tick < 60; tick++) duel.Tick(f);
+            Assert.That(f.Bullets.Exists(b => b.Style == Ammo.Harpoon), Is.True);
+            Assert.That(f.Bullets.Exists(b => b.Style != Ammo.Harpoon), Is.EqualTo(overlap));
+        }
+
+        /// <summary>The transport appears only after the duel and controls no longer fire during the turn.</summary>
+        [TestCase(true)]
+        [TestCase(false)]
+        public void CompleteFarShore(bool bombs)
+        {
+            var f = new Flight(5);
+            bool ship = false, knight = false, cargo = false;
+            while (f.Time < 335 && !f.Cleared && f.Life > 0)
+            {
+                ship |= f.Duel is Squadron;
+                knight |= f.Duel is Pursuit;
+                if (f.Shore.Revealed)
+                {
+                    Assert.That(f.Duel, Is.Null);
+                    Assert.That(f.Shots.Count + f.Guards.Count + f.Bullets.Count, Is.Zero);
+                    cargo = true;
+                }
+                float delta = Pilot.Target(f) - f.Saddle.x;
+                var move = Mathf.Abs(delta) > 3 ? Vector2.right * Mathf.Sign(delta) : Vector2.zero;
+                bool drop = bombs && f.Ground.Target != null;
+                f.Tick(move, true, drop);
+                f.Tick(move, true, drop);
+            }
+            Debug.Log($"Far Shore bombs={bombs} t={f.Time} lives={f.Life} score={f.Score}");
+            Assert.That(ship && knight && cargo && f.Cleared, Is.True);
+            Assert.That(f.Time, Is.InRange(270, 330));
+        }
+    }
+}

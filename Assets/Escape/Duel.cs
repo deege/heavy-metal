@@ -32,7 +32,7 @@ namespace WingRiot
 
         protected abstract void Attack(Flight f);
 
-        internal bool Intercept(Flight f, Vector2 p)
+        internal virtual bool Intercept(Flight f, Vector2 p)
         {
             if (!Open || (p - Target).sqrMagnitude > 55 * 55) return false;
             Hit = .07f;

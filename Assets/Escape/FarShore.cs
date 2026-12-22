@@ -1,0 +1,216 @@
+using UnityEngine;
+using static UnityEngine.Mathf;
+using static WingRiot.Machine;
+
+namespace WingRiot
+{
+    /// <summary>Royal patrols follow the canal. Only the batteries on the quays accept a bomb lock.</summary>
+    internal sealed class FarShore
+    {
+        internal const int Aqueduct = 112, Causeway = 240;
+        internal readonly BombRun.Depot[] Sites;
+        internal float EscapeAt = float.PositiveInfinity;
+        internal Vector2 RetreatFrom;
+        internal bool Revealed => !float.IsPositiveInfinity(EscapeAt);
+
+        // New formations after the squadron. The support units arrive just before their charges.
+        static readonly (Machine lead, Machine wing, Machine tail)[] Waves =
+        {
+            (Scout, Falcon, Scout), (Arbalest, Scout, Falcon), (Duelist, Arbalest, Keeper),
+            (Keeper, Falcon, Scythe), (Priestess, Duelist, Scout), (Thorn, Scythe, Arbalest),
+            (Standard, Falcon, Scout), (Griffin, Keeper, Falcon), (Twin, Scythe, Arbalest),
+            (Priestess, Griffin, Duelist), (Standard, Scout, Thorn), (Twin, Falcon, Keeper),
+            (Thorn, Arbalest, Griffin), (Priestess, Twin, Scythe), (Standard, Duelist, Griffin)
+        };
+        static readonly Machine[] Defences =
+        {
+            Wagon, Rampart, Rampart, Wagon, Alchemist, Lobber, Battery, Wagon, Battery, Alchemist,
+            Lobber, Rampart, Wagon, Battery, Rampart, Lobber, Alchemist, Wagon, Lobber, Battery,
+            Rampart, Wagon, Alchemist, Battery, Wagon, Lobber, Rampart, Alchemist, Battery, Wagon
+        };
+
+        internal FarShore()
+        {
+            Sites = new BombRun.Depot[Defences.Length];
+            for (int i = 0; i < Sites.Length; i++)
+            {
+                // Stone emplacements sit at ±5.4 metres, six metres either side of the crossing.
+                int side = (i % 2 == 0 ? -1 : 1) * (i / 2 % 2 == 0 ? -1 : 1);
+                Sites[i] = new RoyalPost(Defences[i], 216 * side, 400 + 800 * (i / 2) + (i % 2 == 0 ? -168 : 168));
+            }
+        }
+
+        internal void Advance(Flight f, int tick, int rate)
+        {
+            if (tick % rate != 0) return;
+            int second = tick / rate;
+            if (second == Aqueduct || second == Causeway)
+            {
+                f.Guards.Clear();
+                f.Bullets.Clear();
+                f.Duel = second == Causeway ? new Pursuit() : new Squadron();
+                return;
+            }
+            int row = second / 16, beat = second % 16;
+            var group = Waves[row];
+            int sign = row % 2 == 0 ? 1 : -1;
+            int x = sign * (106 + row * 43 % 175);
+            void Add(Machine type, int lane) => f.Guards.Add(Flight.Guard.Spawn(type, lane));
+            if (beat == 1) Add(group.lead, x);
+            if (beat == 2 && row > 1) Add(group.wing, x - 160 * sign);
+            if (beat == 3) Add(group.wing, -x);
+            if (beat == 5) Add(group.tail, sign * 64);
+            if (beat == 7 && row > 0) Add(group.wing, sign * 303);
+            if (beat == 9) Add(group.tail, -sign * 230);
+            if (row is 6 or 14) return;
+            if (beat == 11) Add(group.lead, -sign * 192);
+            if (beat == 12 && row > 2) Add(group.wing, -sign * 335);
+            if (beat == 13 && row > 6) Add(group.tail, sign * 181);
+        }
+
+        internal static bool Reflecting(Flight.Guard g) => g.Type == Duelist && Repeat(g.Age, 3) is > .9f and < 1.85f;
+        internal static Vector2 Double(Flight.Guard g) => new(-g.Position.x, g.Position.y);
+        internal static bool Locks(Flight.Guard g) => g.Type is Falcon or Arbalest && g.Age >= 1 && g.Beat == 0;
+
+        /// <summary>Each banner hastens the next volley of nearby allies. Multiple banners do not stack.</summary>
+        static bool Rally(Flight f, Flight.Guard g)
+        {
+            foreach (var other in f.Guards)
+                if (other.Type == Standard && (other.Position - g.Position).sqrMagnitude < 310 * 310)
+                    return true;
+            return false;
+        }
+
+        internal static bool Move(Flight f, Flight.Guard g)
+        {
+            float a = g.Age, side = Sign(g.Home);
+            g.Hit -= Flight.Step;
+            if (g.Type == Falcon && g.Beat > 0)
+                g.Position += g.Dive * (478 * Flight.Step);
+            else
+            {
+                float drift = g.Type == Scythe ? 225 : g.Type is Arbalest or Falcon ? 25 : 84;
+                float x = g.Home + side * drift * Sin(a * (g.Type == Scythe ? 1.73f : 1.26f));
+                float y = 868 - 157 * a;
+                if (g.Type is Standard or Priestess or Keeper)
+                    y = 868 - 270 * Min(a, 1) - 46 * Max(0, a - 1) - 175 * Max(0, a - 5);
+                if (g.Type == Griffin) x = side * (390 - 119 * a);
+                if (g.Type == Twin) x = side * (200 + 123 * Sin(a * 2));
+                g.Position = new Vector2(x, y);
+            }
+            if (g.Position.y < -100 || Abs(g.Position.x) > 720 || a > 9) return false;
+            if (f.Touches(g.Position, 27)) f.Damage();
+            if (g.Type is Falcon or Arbalest && a < 1)
+                g.Dive = (f.Saddle - g.Position).normalized;
+            if (g.Type == Duelist || g.Type == Standard || g.Position.y < 250) return true;
+            if (g.Type is Falcon or Arbalest && g.Beat == 0)
+            {
+                if (a < 1.85f) return true;
+            }
+            else
+            {
+                if (Rally(f, g)) g.Next -= Flight.Step * .5f;
+                if (a < g.Next) return true;
+            }
+            g.Beat++;
+            g.Next = a + 1.63f;
+            Vector2 p = g.Muzzle;
+            float aim = Atan2(f.Saddle.x - p.x, p.y - f.Saddle.y);
+            if (g.Type == Falcon)
+            {
+                f.Fan(p, Atan2(g.Dive.x, -g.Dive.y), 1, .46f, 183, Ammo.Ember);
+                g.Next = 99;
+            }
+            else if (g.Type == Arbalest)
+            {
+                f.Fan(p, Atan2(g.Dive.x, -g.Dive.y), 0, 0, 465, Ammo.Harpoon);
+                g.Next = 99;
+            }
+            else if (g.Type == Priestess)
+            {
+                foreach (var ally in f.Guards)
+                {
+                    if (ally == g || ally.Health >= 6 || (ally.Position - p).sqrMagnitude > 350 * 350) continue;
+                    ally.Health = Min(6, ally.Health + 2);
+                    f.Sparks.Add((ally.Position, f.Time, 34, Ammo.Blade));
+                }
+                g.Hit = .3f;
+            }
+            else if (g.Type == Scout)
+            {
+                // One missing spoke rotates around the propeller with each discharge.
+                for (int i = 1; i < 6; i++) f.Fan(p, g.Beat * .61f + i * PI / 3, 0, 0, 148, Ammo.Ember);
+                g.Next = a + .92f;
+            }
+            else if (g.Type == Keeper)
+            {
+                f.Muzzles.Add((p, f.Time, Ammo.Shell));
+                f.Bullets.Add(new Flight.Bullet(p, Vector2.down * 71, Ammo.Shell) { Fuse = 1.8f, Weave = 86 });
+            }
+            else if (g.Type == Scythe)
+            {
+                f.Muzzles.Add((p, f.Time, Ammo.Saw));
+                f.Bullets.Add(new Flight.Bullet(p, (f.Saddle - p).normalized * 264, Ammo.Saw, turn: side * .72f)
+                    { Recall = 1.36f, TurnDuration = 1.36f });
+            }
+            else if (g.Type == Thorn)
+            {
+                for (int i = -4; i <= 4; i++)
+                {
+                    if (i == side * 2 || i == side) continue;
+                    f.Fan(p + Vector2.right * (i * 49), 0, 0, 0, 104, Ammo.Saw, p);
+                }
+            }
+            else if (g.Type == Griffin)
+            {
+                // Wind pushes rounds already in flight, leaving a gap below its wings.
+                for (int i = 0; i < f.Bullets.Count; i++)
+                {
+                    var shot = f.Bullets[i];
+                    if (Abs(shot.Position.x - p.x) > 285 || shot.Position.y < 285) continue;
+                    shot.Velocity.x += Sign(shot.Position.x - p.x) * 69;
+                    f.Bullets[i] = shot;
+                }
+                g.Hit = .34f;
+                f.Fan(p, aim, 1, .48f, 156, Ammo.Tempest);
+            }
+            else if (g.Type == Twin)
+            {
+                f.Fan(p, aim, 1, .28f, 175, Ammo.Pulse);
+                f.Fan(Double(g), -aim, 1, .28f, 175, Ammo.Pulse);
+            }
+            return true;
+        }
+    }
+
+    internal sealed class RoyalPost : BombRun.Post
+    {
+        internal Vector2 Mark;
+        internal override Vector2 Muzzle => Position + Vector2.down * 16;
+        internal RoyalPost(Machine type, float x, float y) : base(type, x, y) { }
+        protected override void Track(Flight f) => Mark = f.Saddle;
+
+        protected override void Fire(Flight f)
+        {
+            float aim = Atan2(Mark.x - Muzzle.x, Muzzle.y - Mark.y);
+            if (Type == Rampart) f.Fan(Muzzle, aim, 1, .115f, 334, Ammo.Harpoon);
+            if (Type == Battery)
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    float a = i * PI / 2 + PI / 4;
+                    f.Fan(Position + new Vector2(Sin(a), -Cos(a)) * 46, a, 1, .22f, 178, Ammo.Flare);
+                }
+            }
+            if (Type is Alchemist or Lobber)
+            {
+                bool flask = Type == Alchemist;
+                var delta = Mark - Muzzle;
+                float fuse = Clamp(delta.magnitude / 275, .8f, 1.7f);
+                var ammo = flask ? Ammo.Pulse : Ammo.Shell;
+                f.Muzzles.Add((Muzzle, f.Time, ammo));
+                f.Bullets.Add(new Flight.Bullet(Muzzle, delta / fuse, ammo) { Fuse = fuse });
+            }
+        }
+    }
+}

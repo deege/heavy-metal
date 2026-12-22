@@ -31,7 +31,7 @@ namespace WingRiot
 
             internal void Defend(Flight f)
             {
-                if (!Active || f.Duel != null) return;
+                if (!Active || f.Duel != null || Type == Machine.Wagon) return;
                 if (Countdown > Warning) Track(f);
                 Countdown -= Flight.Step;
                 if (Countdown > 0) return;
@@ -88,10 +88,10 @@ namespace WingRiot
         /// <summary>One 800-unit room takes 16 seconds of travel. Bosses stop the route clock.</summary>
         internal void Tick(Flight level, float route, bool bomb)
         {
-            if (level.Land != null)
+            if (level.Sites != null)
             {
                 Scroll = route * Speed;
-                foreach (var site in level.Land.Sites) site.Position = OnScreen(site.World);
+                foreach (var site in level.Sites) site.Position = OnScreen(site.World);
             }
             else if (level.Coast != null) Scroll = route * Speed;
             else MovePrison(level, route);
@@ -107,8 +107,8 @@ namespace WingRiot
                 Target = null;
                 if (level.Boss == null && reload <= 0) Acquire(level, bomb);
             }
-            if (level.Land != null)
-                foreach (var site in level.Land.Sites)
+            if (level.Sites != null)
+                foreach (var site in level.Sites)
                     if (site is Post post) post.Defend(level);
             if (level.Chapter == 1)
                 foreach (var bridge in Bridges) bridge.ReturnFire(level);
@@ -134,9 +134,9 @@ namespace WingRiot
                 Target = candidate;
                 closest = delta.sqrMagnitude;
             }
-            if (level.Land != null)
+            if (level.Sites != null)
             {
-                foreach (var site in level.Land.Sites) Consider(site);
+                foreach (var site in level.Sites) Consider(site);
             }
             else if (level.Coast != null)
             {
@@ -171,14 +171,14 @@ namespace WingRiot
         bool HitPrison(Flight level, float radius)
         {
             bool hit = false;
-            foreach (var depot in level.Land?.Sites ?? Depots)
+            foreach (var depot in level.Sites ?? Depots)
             {
                 if (depot.Wrecked || (depot.Position - Impact).sqrMagnitude > radius * radius) continue;
                 Wreck(level, depot);
-                if (depot is not Post) IgnitePowder(level, depot.Position);
+                if (depot is not Post or RoyalPost { Type: Machine.Wagon }) IgnitePowder(level, depot.Position);
                 hit = true;
             }
-            if (level.Land == null) hit |= HitPatrols(level, Impact, radius);
+            if (level.Sites == null) hit |= HitPatrols(level, Impact, radius);
             return hit;
         }
 
@@ -199,9 +199,9 @@ namespace WingRiot
                 if ((guard.Position - center).sqrMagnitude > KegRadius * KegRadius) continue;
                 level.HitGuard(guard, 4);
             }
-            if (level.Land == null) HitPatrols(level, center, KegRadius);
+            if (level.Sites == null) HitPatrols(level, center, KegRadius);
             else
-                foreach (var site in level.Land.Sites)
+                foreach (var site in level.Sites)
                     if (site is Post && !site.Wrecked && (site.Position - center).sqrMagnitude <= KegRadius * KegRadius)
                         Wreck(level, site);
         }
