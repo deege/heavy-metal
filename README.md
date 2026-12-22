@@ -25,7 +25,7 @@ Dodge with the circled star behind the rider. Gold brackets mark bomb targets. B
 
 **3. Hell’s Bells** — Eleven fliers patrol the canal. Sidestep the Chimera’s marked dive and watch for timed mines and returning blades. Bomb Watchmen, Braziers, Capstans and Basilisks on docks and bridges. Sidestep the gold sight when a rooftop sniper locks on, or bomb the firing deck. Track the gold target as the Twin Gargoyles dive. Shoot the Cathedral Guardian’s rose window when the gold ring appears. At half health, slip through the centre of the slower echo after the Great Toll.
 
-**4. Ridin’ the Storm Out** — Bomb the three pink-ringed seals on the Drowned Coast to awaken the optional Abyssal Queen. Destroy both arms and attack her heart. Watch for Cloudbreaker’s silhouette, then break the Storm Flagship’s guns and fire into the engine. Leave purple lanes before lightning strikes.
+**4. Ridin’ the Storm Out** — Face 11 fliers and four bombable surface enemies. Bomb the three pink-ringed seals on the Drowned Coast. Each darkens the sea and opens an eye beneath the score. All three awaken the optional Abyssal Queen. Destroy both arms and attack her heart. Lightning silhouettes warn of Cloudbreaker and incoming patrols. Break the Escort’s shield with three shots and dodge the Dragoon’s spear on its return. Destroy the Storm Flagship’s guns and fire into the engine. Leave purple lanes before lightning strikes.
 
 Run all EditMode tests in Window → General → Test Runner. They include simulated input and deterministic clears of all four chapters.
 
@@ -44,5 +44,7 @@ The wordless chapter cards use AI-assisted illustrations. The Unity chapter shad
 Audio cues are synthesized in Unity. No licensed recordings.
 
 Early coastal concept sheets are in `03 Drowned Coast concepts`. In `Source/Coast`, Blender 5.2.3 scripts `Tide.py`, `Rogues.py` and `Shore.py` build original enemies and coastal scenes using the Level 1 tools. The scenery adapts selected licensed POLYGON Pirates, Ancient Empire and Dark Fortress meshes. Only flattened renders go into Unity. The coastal illustration is retained in the media archive. Bat anatomy references are in `01 Early concepts`.
+
+In `Source/SideA/Stormline`, `Fleet.py` models and animates the five original storm patrols and `Pack.swift` packs their 16 poses for Unity. See `Captures/Side A/Stormline` for the animated lineup and gameplay videos.
 
 Replace `Assets/Resources/Art/Logo.png` to rebrand the title independently of the unlettered `Cover.png`. The app name is the Product Name in Player Settings.

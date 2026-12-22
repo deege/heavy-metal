@@ -15,6 +15,22 @@ namespace WingRiot
         readonly Material breakers = new(Resources.Load<Shader>("Coast"));
         readonly Dictionary<Machine, Sprite[]> fleet = new();
         static readonly int TideId = Shader.PropertyToID("_Tide");
+        static readonly int AwakeningId = Shader.PropertyToID("_Awakening");
+        readonly Sprite sealRing = Paint(192, (x, y, r) =>
+        {
+            float spoke = Abs(Sin(Atan2(y, x) * 6));
+            float edge = Abs(r - .78f);
+            if (edge < .036f || edge + spoke * .39f < .21f || (Abs(r - .64f) < .014f && spoke > .55f))
+                return Color.white;
+            return edge < .062f || edge + spoke * .39f < .25f ? Color.black : Color.clear;
+        });
+        readonly Sprite sealEye = Paint(128, (x, y, r) =>
+        {
+            float lid = Abs(y) + x * x;
+            if (lid > .98f) return Color.clear;
+            if (lid > .82f || Abs(x) * 5 + Abs(y) < .74f) return Color.black;
+            return r < .58f ? Color.white : new Color(1, .19f, .71f);
+        });
         static readonly Color Foam = new(.45f, .93f, 1, .73f);
         readonly Sprite jet = Paint(128, (x, y, r) =>
         {
@@ -59,6 +75,8 @@ namespace WingRiot
 
         void LoadCoast()
         {
+            foreach (var type in new[] { Escort, Updraft, StormRay, Squall, Dragoon })
+                fleet[type] = GridFrames(art[type + "Strip"].texture, 4);
             surf.EnableKeyword("SHORE");
             emergence.EnableKeyword("EMERGE");
             breakers.EnableKeyword("BREAKERS");
@@ -93,6 +111,7 @@ namespace WingRiot
             if (f.Cleared) storm = 1 - SmoothStep(0, 1, elapsed);
             var tide = new Vector4(t, y, shallows, storm);
             sea.SetVector(TideId, tide);
+            sea.SetFloat(AwakeningId, f.Coast.Awakening(t));
             surf.SetVector(TideId, tide);
             var center = new Vector2(0, 400);
             Draw(beam, center, 1280, 800, new Color(.018f, .065f, .15f));
@@ -135,17 +154,6 @@ namespace WingRiot
             }
             if (elapsed < Flight.WreckLifetime && !f.Cleared) Sink(f, elapsed);
             Stormline(f);
-            if (y > 2800 && !f.Cleared)
-            {
-                float strike = Repeat(t, 7.7f);
-                if (strike < .28f) Draw(beam, center, 1280, 800, new Color(.6f, .53f, 1, .27f * Abs(Sin(strike * 26)) * (1 - strike / .28f)));
-                for (int i = 0; i < 64; i++)
-                {
-                    Vector2 p = Project(f, Repeat(193 * i - t * 208, 1360) - 680, i * 617, 2.45f);
-                    p.y = Repeat(p.y - t * 782, 920) - 60;
-                    Draw(beam, p, 1.6f, 28 + i % 21, new Color(.73f, .65f, .85f, .25f), -15);
-                }
-            }
             foreach (var g in f.Guards)
                 if (g.Surface) SeaGuard(g, t);
             if (f.Ground.Target != null) Draw(sight, f.Ground.Target.Position, 117 + Sin(t * 12) * 5, 103);
@@ -183,12 +191,50 @@ namespace WingRiot
             return fleet[Archer][frame];
         }
 
+        /// <summary>Use the same crest on the coast and under the score. Broken seals open an eye.</summary>
+        internal void SealIndicators(DrownedCoast coast, float time)
+        {
+            for (int i = 0; i < DrownedCoast.RequiredSeals; i++)
+            {
+                float x = 1154 + 40 * i;
+                bool awake = i < coast.Seals;
+                float pulse = i == coast.Seals - 1 ? 1 - SmoothStep(0, 1, time - coast.LastSealAt) : 0;
+                float radius = 18 + 5 * pulse;
+                GUI.color = awake ? new Color(1, .36f + .6f * pulse, .83f) : new Color(.62f, .56f, .77f);
+                GUI.DrawTexture(new Rect(x - radius, 126 - radius, 2 * radius, 2 * radius), sealRing.texture);
+                GUI.color = Color.white;
+                if (awake) GUI.DrawTexture(new Rect(x - 11, 119, 22, 14), sealEye.texture);
+            }
+        }
+
+        /// <summary>Instead of machine debris, the seal leaves a blinking eye in a spreading ripple.</summary>
+        void BreakSeal(Vector2 p, float age, int count)
+        {
+            float u = Clamp01(age / Flight.WreckLifetime);
+            float fade = 1 - SmoothStep(0, 1, (u - .54f) / .46f);
+            float spread = 1 - (1 - u) * (1 - u);
+            float wave = 96 + (180 + 58 * count) * spread;
+            Draw(ring, p, wave, wave * .68f, new Color(.81f, .56f, 1, .62f * (1 - u)));
+            Draw(halo, p, 344, 255, new Color(.66f, .04f, 1, fade));
+            float size = 124 + 62 * spread;
+            Draw(sealRing, p, size, size, new Color(1, .47f, .84f, fade), spread * 95);
+            float open = SmoothStep(0, 1, (u - .1f) * 4) * fade;
+            Draw(sealEye, p, 104, 54 * open, new Color(1, 1, 1, fade));
+            for (int i = 0; i < 12; i++)
+            {
+                float a = i * PI / 6 + spread * 1.4f;
+                Vector2 point = p + new Vector2(Cos(a), Sin(a) * .75f) * wave * .45f;
+                Draw(flash, point, 9 * fade, (i % 2 == 0 ? 42 : 22) * fade, new Color(1, .81f, 1, fade), a * Rad2Deg);
+            }
+        }
+
         void SeaGuard(Flight.Guard g, float t)
         {
             if (g.Type == Seal)
             {
-                Draw(art["Nautilus"], g.Position, 102, 98, new Color(.5f, .85f, 1), t * 28);
-                Draw(ring, g.Position, 110, 110, Hue(Ammo.Pearl));
+                Draw(halo, g.Position, 205, 205, new Color(.76f, .05f, .93f, .66f));
+                Draw(art["Nautilus"], g.Position, 90, 90, new Color(.78f, .55f, 1), t * 28);
+                Draw(sealRing, g.Position, 136, 136, new Color(1, .41f + .16f * Sin(t * 5), .81f), -t * 32);
                 Bubbles(g.Position, t);
                 return;
             }
@@ -347,6 +393,8 @@ namespace WingRiot
                 if (boss.Queen) Wake(p - Vector2.up * 74, t, 536);
                 else
                 {
+                    if (t < 1.46f)
+                        CloudEntry(airship[0], p + Vector2.up * 26, 769, 298, 1 + t * .34f);
                     Draw(airship[(int)(t * 26) % 16], p + Vector2.up * 26, 769, 298);
                     if (boss.Warning || boss.Lightning) BoltLane(boss);
                 }

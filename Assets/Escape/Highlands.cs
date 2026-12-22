@@ -118,24 +118,19 @@ namespace WingRiot
             if (beat == 13 && row >= 7) Send(1, -x);
         }
 
-        /// <summary>Small dragons strafe through a shallow dive. Stone gargoyles stoop to fire.
-        /// Escorts with a narrow home lane enter the flagship arena from below.</summary>
+        /// <summary>Small dragons strafe through a shallow dive. Stone gargoyles stoop to fire.</summary>
         internal static bool Move(Flight f, Flight.Guard g)
         {
             float a = g.Age, side = Sign(g.Home);
             g.Hit -= Flight.Step;
             if (g.Type == Whelp)
                 g.Position = new Vector2(side * (656 - 270 * a), 845 - 380 * Sin(a * .62f));
-            else if (g.Type is Chorister or Cantor)
+            else
             {
                 float stoop = Max(0, 1 - Abs(Repeat(g.Next - a + .6f, 2.12f) - .6f) / .6f);
                 g.Position = new Vector2(g.Home + (g.Type == Cantor ? 104 : 65) * Sin(a * 1.6f),
                     Max(590, 892 - a * 264) - Max(0, a - 3.8f) * 233 - 54 * stoop * stoop);
             }
-            else if (Abs(g.Home) < 100)
-                g.Position = new Vector2(side * 480, -80 + a * 197);
-            else
-                g.Position = new Vector2(side * (730 - 210 * a), 530 + 72 * Sin(a * 2));
             if (a > 7 || g.Position.y < -100 || g.Position.y > 920 || Abs(g.Position.x) > 758) return false;
             if (f.Touches(g.Position, 29)) f.Damage();
             if (a < g.Next || g.Position.y < 270 || g.Position.y > 720 || Abs(g.Position.x) > 590) return true;
@@ -152,7 +147,7 @@ namespace WingRiot
             }
             else
             {
-                f.Fan(g.Muzzle, -side * .27f, 1, .34f, 195, g.Type == Whelp ? Ammo.Harpoon : Ammo.Flare);
+                f.Fan(g.Muzzle, -side * .27f, 1, .34f, 195, Ammo.Harpoon);
                 g.Next += 1.92f;
             }
             return true;

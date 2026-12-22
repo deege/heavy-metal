@@ -209,10 +209,9 @@ namespace WingRiot
                 DrawStonewing(guard.Type == Machine.Cantor ? cantor : stonewing, p, 159, guard.Next - a);
             else
             {
-                bool dragon = guard.Type == Machine.Whelp;
-                var pose = (dragon ? fleet[Machine.Whelp] : airship)[(int)(a * 25) % 16];
-                float w = dragon ? 173 : 155, h = dragon ? 115 : 87;
-                float angle = dragon ? -Sign(guard.Home) * 22 : 9 * Sin(3 * a);
+                var pose = fleet[Machine.Whelp][(int)(a * 25) % 16];
+                const float w = 173, h = 115;
+                float angle = -Sign(guard.Home) * 22;
                 Draw(pose, p + new Vector2(9,-16), w, h, new Color(0,0,0,.6f), angle);
                 Draw(pose, p, w, h, null, angle);
             }
@@ -271,14 +270,12 @@ namespace WingRiot
             }
             else if (duel is Cloudbreaker ship)
             {
-                if (!ship.Open)
-                {
-                    Draw(halo, p, 622, 438, new Color(.73f,.65f,.85f,Sin(PI * ship.Phase)));
-                    Draw(airship[0], p, 421, 236, new Color(.04f,.03f,.14f,Sin(PI * ship.Phase)));
-                    Draw(mist, p, 593, 351, new Color(.4f,.33f,.5f,.66f));
-                    return;
-                }
-                Draw(airship[(int)(ship.Age * 29) % 16], p, 421, 236);
+                Sprite hull = airship[(int)(ship.Age * 29) % 16];
+                if (ship.Phase < 1.5f) CloudEntry(hull, p, 421, 236, ship.Phase);
+                if (!ship.Open) return;
+                Draw(hull, p, 421, 236);
+                if (ship.Phase > 4.34f)
+                    Draw(mist, p, 586, 376, new Color(.6f, .49f, .79f, InverseLerp(4.34f, 5, ship.Phase)));
             }
             if (!duel.Open) return;
             Draw(ring, p, 111, 111, new Color(1,.84f,.42f,.86f));
@@ -332,20 +329,91 @@ namespace WingRiot
             }
         }
 
+        /// <summary>Backlight a harmless silhouette. The two wisps then part around the live sprite.</summary>
+        void CloudEntry(Sprite image, Vector2 p, float width, float height, float phase)
+        {
+            float strength = SmoothStep(0, 1, phase * 5);
+            float flash = Sin(PI * Clamp01(phase));
+            float light = strength * (.38f + .62f * flash);
+            Draw(halo, p, width * 2.35f, height * 2.1f, new Color(.68f, .53f, 1, light));
+            Draw(mist, p, width * 2.7f, height * 1.9f, new Color(.91f, .86f, 1, light));
+            // Short, lateral forks stay inside the cloud. Only the full vertical lane deals damage.
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Vector2 from = p;
+                for (int i = 1; i <= 7; i++)
+                {
+                    float seed = i * 17 + side * 6 + Floor(phase * 4);
+                    var to = p + new Vector2(side * width * i * .101f, height * (.18f * Sin(seed) + .028f * i));
+                    Vector2 d = to - from;
+                    Draw(beam, (to + from) * .5f, 2.6f, d.magnitude + 1,
+                        new Color(.84f, .78f, 1, flash * flash), Atan2(d.x, -d.y) * Rad2Deg);
+                    from = to;
+                }
+            }
+            if (phase < 1) Draw(image, p, width, height, new Color(.055f, .03f, .13f, strength));
+            float split = SmoothStep(0, 1, (phase - .7f) / .78f);
+            for (int side = -1; side <= 1; side += 2)
+                Draw(mist, p + new Vector2(side * width * (.29f + split * .58f), -height * .16f),
+                    width * 1.41f, height * 1.49f, new Color(.58f, .49f, .73f, .83f * (1 - split)), side * 16);
+        }
+
+        void DrawStormFlier(Flight.Guard g)
+        {
+            Sprite pose = Pose(g.Type, g.Age);
+            Vector2 p = g.Position;
+            float phase = g.Age / StormFlight.Reveal;
+            if (phase < 1.5f) CloudEntry(pose, p, 154, 115, phase);
+            if (g.InCloud) return;
+
+            float bank = g.Type == Machine.Dragoon ? 0 : 7 * Sin(g.Age * 3.2f);
+            Draw(pose, p + new Vector2(8, -19), 154, 115, new Color(.045f, .025f, .12f, .58f), bank);
+            Draw(pose, p, 154, 115, null, bank);
+            if (g.Hit > 0) Draw(halo, p, 92, 92);
+            if (g.Type == Machine.Dragoon && g.Dive != Vector2.zero && g.Beat == 0)
+            {
+                float left = (StormFlight.LanceFire - g.Age) / (StormFlight.LanceFire - StormFlight.LanceLock);
+                MarkLane(g.Muzzle, g.Muzzle + g.Dive, left);
+                Draw(halo, g.Muzzle, 86, 86, new Color(1, .5f, .18f, 1 - left));
+            }
+            if (g.Shield == 0) return;
+            Color shield = new(.37f, .95f, 1, .36f + .19f * g.Shield);
+            for (int x = -88; x <= 88; x += 8)
+            {
+                var segment = p + new Vector2(x, -StormFlight.ShieldDepth(x));
+                Draw(beam, segment, 8.6f, 3, shield, Atan(.0052f * x) * Rad2Deg);
+            }
+            for (int i = 0; i < g.Shield; i++)
+                Draw(beam, p + new Vector2(12 * (i - 1), -60), 6, 6, shield, 45);
+        }
+
+        /// <summary>Wind drives both rain layers to port. Keep storm lighting behind actors and combat cues.</summary>
         void Stormline(Flight f)
         {
             float y = f.Ground.Scroll;
-            if (y < 3050) return;
-            float ascent = InverseLerp(3050, 6550, y);
-            float eye = InverseLerp(9740, 11550, y);
-            clouds.SetVector(TideId, new Vector4(f.Time, y, ascent, eye));
-            Draw(beam, new Vector2(0,400), 1280, 800, light: clouds);
-            if (f.Coast.Boss is { Queen: true }) return;
-            for (int i = 0; i < 35; i++)
+            if (y < 2800 || f.Cleared) return;
+            float ascent = InverseLerp(3050, 6350, y);
+            float eye = SmoothStep(0, 1, InverseLerp(9740, 11550, y));
+            var boss = f.Coast.Boss;
+            if (boss is { Queen: true }) ascent *= .39f;
+            float t = f.Time;
+            clouds.SetVector(TideId, new Vector4(t, y, ascent, eye));
+            Draw(beam, new Vector2(0, 400), 1280, 800, light: clouds);
+
+            // Glow blooms only along the bank that is about to release the ambush.
+            if (f.Duel is Cloudbreaker { Open: false } ship)
+                Draw(halo, ship.Target, 1070, 840, new Color(.71f, .59f, 1, .56f * Sin(PI * ship.Phase)));
+            if (boss is { Lightning: true })
+                Draw(halo, new Vector2(boss.StrikeX, 400), 680, 1680, new Color(.74f, .61f, 1, .51f));
+
+            float rain = InverseLerp(2800, 4100, y) * (1 - eye * .48f);
+            for (int i = 0; i < 96; i++)
             {
-                float v = Repeat(i * 127 + y * 1.53f + f.Time * 315, 960);
-                var p = new Vector2(Repeat(i * 157 + f.Time * 136, 1330) - 665, 875 - v);
-                Draw(beam, p, 2, 6 + i % 5 * 3, new Color(.73f,.65f,.85f,.36f * ascent), -42);
+                float depth = i < 42 ? .54f : 1;
+                float x = Repeat(193 * i - t * 287 * depth, 1360) - 680;
+                float v = Repeat(i * 617 + (y * 2.45f + t * 765) * depth, 920);
+                Draw(beam, new Vector2(x, 860 - v), 1.7f * depth, (33 + i % 23) * depth,
+                    new Color(.73f, .65f, .85f, rain * (.14f + .21f * depth)), -18);
             }
         }
 
@@ -355,7 +423,11 @@ namespace WingRiot
             Draw(beam, centre, 124, 800, storm.Warning ? new Color(.61f,.39f,1,.24f) : new Color(.64f,.44f,.96f,.59f));
             if (storm.Warning)
             {
-                MarkLane(centre + Vector2.up * 430, Vector2.down);
+                float charge = InverseLerp(2, 3.48f, storm.Clock);
+                for (int side = -1; side <= 1; side += 2)
+                    Draw(beam, centre + Vector2.right * (61 * side), 2, 800,
+                        new Color(.84f, .71f, 1, .36f + .52f * charge));
+                MarkLane(centre + Vector2.up * (430 - Repeat(charge * 165, 55)), Vector2.down);
                 return;
             }
             Vector2 a = centre + Vector2.up * 410;

@@ -8,10 +8,21 @@ namespace WingRiot
     internal sealed class DrownedCoast
     {
         internal const int Blockade = 118, Abyss = 232;
+        internal const int RequiredSeals = 3, SummonAt = 99;
         internal int Seals { get; private set; }
+        internal float LastSealAt { get; private set; }
+        float releaseAt = float.PositiveInfinity;
         internal CoastBoss Boss;
         internal Vector2 WreckCenter;
         internal float DefeatedAt = float.NegativeInfinity;
+
+        /// <summary>Each broken seal deepens the water until the missed summon or the Queen's defeat.</summary>
+        internal float Awakening(float time)
+        {
+            if (Seals == 0) return 0;
+            float depth = (Seals - 1 + SmoothStep(0, 1, (time - LastSealAt) / 1.5f)) / RequiredSeals;
+            return depth * (1 - SmoothStep(0, 1, (time - releaseAt) / 3));
+        }
         int wave;
 
         // Surface patrols follow open channels between the rotated shore silhouettes.
@@ -37,27 +48,29 @@ namespace WingRiot
             (102, Eel, 0), (105, Crusher, -143), (105, Siren, 278), (108, Eel, 198),
             (110, Siren, -154), (112, Razorfin, 400), (113, Harrier, -168),
             // Rise through the squall. Side entries lead into the flagship's returning escorts.
-            (120, Escort, -430), (123, Lancer, -366), (125, Thunder, 0), (127, Moth, 182),
-            (130, Escort, 410), (132, Harrier, -185), (132, Harrier, 185), (135, Siren, 76),
-            (137, Thunder, 242), (139, Escort, -360), (141, Lancer, 275), (143, Moth, -117),
+            (120, Escort, -430), (123, Lancer, -366), (125, StormRay, 340), (127, Moth, 182),
+            (130, Escort, 410), (132, Squall, -390), (135, Siren, 76),
+            (137, Thunder, 242), (139, Escort, -360), (141, Dragoon, 275), (143, Moth, -117),
             (146, Siren, -248), (147, Siren, 248), (149, Thunder, 0), (151, Escort, 400),
-            (154, Harrier, -175), (155, Harrier, 228), (157, Lancer, 0), (159, Thunder, -322),
-            (161, Moth, 140), (163, Escort, -372), (166, Thunder, 290), (167, Lancer, -383),
+            (154, Harrier, -175), (155, Harrier, 228), (157, StormRay, -280), (159, Thunder, -322),
+            (161, Moth, 140), (163, Escort, -372), (166, Squall, 290), (167, Lancer, -383),
             // Cloud canyons. The first rear guard climbs up the outer lane.
-            (169, Escort, 1), (172, Siren, -265), (174, Moth, -106), (176, Escort, 390),
-            (178, Thunder, 178), (180, Harrier, -164), (180, Harrier, 164), (183, Escort, -1),
-            (185, Lancer, -296), (187, Thunder, 0), (189, Siren, -220), (189, Siren, 220),
-            (192, Escort, -360), (194, Moth, 290), (196, Thunder, -300), (198, Lancer, 120),
+            (169, Updraft, 475), (172, Siren, -265), (174, Moth, -106), (176, Escort, 390),
+            (178, Dragoon, 178), (180, Harrier, -164), (180, Harrier, 164), (183, Updraft, -475),
+            (185, Lancer, -296), (187, StormRay, 324), (189, Siren, -220), (189, Siren, 220),
+            (192, Escort, -360), (194, Moth, 290), (196, Squall, -300), (198, Lancer, 120),
             // Eye wall.
-            (201, Escort, 386), (203, Harrier, -176), (203, Harrier, 176), (205, Thunder, 0),
-            (207, Lancer, -318), (209, Lancer, 318), (211, Escort, -1), (213, Moth, 230),
-            (215, Siren, -180), (216, Thunder, 250), (218, Escort, -390), (221, Harrier, -220),
-            (222, Harrier, 220), (223, Lancer, 0), (225, Thunder, -184), (226, Escort, 1)
+            (201, Escort, 386), (203, Harrier, -176), (203, Harrier, 176), (205, Dragoon, -282),
+            (207, Lancer, -318), (209, Lancer, 318), (211, Updraft, -475), (213, StormRay, 340),
+            (215, Siren, -180), (216, Squall, 250), (218, Escort, -390), (221, Harrier, -220),
+            (222, Harrier, 220), (223, Dragoon, 318), (225, Thunder, -184), (226, Updraft, 475)
         };
 
         internal void Advance(Flight f, int tick, int rate)
         {
-            if (tick == Blockade * rate || tick == Abyss * rate || (tick == 99 * rate && Seals == 3))
+            // Route ticks pause for the Queen, so this also handles a skipped encounter.
+            if (tick == SummonAt * rate + 1) releaseAt = f.Time;
+            if (tick == Blockade * rate || tick == Abyss * rate || (tick == SummonAt * rate && Seals == RequiredSeals))
             {
                 f.Guards.Clear();
                 f.Bullets.Clear();
@@ -75,6 +88,7 @@ namespace WingRiot
         internal static bool Move(Flight f, Flight.Guard g)
         {
             if (g.Wrecked) return false;
+            if (g.StormFlier) return StormFlight.Move(f, g);
             float a = g.Age;
             g.Hit -= Flight.Step;
             if (g.Type == Seal)
@@ -159,7 +173,11 @@ namespace WingRiot
             {
                 if (!g.Surface || g.Submerged || g.Wrecked || (g.Position - impact).sqrMagnitude > radius * radius) continue;
                 g.Wrecked = true;
-                if (g.Type == Seal) Seals++;
+                if (g.Type == Seal)
+                {
+                    Seals++;
+                    LastSealAt = f.Time;
+                }
                 f.Wrecks.Add((g.Position, f.Time, g.Type));
                 f.Score += 250;
                 hit = true;

@@ -80,7 +80,7 @@ namespace WingRiot
         internal CoastBoss(bool queen)
         {
             Queen = queen;
-            Health = Maximum = queen ? 146 : 120;
+            Health = Maximum = queen ? 146 : 110;
             PositionMounts();
         }
 
@@ -144,8 +144,9 @@ namespace WingRiot
                 escort = true;
                 charged = Health <= Maximum * .72f;
                 StrikeX = f.Saddle.x;
-                int lane = cycle % 3 == 2 ? 1 : 420;
-                f.Guards.Add(Flight.Guard.Spawn(Machine.Escort, cycle % 2 == 0 ? -lane : lane));
+                bool rear = cycle % 3 == 2;
+                int side = cycle % 2 == 0 ? -1 : 1;
+                f.Guards.Add(Flight.Guard.Spawn(rear ? Machine.Updraft : Machine.Escort, side * (rear ? 475 : 420)));
             }
             if (Lightning && Abs(f.Saddle.x - StrikeX) <= 62) f.Damage();
             if (volley >= 4 || Clock < 1.6f + volley * .46f) return;

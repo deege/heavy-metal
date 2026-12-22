@@ -137,6 +137,10 @@ namespace WingRiot
             UnityEngine.Object.Destroy(canal);
             UnityEngine.Object.Destroy(canalClouds);
             UnityEngine.Object.Destroy(sea);
+            UnityEngine.Object.Destroy(sealRing.texture);
+            UnityEngine.Object.Destroy(sealRing);
+            UnityEngine.Object.Destroy(sealEye.texture);
+            UnityEngine.Object.Destroy(sealEye);
             UnityEngine.Object.Destroy(surf);
             UnityEngine.Object.Destroy(emergence);
             UnityEngine.Object.Destroy(breakers);
@@ -348,7 +352,8 @@ namespace WingRiot
                 if (guard.Choir) DrawChoir(guard);
                 else if (guard.Type is Machine.Kite or Machine.Wraith or Machine.Spinner or Machine.Wasp or Machine.Herald)
                     DrawGorgeFlier(guard);
-                else if (guard.Type is Machine.Whelp or Machine.Chorister or Machine.Cantor or Machine.Escort) DrawReinforcement(guard);
+                else if (guard.StormFlier) DrawStormFlier(guard);
+                else if (guard.Type is Machine.Whelp or Machine.Chorister or Machine.Cantor) DrawReinforcement(guard);
                 else if (level.Coast == null || guard.SharedFlier) DrawGuard(guard);
                 else if (!guard.Surface) SeaGuard(guard, level.Time);
             }

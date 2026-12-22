@@ -235,15 +235,31 @@ namespace WingRiot
         public void SealsOpenSecretRoute(int count)
         {
             var f = new Flight(4);
+            Assert.That(f.Coast.Awakening(0), Is.Zero);
             for (int i = 0; i < count; i++)
             {
+                f.Time = 30 + i * 18;
                 f.Guards.Add(Flight.Guard.Spawn(Machine.Seal, 0));
                 f.Coast.Bomb(f, Vector2.zero, 72);
                 f.Coast.Bomb(f, Vector2.zero, 72);
+                Assert.That(f.Coast.Awakening(f.Time), Is.EqualTo(i / 3f).Within(.001f));
+                Assert.That(f.Coast.Awakening(f.Time + 2), Is.EqualTo((i + 1) / 3f).Within(.001f));
             }
             Assert.That(f.Coast.Seals, Is.EqualTo(count));
+            Assert.That(f.Wrecks.Count, Is.EqualTo(count));
+            f.Time = 99;
             f.Coast.Advance(f, 99 * 120, 120);
             Assert.That(f.Coast.Boss is { Queen: true }, Is.EqualTo(count == 3));
+            if (count == 3)
+            {
+                f.Time += 40;
+                Assert.That(f.Coast.Awakening(f.Time), Is.EqualTo(1));
+                f.Coast.Boss = null;
+            }
+            f.Coast.Advance(f, 99 * 120 + 1, 120);
+            Assert.That(f.Coast.Awakening(f.Time + 1), Is.InRange(.01f, count / 3f));
+            Assert.That(f.Coast.Awakening(f.Time + 3), Is.Zero);
+            Assert.That(new Flight(4).Coast.Seals, Is.Zero);
         }
 
         /// <summary>The tail is harmless while hollow, then hits exactly where the joints are drawn.</summary>

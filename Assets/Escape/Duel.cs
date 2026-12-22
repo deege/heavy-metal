@@ -188,7 +188,7 @@ namespace WingRiot
 
     internal sealed class Cloudbreaker : Duel
     {
-        internal Cloudbreaker() : base("CLOUDBREAKER", false, 72) { }
+        internal Cloudbreaker() : base("CLOUDBREAKER", false, 40) { }
         internal override Machine Debris => Machine.Escort;
         internal float Phase => Repeat(Age, 5);
         internal float Side => (int)(Age / 5) % 2 == 0 ? -1 : 1;

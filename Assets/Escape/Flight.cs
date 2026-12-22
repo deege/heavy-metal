@@ -11,7 +11,7 @@ namespace WingRiot
     internal enum Page { Cover, Chapter, Flight, Lost, Clear }
     internal enum Machine { Skiff, Drone, Tower, Gargoyle, Bell, Harrier, Sentry, Gatekeeper, Depot, Lancer, Siren, Thunder, Eel, Corsair, Archer, Arm, Leviathan, Queen, Maiden, Imp, Moth, Razorfin, Crusher, Whelp, Chorister, Escort, Seal,
         Kite, Wraith, Spinner, Wasp, Herald, Ballista, Mortar, Scorpion, Oracle, Cantor, Sanctum,
-        Glasswing, Rook, Censer, Reaper, Organist, Seraph, Prism, Binder, Chimera, Watchman, Brazier, Capstan, Basilisk, Sniper }
+        Glasswing, Rook, Censer, Reaper, Organist, Seraph, Prism, Binder, Chimera, Watchman, Brazier, Capstan, Basilisk, Sniper, Updraft, StormRay, Squall, Dragoon }
     internal enum Ammo { Blade, Bomb, Ember, Saw, Lance, Pulse, Flare, Shell, Harpoon, Tempest, Pearl }
 
     internal sealed class Run
@@ -109,7 +109,7 @@ namespace WingRiot
         {
             internal Vector2 Velocity;
             readonly float turn;
-            internal float Fuse, Gravity, Weave, TurnDuration;
+            internal float Fuse, Gravity, Weave, TurnDuration, Recall;
             internal bool Ricochet;
             float age;
             internal readonly Ammo Style;
@@ -138,13 +138,18 @@ namespace WingRiot
                 this.offset = offset;
                 this.turn = turn;
                 TurnDuration = float.PositiveInfinity;
-                launch = age = Fuse = Gravity = Weave = 0;
+                launch = age = Fuse = Gravity = Weave = Recall = 0;
                 Ricochet = false;
             }
 
             internal void Advance()
             {
                 age += Step;
+                if (Recall > 0 && age >= Recall)
+                {
+                    Velocity = -Velocity;
+                    Recall = 0;
+                }
                 if (Gravity != 0) Velocity.y -= Gravity * Step;
                 if (Weave != 0) Velocity.x = Weave * Cos(4 * age);
                 if (Ricochet && Abs(path.x) >= HalfWidth - Radius && path.x * Velocity.x > 0)
@@ -166,8 +171,10 @@ namespace WingRiot
         {
             internal Machine Type;
             internal bool Surface => Type is Corsair or Archer or Eel or Crusher or Seal;
-            internal int Beat;
+            internal int Beat, Shield;
             internal bool Choir => Type is Glasswing or Rook or Censer or Reaper or Organist or Seraph or Prism or Binder or Chimera;
+            internal bool StormFlier => Type is Escort or Updraft or StormRay or Squall or Dragoon;
+            internal bool InCloud => StormFlier && Age < StormFlight.Reveal;
             internal bool SharedFlier => Type is Harrier or Moth;
             internal bool Submerged => Type == Machine.Eel && (Age < 1.25f || Age > 4.6f);
             internal float Age, Next, Home, Hit;
@@ -184,8 +191,8 @@ namespace WingRiot
             /// <summary>Use the same launch timing and durability for fliers on both routes.</summary>
             internal static Guard Spawn(Machine type, int home) => new()
             {
-                Type = type, Home = home,
-                Health = type switch { Tower or Maiden or Herald or Organist or Seraph => 8, Chimera or Binder => 6, Thunder => 7, Moth => 6, Skiff => 3, _ => 4 },
+                Type = type, Home = home, Shield = type == Escort ? 3 : 0,
+                Health = type switch { Tower or Maiden or Herald or Organist or Seraph => 8, Chimera or Binder => 6, Thunder or Squall => 7, Moth => 6, Skiff => 3, _ => 4 },
                 Next = type switch
                 {
                     Razorfin => .59f,
@@ -205,6 +212,11 @@ namespace WingRiot
             };
             internal Vector2 Muzzle => Position + (Type switch
             {
+                Escort => new Vector2(0, -7),
+                Updraft => new Vector2(0, 18),
+                Dragoon => new Vector2(-22, -45),
+                Squall => new Vector2(0, -42),
+                StormRay => Vector2.zero,
                 Machine.Archer => new Vector2(49 * Facing, -15),
                 Machine.Tower => new Vector2(6, -8),
                 Machine.Drone => new Vector2(0, -13),
@@ -430,7 +442,7 @@ namespace WingRiot
                     if (!GorgeFlight.Move(this, guard)) Guards.RemoveAt(i);
                     continue;
                 }
-                if (guard.Type is Whelp or Chorister or Cantor or Escort)
+                if (guard.Type is Whelp or Chorister or Cantor)
                 {
                     if (!Highlands.Move(this, guard)) Guards.RemoveAt(i);
                     continue;
@@ -583,7 +595,13 @@ namespace WingRiot
                 {
                     foreach (Guard guard in Guards)
                     {
-                        if (guard.Surface) continue;
+                        if (guard.Surface || guard.InCloud) continue;
+                        if (guard.Shield > 0 && StormFlight.Blocks(guard, p))
+                        {
+                            Shots.RemoveAt(i);
+                            Sparks.Add((p, Time, --guard.Shield == 0 ? 73 : 31, Ammo.Blade));
+                            break;
+                        }
                         if ((guard.Position - p).sqrMagnitude > (guard.Type == Machine.Tower ? 2116 : 1444)) continue;
                         Shots.RemoveAt(i);
                         Sparks.Add((p, Time, 28, Ammo.Blade));

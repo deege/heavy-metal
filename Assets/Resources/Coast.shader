@@ -4,6 +4,7 @@ Shader "Wing Riot/Storm sea"
     {
         [PerRendererData] _MainTex ("Shore", 2D) = "white" {}
         _Tide ("Time, scroll, shoals, storm", Vector) = (0,0,0,0)
+        [HideInInspector] _Awakening ("Broken seals", Float) = 0
     }
     SubShader
     {
@@ -23,6 +24,7 @@ Shader "Wing Riot/Storm sea"
             SAMPLER(sampler_MainTex);
             CBUFFER_START(UnityPerMaterial)
                 float4 _Tide;
+                float _Awakening;
             CBUFFER_END
 
             struct Varyings
@@ -106,19 +108,30 @@ Shader "Wing Riot/Storm sea"
                     half3 light = lerp(half3(.13,.25,.27), half3(.50,.69,.68), smoothstep(.57,.86,density));
                     return half4(light * cloud / max(.001,alpha), alpha);
                 #elif defined(CLOUDS)
-                    // Wind shears across the shelf and curls around the calm eye above the fleet.
+                    // Low cloud passes under a faster torn shelf. Curl both layers into the eye wall.
                     float2 q = (uv-.5)*float2(1.6,1);
                     float r = length(q);
-                    float a = _Tide.w * (t*.17 - 4.5*r);
-                    float2 swirl = float2(cos(a)*q.x-sin(a)*q.y,sin(a)*q.x+cos(a)*q.y);
-                    float2 p = swirl*4 + float2(t*.067, _Tide.y*.0018+t*.037)*(1-_Tide.w);
-                    float v = .57*Noise(p)+.26*Noise(p*2.26)+.12*Noise(p*5.3)+.05*Noise(p*14);
-                    float ridge = v + _Tide.w * (.19*cos(24*r-3.4*v)-.36*(1-smoothstep(.04,.26,r)));
-                    float edges = smoothstep(.15,.7,abs(q.x));
-                    float3 tint = lerp(midnight,purple,smoothstep(.32,.82,ridge));
-                    tint += (lavender-purple)*smoothstep(.65,.94,ridge)*.75;
-                    float coverage = saturate(.55+edges*.41+(v-.46)*1.82 + _Tide.w*.25);
-                    return half4(tint, _Tide.z*coverage);
+                    float eye = _Tide.w;
+                    float angle = .092*t-5.2*eye*r;
+                    float2 vortex = float2(cos(angle)*q.x-sin(angle)*q.y,sin(angle)*q.x+cos(angle)*q.y);
+                    float2 wind = float2(.076*t,_Tide.y*.00175+.051*t);
+                    float2 low = vortex*3.4 + wind;
+                    float distant = CanalCloud(low,t);
+                    float2 high = vortex*6.1 + wind*2.6 + (distant-.5)*1.17;
+                    float detail = CanalCloud(high,-t);
+                    float edge = smoothstep(.16,.77,abs(q.x)+.22*(detail-.5));
+                    float bank = .68*distant+.32*detail+.21*edge;
+                    float ring = sin(atan2(vortex.y,vortex.x)*4 + (detail-.5)*3.3);
+                    float wall = smoothstep(.13,.4,r+.24*(distant-.5));
+                    bank += eye*(.14*ring*wall-.41*(1-wall));
+                    float ridge = smoothstep(.4,.76,bank);
+                    half3 tint = lerp(midnight,purple,ridge);
+                    float silver = smoothstep(.56,.79,bank)*smoothstep(.34,.78,detail);
+                    tint = lerp(tint,lavender,.56*silver);
+                    // Ink the lower rim of each cloud without introducing projectile-sized highlights.
+                    tint *= .79+.21*smoothstep(.015,.07,abs(bank-.57));
+                    float coverage = saturate(.28+edge*.42+.64*ridge+.43*eye);
+                    return half4(tint,_Tide.z*coverage);
                 #elif defined(EMERGE)
                     // A single moving waterline cuts the crown, heart and both independently posed arms.
                     float2 p = input.surface;
@@ -155,8 +168,12 @@ Shader "Wing Riot/Storm sea"
                                          SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv-d).a),
                                      max(SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv+float2(d.x,-d.y)).a,
                                          SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv+float2(-d.x,d.y)).a));
-                    half3 foam = lerp(purple,lavender,smoothstep(.36,.84,n));
-                    return half4(lerp(foam,land.rgb * half3(.71,.57,.93),land.a),max(land.a,surf*.67));
+                    // Windblown spray breaks off the downwind side of exposed rocks and wrecks.
+                    float gust = Noise(uv*32+float2(.63,1.5)*t);
+                    float spray = SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv+float2(.019,.032)*gust*1.8).a;
+                    spray *= smoothstep(.44,.84,n*.35+gust*.77);
+                    half3 foam = lerp(purple,lavender,smoothstep(.24,.82,n+.25*gust));
+                    return half4(lerp(foam,land.rgb * half3(.71,.57,.93),land.a),max(land.a,max(surf*.68,spray*.73)));
                 #else
                     float2 p = (uv-.5)*float2(1280,800);
                     float shoal = _Tide.z, storm = _Tide.w;
@@ -175,6 +192,9 @@ Shader "Wing Riot/Storm sea"
                     half3 trough = lerp(midnight*.6,midnight*1.75,shoal);
                     half3 peak = lerp(purple,purple*1.69,shoal);
                     half3 water = lerp(trough,peak,saturate(deep*.49+crest*.94-.3));
+                    // Let the abyss swallow the shoals but keep the wave tops legible.
+                    water *= 1 - _Awakening * half3(.79,.88,.58);
+                    water += _Awakening * half3(.046,.002,.054) * smoothstep(.54,.78,crest);
                     water += lavender*.095*smoothstep(.56,.61,crest);
                     water += lavender*.18*smoothstep(.715,.775,crest);
                     water += lavender*.34*smoothstep(.813,.858,crest);

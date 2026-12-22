@@ -172,6 +172,13 @@ namespace WingRiot
             Box(1060, 21, 199, 80, Ink);
             Label(1159, 43, 15, "S C O R E", Amber);
             Label(1159, 72, 28, level.Score.ToString("D6"), Paper);
+            if (level.Coast != null && level.Time < DrownedCoast.SummonAt)
+            {
+                Box(1060, 104, 199, 44, Ink);
+                bool awake = level.Coast.Seals == DrownedCoast.RequiredSeals;
+                Label(1099, 126, 16, awake ? "AWAKE" : "SEALS", awake ? new Color(1, .53f, .81f) : Paper);
+                view.SealIndicators(level.Coast, level.Time);
+            }
             var boss = level.Boss;
             if (level.Ground.Target != null && level.Ground.Remaining <= 0)
             {

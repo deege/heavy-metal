@@ -47,8 +47,11 @@ namespace WingRiot
             [Machine.Sanctum] = new[] { Part.Stone, Part.Link, Part.Wing, Part.Skull, Part.Talons, Part.Stone },
             [Machine.Chorister] = new[] { Part.Stone, Part.Wing, Part.Talons, Part.Stone, Part.Skull },
             [Machine.Cantor] = new[] { Part.Stone, Part.Wing, Part.Pinion, Part.Stone, Part.Skull },
+            [Machine.Updraft] = new[] { Part.Wing, Part.Vent, Part.Ratchet },
+            [Machine.StormRay] = new[] { Part.Wing, Part.Talons, Part.Lens },
+            [Machine.Squall] = new[] { Part.Planks, Part.Lamp, Part.Vent, Part.Skull },
+            [Machine.Dragoon] = new[] { Part.Pinion, Part.Link, Part.Bolt, Part.Wing },
             [Machine.Escort] = new[] { Part.Wing, Part.Vent, Part.Lens, Part.Ratchet },
-            [Machine.Seal] = new[] { Part.Stone, Part.Lens, Part.Stone },
             [Machine.Glasswing] = new[] { Part.Wing, Part.Lens, Part.Wing },
             [Machine.Rook] = new[] { Part.Pinion, Part.Talons, Part.Wing },
             [Machine.Censer] = new[] { Part.Link, Part.Skull, Part.Lamp },
@@ -101,6 +104,11 @@ namespace WingRiot
                     // The two lamp housings stay intact until the blast reaches them.
                     Draw(gateEnds[position.x < 0 ? 0 : 1], position - Vector2.up * 2, 200, 196);
                     Draw(optics[8], position, 384 * .47f, 328 * .47f);
+                    continue;
+                }
+                if (type == Machine.Seal)
+                {
+                    BreakSeal(position, age, level.Coast.Seals);
                     continue;
                 }
                 if (type == Machine.Sanctum && age < .84f)
