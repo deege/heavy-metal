@@ -12,12 +12,13 @@ namespace WingRiot
         public void SurfacePatrolsClearBanksAndOtherVessels()
         {
             var banks = ReadBanks();
-            var level = new Flight(true) { Invulnerable = 500 };
+            var level = new Flight(4) { Invulnerable = 500 };
             var traffic = new List<(Machine type, Rect hull)>();
             int ticks = Mathf.RoundToInt(DrownedCoast.Abyss / Flight.Step);
             for (int tick = 0; tick < ticks; tick++)
             {
                 level.Tick(Vector2.zero, false);
+                level.Duel = null;
                 if (level.Coast.Boss != null)
                 {
                     // Account for the Leviathan's entire 120-unit sweep before resuming the route.
@@ -32,6 +33,7 @@ namespace WingRiot
                     // Max half-extents across all poses, including bank and mirrored weapons.
                     Vector2 reach = g.Type switch
                     {
+                        Machine.Seal => new Vector2(55, 55),
                         Machine.Crusher => new Vector2(94, 85),
                         Machine.Corsair => new Vector2(76, 63),
                         Machine.Archer => new Vector2(72, 78),

@@ -387,12 +387,14 @@ namespace WingRiot
             Assert.That(level.Bullets[1].Velocity.x, Is.GreaterThan(50));
         }
 
-        /// <summary>Both routes use the same S-curve and leave falling pulses behind the moth.</summary>
-        [TestCase(true)]
-        [TestCase(false)]
-        public void MothDropsVerticalTrail(bool coast)
+        /// <summary>All routes use the same S-curve and leave falling pulses behind the moth.</summary>
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(3)]
+        [TestCase(4)]
+        public void MothDropsVerticalTrail(int chapter)
         {
-            var level = new Flight(coast);
+            var level = new Flight(chapter);
             var guard = new Flight.Guard { Type = Machine.Moth, Age = 1.36f, Next = 1.36f };
             level.Guards.Add(guard);
             for (int i = 0; i < 60; i++) level.Tick(Vector2.zero, false);

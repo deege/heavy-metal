@@ -9,31 +9,36 @@ using static WingRiot.Machine;
 namespace WingRiot
 {
     internal enum Page { Cover, Chapter, Flight, Lost, Clear }
-    internal enum Machine { Skiff, Drone, Tower, Gargoyle, Bell, Harrier, Sentry, Gatekeeper, Depot, Lancer, Siren, Thunder, Eel, Corsair, Archer, Arm, Leviathan, Queen, Maiden, Imp, Moth, Razorfin, Crusher }
+    internal enum Machine { Skiff, Drone, Tower, Gargoyle, Bell, Harrier, Sentry, Gatekeeper, Depot, Lancer, Siren, Thunder, Eel, Corsair, Archer, Arm, Leviathan, Queen, Maiden, Imp, Moth, Razorfin, Crusher, Whelp, Chorister, Escort, Seal,
+        Kite, Wraith, Spinner, Wasp, Herald, Ballista, Mortar, Scorpion, Oracle }
     internal enum Ammo { Blade, Bomb, Ember, Saw, Lance, Pulse, Flare, Shell, Harpoon, Tempest, Pearl }
 
     internal sealed class Run
     {
         internal Page Page { get; private set; }
         internal Flight Level { get; private set; }
-        internal bool Coast { get; private set; }
+        internal int Chapter { get; private set; } = 1;
+        internal static readonly string[] Titles = { "ESCAPE", "BAD TO THE BONE", "HELL’S BELLS", "RIDIN’ THE STORM OUT" };
+        internal static readonly string[] Endings = { "GATE BROKEN", "WYVERN SLAIN", "ALARM SOUNDED", "STORM BROKEN" };
+        internal bool Last => Chapter == Titles.Length;
+        internal string Title => $"0{Chapter}   {Titles[Chapter - 1]}";
         float chapterTime;
 
-        internal void Select(bool coast)
+        internal void Select(int direction)
         {
-            if (Page == Page.Cover) Coast = coast;
+            if (Page == Page.Cover) Chapter = 1 + (Chapter - 1 + direction + Titles.Length) % Titles.Length;
         }
 
         internal void Update(float dt, bool confirm, bool back)
         {
-            if (back || (Page == Page.Clear && Coast && confirm))
+            if (back || (Page == Page.Clear && Last && confirm))
             {
                 Page = Page.Cover;
                 Level = null;
             }
             else if ((Page == Page.Cover || Page == Page.Clear) && confirm)
             {
-                if (Page == Page.Clear) Coast = true;
+                if (Page == Page.Clear) Chapter++;
                 Level = null;
                 Page = Page.Chapter;
                 chapterTime = 0;
@@ -42,7 +47,7 @@ namespace WingRiot
                      (Page == Page.Lost && confirm))
             {
                 Page = Page.Flight;
-                Level = new Flight(Coast);
+                Level = new Flight(Chapter);
             }
             else if (Page == Page.Flight)
             {
@@ -74,9 +79,16 @@ namespace WingRiot
         internal Searchlights Boss;
         internal readonly DrownedCoast Coast;
 
-        internal Flight(bool coast = false)
+        internal readonly int Chapter;
+        internal readonly Highlands Land;
+        internal Duel Duel;
+        internal int Toll;
+
+        internal Flight(int chapter = 1)
         {
-            if (coast) Coast = new DrownedCoast();
+            Chapter = chapter;
+            if (chapter == 4) Coast = new DrownedCoast();
+            if (chapter is 2 or 3) Land = new Highlands(chapter == 2);
         }
         internal readonly BombRun Ground = new();
         internal readonly List<Guard> Guards = new();
@@ -139,7 +151,7 @@ namespace WingRiot
         internal sealed class Guard : BombRun.GroundTarget
         {
             internal Machine Type;
-            internal bool Surface => Type is Corsair or Archer or Eel or Crusher;
+            internal bool Surface => Type is Corsair or Archer or Eel or Crusher or Seal;
             internal bool SharedFlier => Type is Harrier or Moth;
             internal bool Submerged => Type == Machine.Eel && (Age < 1.25f || Age > 4.6f);
             internal float Age, Next, Home, Hit;
@@ -157,10 +169,11 @@ namespace WingRiot
             internal static Guard Spawn(Machine type, int home) => new()
             {
                 Type = type, Home = home,
-                Health = type switch { Tower or Maiden => 8, Thunder => 7, Moth => 6, Skiff => 3, _ => 4 },
+                Health = type switch { Tower or Maiden or Herald => 8, Thunder => 7, Moth => 6, Skiff => 3, _ => 4 },
                 Next = type switch
                 {
                     Razorfin => .59f,
+                    Herald => 1.12f,
                     Eel => 1.74f,
                     Archer or Corsair or Crusher or Thunder or Siren or Lancer => 1.36f,
                     _ => FirstShot
@@ -317,7 +330,9 @@ namespace WingRiot
             Saddle.y = Clamp(Saddle.y, 60, 516);
             Parallax = Vector2.Lerp(Parallax, new Vector2(Saddle.x, Saddle.y - 124) * .075f, Step * 5);
             bank = Abs(move.x) < .25f ? 0 : move.x > 0 ? 16 : 8;
-            if (Coast != null)
+            if (Duel != null) Duel.Tick(this);
+            else if (Land != null) Land.Advance(this, ++routeTicks, TickRate);
+            else if (Coast != null)
             {
                 if (Coast.Boss == null) Coast.Advance(this, ++routeTicks, TickRate);
                 else Coast.Boss.Tick(this);
@@ -384,6 +399,16 @@ namespace WingRiot
             {
                 Guard guard = Guards[i];
                 float age = guard.Age += Step;
+                if (guard.Type is Kite or Wraith or Spinner or Wasp or Herald)
+                {
+                    if (!GorgeFlight.Move(this, guard)) Guards.RemoveAt(i);
+                    continue;
+                }
+                if (guard.Type is Whelp or Chorister or Escort)
+                {
+                    if (!Highlands.Move(this, guard)) Guards.RemoveAt(i);
+                    continue;
+                }
                 if (Coast != null && !guard.SharedFlier)
                 {
                     if (!DrownedCoast.Move(this, guard)) Guards.RemoveAt(i);
@@ -481,13 +506,24 @@ namespace WingRiot
             }
         }
 
+        /// <summary>Resolve sword and powder damage through the same hit flash, wreck and kill reward.</summary>
+        internal void HitGuard(Guard guard, int damage)
+        {
+            guard.Hit = .06f;
+            guard.Health -= damage;
+            if (guard.Health > 0) return;
+            Wrecks.Add((guard.Position, Time, guard.Type));
+            Score += 100;
+            Guards.Remove(guard);
+        }
+
         void MoveShots()
         {
             for (int i = Shots.Count - 1; i >= 0; --i)
             {
                 Vector2 p = Shots[i] += Vector2.up * (840 * Step);
                 if (p.y > 820) Shots.RemoveAt(i);
-                else if (Coast?.Boss != null && Coast.Boss.Intercept(this, p))
+                else if (Duel != null && Duel.Intercept(this, p) || Coast?.Boss != null && Coast.Boss.Intercept(this, p))
                 {
                     Shots.RemoveAt(i);
                     if (Cleared)
@@ -524,15 +560,8 @@ namespace WingRiot
                         if (guard.Surface) continue;
                         if ((guard.Position - p).sqrMagnitude > (guard.Type == Machine.Tower ? 2116 : 1444)) continue;
                         Shots.RemoveAt(i);
-                        guard.Hit = .06f;
-                        bool dead = --guard.Health == 0;
                         Sparks.Add((p, Time, 28, Ammo.Blade));
-                        if (dead)
-                        {
-                            Wrecks.Add((guard.Position, Time, guard.Type));
-                            Score += 100;
-                            Guards.Remove(guard);
-                        }
+                        HitGuard(guard, 1);
                         break;
                     }
                 }

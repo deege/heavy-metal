@@ -32,6 +32,15 @@ namespace WingRiot
             foreach (var texture in Resources.LoadAll<Texture2D>("Art"))
                 art.Add(texture.name, SpriteFor(texture));
             LoadCoast();
+            comic.SetFloat("_Card", 1);
+            foreach (var type in new[] { Machine.Ballista, Machine.Mortar, Machine.Scorpion, Machine.Oracle,
+                         Machine.Whelp, Machine.Kite, Machine.Wraith, Machine.Spinner, Machine.Wasp, Machine.Herald })
+                fleet[type] = Frames(type.ToString(), 16);
+            wyvern = Frames("Wyvern", 16);
+            knight = Frames("BoneKnight", 16);
+            chime = Frames("Carillon", 16);
+            airship = Frames("TempestShip", 16);
+            clouds.EnableKeyword("CLOUDS");
             pieces = BreakupSheet(art["Wreckage"].texture);
             fireball = BreakupSheet(art["Detonation"].texture);
             for (int i = 0; i < rider.Length; i++) rider[i] = art["Rider" + i];
@@ -113,6 +122,9 @@ namespace WingRiot
 
         internal void Release()
         {
+            UnityEngine.Object.Destroy(comic);
+            UnityEngine.Object.Destroy(scenery);
+            UnityEngine.Object.Destroy(clouds);
             UnityEngine.Object.Destroy(sea);
             UnityEngine.Object.Destroy(surf);
             UnityEngine.Object.Destroy(emergence);
@@ -199,7 +211,7 @@ namespace WingRiot
                 Draw(logo, new Vector2(-362, 573), logo.rect.width * scale, logo.rect.height * scale);
             }
             else if (game.Page == Page.Chapter)
-                Draw(art[game.Coast ? "CoastChapter" : "Chapter"], new Vector2(0, 400), 1280, 800);
+                ChapterCard(game.Chapter);
             else RenderFlight(game.Level);
             for (int i = used; i < pool.Count; i++) pool[i].enabled = false;
         }
@@ -235,7 +247,7 @@ namespace WingRiot
         void DrawRoom(string room, float y, Color tint, float time)
         {
             var center = new Vector2(0, y);
-            Draw(art[room], center, 1280, 800, tint);
+            Draw(art[room], center, 1280, 800, tint, light: scenery);
             if (!flows.TryGetValue(room, out var surface)) return;
             surface.SetFloat(ClockId, time);
             Draw(beam, center, 1280, 800, Color.white, 0, surface);
@@ -303,7 +315,9 @@ namespace WingRiot
 
         void RenderFlight(Flight level)
         {
-            if (level.Coast != null) Ocean(level);
+            scenery.SetFloat(ChapterId, level.Chapter);
+            if (level.Land != null) Districts(level);
+            else if (level.Coast != null) Ocean(level);
             else
             {
                 RenderGround(level);
@@ -320,15 +334,19 @@ namespace WingRiot
             Draw(rider[level.Frame], level.RiderCenter + new Vector2(22, -42), 166, 120, new Color(0, 0, 0, .54f));
             foreach (var guard in level.Guards)
             {
-                if (level.Coast == null || guard.SharedFlier) DrawGuard(guard);
+                if (guard.Type is Machine.Kite or Machine.Wraith or Machine.Spinner or Machine.Wasp or Machine.Herald)
+                    DrawGorgeFlier(guard);
+                else if (guard.Type is Machine.Whelp or Machine.Chorister or Machine.Escort) DrawReinforcement(guard);
+                else if (level.Coast == null || guard.SharedFlier) DrawGuard(guard);
                 else if (!guard.Surface) SeaGuard(guard, level.Time);
             }
+            if (level.Duel != null) DrawDuel(level.Duel);
             if (level.Coast?.Boss != null) DrawEncounter(level.Coast.Boss);
             if (level.Boss != null) RenderBoss(level.Boss);
             Draw(rider[level.Frame], level.RiderCenter, 190, 168 * Flight.RiderScale,
                 level.Invulnerable > 0 && Sin(level.Time * 34) > 0 ? new Color(1, 1, 1, .45f) : Color.white);
             RenderFire(level);
-            if (level.Coast == null) Embers(level);
+            if (level.Chapter == 1) Embers(level);
             Draw(pivot, level.Saddle, 26, 26);
         }
 

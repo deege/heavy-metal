@@ -1,0 +1,156 @@
+using UnityEngine;
+using static UnityEngine.Mathf;
+
+namespace WingRiot
+{
+    /// <summary>Encounters that pause route travel and expose a single moving or switching weak point.</summary>
+    internal abstract class Duel
+    {
+        internal readonly string Name;
+        internal readonly bool Final;
+        internal readonly int Maximum;
+        internal int Health;
+        internal float Age, Hit;
+        internal abstract Vector2 Target { get; }
+        internal abstract string Cue { get; }
+        internal virtual bool Open => true;
+        internal abstract Machine Debris { get; }
+
+        protected Duel(string name, bool final, int health)
+        {
+            Name = name;
+            Final = final;
+            Maximum = Health = health;
+        }
+
+        internal void Tick(Flight f)
+        {
+            Age += Flight.Step;
+            Hit -= Flight.Step;
+            Attack(f);
+        }
+
+        protected abstract void Attack(Flight f);
+
+        internal bool Intercept(Flight f, Vector2 p)
+        {
+            if (!Open || (p - Target).sqrMagnitude > 55 * 55) return false;
+            Hit = .07f;
+            f.Sparks.Add((p, f.Time, 38, Ammo.Blade));
+            if (--Health > 0) return true;
+            f.Score += Final ? 5000 : 2000;
+            f.Cleared = Final;
+            f.Duel = null;
+            f.Bullets.Clear();
+            for (int i = -1; i <= 1; i++)
+                f.Wrecks.Add((Target + Vector2.right * (i * 88), f.Time + Abs(i) * .1f, Debris));
+            return true;
+        }
+    }
+
+    internal sealed class DragonPass : Duel
+    {
+        internal DragonPass(bool final) : base(final ? "BONE WYVERN" : "RIBCAGE RIDER", final, final ? 164 : 78) { }
+        internal override Machine Debris => Machine.Whelp;
+        internal float Phase => Repeat(Age, 4);
+        internal float Side => (int)(Age / 4) % 2 == 0 ? 1 : -1;
+        internal override Vector2 Target => At(Age);
+        internal Vector2 At(float time) => new(-(Final ? 254 : 392) * Cos(time * PI / 4),
+            (Final ? 649 : 751) - (Final ? 78 : 267) * Abs(Sin(time * PI / 4)));
+        internal override string Cue => Sweep ? (Phase < 2.5f ? "TAIL WINDUP" : "SWEEP") : Final ? "FANG FAN" : "DIVE";
+        internal bool Sweep { get; private set; }
+        internal float TailX => Side * Lerp(435, -138, SmoothStep(0, 1, InverseLerp(2.5f, 3.86f, Phase)));
+        internal const int Links = 34;
+        int beat;
+
+        /// <summary>Both drawing and contact follow the same spine. The lower third crosses the lane last.</summary>
+        internal Vector2 Joint(int index)
+        {
+            float t = index / (Links - 1f);
+            float bend = Target.x + Side * 282;
+            if (t < .27f)
+            {
+                float arc = t * PI / .54f;
+                return Target + new Vector2(Side * 282 * Sin(arc), 128 * Cos(arc));
+            }
+            float reach = InverseLerp(.27f, 1, t);
+            return new Vector2(Lerp(bend, TailX, SmoothStep(0, 1, Min(1, reach * 1.42f))),
+                Lerp(Target.y, -12, reach));
+        }
+
+        protected override void Attack(Flight f)
+        {
+            if (Phase < .1f) { beat = 0; Sweep = false; }
+            if (beat == 0 && Phase >= .82f)
+            {
+                f.Fan(Target, Side * .43f, Final ? 5 : 3, .205f, 168, Ammo.Ember, accent: Ammo.Shell);
+                beat++;
+            }
+            if (beat == 1 && Phase >= 1.73f)
+            {
+                Sweep = Final && Health <= Maximum / 2;
+                f.Fan(Target, -Side * .18f, Final ? 4 : 2, .26f, 178, Ammo.Harpoon);
+                beat++;
+            }
+            if (!Sweep || Phase < 2.5f || Phase > 3.9f) return;
+            for (int j = 0; j < Links; j++)
+                if (f.Touches(Joint(j), 22)) f.Damage();
+        }
+    }
+
+    internal sealed class Bells : Duel
+    {
+        internal Bells(bool final) : base(final ? "GREAT BELFRY" : "TWIN BELFRIES", final, final ? 194 : 91) { }
+        internal override Machine Debris => Machine.Chorister;
+        internal float Phase => Repeat(Age, 5.4f);
+        internal int Lead => (int)(Age / 5.4f) % 2 == 0 ? -1 : 1;
+        internal int Active => Final ? 0 : Lead;
+        internal override Vector2 Target => Tower(Active);
+        internal override string Cue => Final && Phase > 2.8f ? "GREAT TOLL" : Phase < 1.62f ? "CALL" : "ANSWER";
+        internal Vector2 Tower(int side) => new(side * (Final ? 303 : 186), side == 0 ? 604 : 570);
+        internal float Strike(int side) => side == Lead ? .96f : side == 0 ? 1.79f : Final ? 2.62f : 1.98f;
+        int beat;
+
+        protected override void Attack(Flight f)
+        {
+            if (Phase < .1f) beat = 0;
+            if (beat < (Final ? 3 : 2))
+            {
+                int side = beat == 0 ? Lead : Final && beat == 1 ? 0 : -Lead;
+                if (Phase < Strike(side)) return;
+                f.Toll++;
+                f.Fan(Tower(side), -side * .48f, Final ? 4 : 3, .229f, 191, Ammo.Pulse, accent: Ammo.Ember);
+                beat++;
+            }
+            else if (Final && beat == 3 && Phase >= 3.48f)
+            {
+                f.Toll++;
+                for (int i = 0; i < 28; i++)
+                    f.Fan(Target, (i + .5f) * PI / 14, 0, 0, 126, i % 4 == 0 ? Ammo.Tempest : Ammo.Pulse);
+                beat++;
+            }
+        }
+    }
+
+    internal sealed class Cloudbreaker : Duel
+    {
+        internal Cloudbreaker() : base("CLOUDBREAKER", false, 72) { }
+        internal override Machine Debris => Machine.Escort;
+        internal float Phase => Repeat(Age, 5);
+        internal float Side => (int)(Age / 5) % 2 == 0 ? -1 : 1;
+        internal override bool Open => Phase >= 1;
+        internal override string Cue => Open ? "BURST" : "FLASH";
+        internal override Vector2 Target => new(Side * (458 - 446 * Sin(Clamp01((Phase - .86f) / 4.14f) * PI)),
+            632 + 51 * Sin(Phase * PI * .4f));
+        int burst;
+        protected override void Attack(Flight f)
+        {
+            if (!Open) burst = 0;
+            else if (burst < 4 && Phase >= 1.44f + burst * .68f)
+            {
+                f.Fan(Target, -Side * (.45f - .21f * burst), 3, .265f, 207, Ammo.Flare, accent: Ammo.Shell);
+                burst++;
+            }
+        }
+    }
+}

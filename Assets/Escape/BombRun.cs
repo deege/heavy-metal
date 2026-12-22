@@ -12,7 +12,7 @@ namespace WingRiot
             internal float Ignited;
         }
 
-        internal sealed class Depot : GroundTarget
+        internal class Depot : GroundTarget
         {
             internal readonly Vector2 World;
             internal Depot(float x, float y) => Position = World = new Vector2(x, y);
@@ -48,6 +48,7 @@ namespace WingRiot
         };
 
         internal const float Duration = .42f;
+        internal const float KegRadius = 176;
         internal float Scroll { get; private set; }
         internal float Remaining { get; private set; }
         internal Vector2 Launch { get; private set; }
@@ -61,7 +62,12 @@ namespace WingRiot
         /// <summary>One 800-unit room takes 16 seconds of travel. Bosses stop the route clock.</summary>
         internal void Tick(Flight level, float route, bool bomb)
         {
-            if (level.Coast != null) Scroll = route * Speed;
+            if (level.Land != null)
+            {
+                Scroll = route * Speed;
+                foreach (var site in level.Land.Sites) site.Position = OnScreen(site.World);
+            }
+            else if (level.Coast != null) Scroll = route * Speed;
             else MovePrison(level, route);
             reload -= Flight.Step;
             if (Remaining > 0)
@@ -75,7 +81,10 @@ namespace WingRiot
                 Target = null;
                 if (level.Boss == null && reload <= 0) Acquire(level, bomb);
             }
-            if (level.Coast == null)
+            if (level.Land?.Gorge == true)
+                foreach (var site in level.Land.Sites)
+                    if (site is GorgePost post) post.Defend(level);
+            if (level.Chapter == 1)
                 foreach (var bridge in Bridges) bridge.ReturnFire(level);
         }
 
@@ -99,7 +108,11 @@ namespace WingRiot
                 Target = candidate;
                 closest = delta.sqrMagnitude;
             }
-            if (level.Coast != null)
+            if (level.Land != null)
+            {
+                foreach (var site in level.Land.Sites) Consider(site);
+            }
+            else if (level.Coast != null)
             {
                 foreach (var guard in level.Guards)
                     if (guard.Surface && !guard.Submerged) Consider(guard);
@@ -132,20 +145,49 @@ namespace WingRiot
         bool HitPrison(Flight level, float radius)
         {
             bool hit = false;
-            foreach (var depot in Depots)
+            foreach (var depot in level.Land?.Sites ?? Depots)
             {
                 if (depot.Wrecked || (depot.Position - Impact).sqrMagnitude > radius * radius) continue;
-                depot.Wrecked = true;
-                depot.Ignited = level.Time;
-                level.Wrecks.Add((depot.World, level.Time, Machine.Depot));
-                level.Score += 250;
+                Wreck(level, depot);
+                if (depot is not GorgePost) IgnitePowder(level, depot.Position);
                 hit = true;
             }
+            if (level.Land == null) hit |= HitPatrols(level, Impact, radius);
+            return hit;
+        }
+
+        static void Wreck(Flight level, Depot depot)
+        {
+            depot.Wrecked = true;
+            depot.Ignited = level.Time;
+            level.Wrecks.Add((depot.World, level.Time, depot is GorgePost post ? post.Type : Machine.Depot));
+            level.Score += 250;
+        }
+
+        /// <summary>The secondary blast reaches across flight and ground layers from the keg, even on a glancing bomb hit.</summary>
+        void IgnitePowder(Flight level, Vector2 center)
+        {
+            for (int i = level.Guards.Count - 1; i >= 0; i--)
+            {
+                var guard = level.Guards[i];
+                if ((guard.Position - center).sqrMagnitude > KegRadius * KegRadius) continue;
+                level.HitGuard(guard, 4);
+            }
+            if (level.Land == null) HitPatrols(level, center, KegRadius);
+            else if (level.Land.Gorge)
+                foreach (var site in level.Land.Sites)
+                    if (site is GorgePost && !site.Wrecked && (site.Position - center).sqrMagnitude <= KegRadius * KegRadius)
+                        Wreck(level, site);
+        }
+
+        bool HitPatrols(Flight level, Vector2 center, float radius)
+        {
+            bool hit = false;
             foreach (var bridge in Bridges)
             foreach (var guard in bridge.Guards)
             {
-                if (guard.Wrecked || (guard.Position - Impact).sqrMagnitude > radius * radius) continue;
-                guard.KnockBack(Impact, level.Time);
+                if (guard.Wrecked || (guard.Position - center).sqrMagnitude > radius * radius) continue;
+                guard.KnockBack(center, level.Time);
                 level.Score += 100;
                 hit = true;
             }

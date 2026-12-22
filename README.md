@@ -1,8 +1,8 @@
 # Wing Riot
 
-Wing Riot is a vertical 2D bullet hell. Escape takes you through a cliffside prison. The Drowned Coast takes you past the blockade and into a maelstrom. Each level targets 4:30–5:30 of flight, depending on boss fights.
+Wing Riot is a vertical 2D bullet hell. The first four chapters are playable in [campaign order](CAMPAIGN.md). Each targets 4:30–5:30 of flight before optional encounters.
 
-Open this folder in Unity **6000.7.0f1**, load `Assets/Scenes/Escape.unity` and press Play. Use a 16:10 Game view (1280×800 recommended). Select either level with Left/Right, the D-pad or the left stick. Confirm to start or skip the chapter. Confirm after Escape to continue to Level 2. Retry restarts the current flight immediately.
+Open this folder in Unity **6000.7.0f1**, load `Assets/Scenes/Escape.unity` and press Play. Use a 16:10 Game view (1280×800 recommended). Select a chapter with Left/Right, the D-pad or the left stick. Confirm to start or skip the chapter. Confirm after a clear to advance. Chapter 4 returns to the menu. Retry restarts the current flight immediately.
 
 With the editor closed, run `Tools/build-mac.sh` to keep the two latest successful Mac builds at `Builds/Wing Riot.app` and `Builds/Previous/Wing Riot.app`.
 
@@ -17,24 +17,32 @@ With the editor closed, run `Tools/build-mac.sh` to keep the two latest successf
 
 Controller X starts unassigned. In Controls, select a row with up/down, press Enter or A, then press the new key or button. Conflicting bindings swap and changes save locally. Esc or Start cancels or closes. Arrows, left stick and menu shortcuts stay available. Use Restore Defaults to reset.
 
-Dodge with the circled star behind the rider. Gold brackets mark bomb targets. Powder barrels award 250 points and bridge guards award 100 each. When a guard's lantern flares, sidestep or bomb the guard before it fires. One blast can catch both guards. You can keep firing while bombing.
+Dodge with the circled star behind the rider. Gold brackets mark bomb targets. Bomb skull-marked powder kegs for 250 points. Time the blast to catch nearby fliers, ground defenders and bridge guards. Guards award 100 points each. When a guard's lantern flares, sidestep or bomb the guard before it fires. You can keep firing while bombing.
 
-Sidestep the gargoyle's purple arrows. The bronze skull bell fires two fans with a gap down the middle. Harriers ride mechanical hawks and fire parallel shots from their wing guns. Amber beams warn of incoming fans. Fly through the gate opening and fire into the exposed winch.
+**1. Escape** — Sidestep the gargoyle's purple arrows. The bronze skull bell fires two fans with a gap down the middle. Harriers ride mechanical hawks and fire parallel shots from their wing guns. Amber beams warn of incoming fans. Fly through the gate opening and fire into the exposed winch.
 
-On the coast, bomb boats, archers, Reef Crushers and surfaced eels. Follow the chevrons to spot charges and harpoons. Break the Leviathan's guns to thin the broadside and shoot the open engine. Destroy both arms to raise the Queen. Move off the bubbling circle before she strikes, then fire at the exposed heart.
+**2. Bad to the Bone** — Bone Gorge has 11 fliers and four ground enemies. Bomb the Bone Ballista, Ossuary Mortar, Crag Scorpion and Grave Oracle before their orange rings close. Lead the Ribcage Rider across the gorge. Move away from the Wyvern’s hollow tail markers before the spine sweeps in.
 
-Run all EditMode tests in Window → General → Test Runner. They include simulated input and deterministic clears of both levels.
+**3. Hell’s Bells** — Follow the gold target between the Twin Belfries. Slip through the crossing spreads before the Great Belfry’s slow ring arrives.
+
+**4. Ridin’ the Storm Out** — Bomb the three pink-ringed seals on the Drowned Coast to awaken the optional Abyssal Queen. Destroy both arms and attack her heart. Watch for Cloudbreaker’s silhouette, then break the Storm Flagship’s guns and fire into the engine. Leave purple lanes before lightning strikes.
+
+Run all EditMode tests in Window → General → Test Runner. They include simulated input and deterministic clears of all four chapters.
 
 ## Art
 
-Local media lives at `../../media/heavy-metal/`. See `01 Early concepts` for the supplied designs, `Source` for editable Blender scenes and illustrations, and `Captures` for gameplay checks. Runtime art is in `Assets/Resources/Art`. Characters and machinery are original Blender sprites. The cover, logo and chapter illustrations are AI-assisted. Reference rights remain with their owners.
+The [Escape kickoff](https://chatgpt.com/?messageId=Sentinel_9f2ee42be39c8191ae7df1fd38cac675) covers the first build. Its playtest checks searchlight warnings, the gate opening and the exposed winch at 1280×800 and 16:9.
+
+Local media lives at `../../media/heavy-metal/`. See `01 Early concepts` for the supplied designs, `Source` for editable Blender scenes and illustrations, and `Captures` for gameplay checks. Runtime art is in `Assets/Resources/Art`. The Bob studies are experiments. Characters and machinery are original Blender sprites. The cover and logo are AI-assisted. Reference rights remain with their owners.
 
 The current heroine and bat are in `Source/Ironworks/Rider.blend` alongside the enemy models and fragments. `NightFlight.py` renders eight frames each for level flight, left bank and right bank. `Breakout.py` renders Escape's animated machines, bridge guards and independently aimed boss lamps. The explosion animation is in `Source/Detonation.blend`.
 
 The prison uses selected POLYGON Dark Fortress pieces by Synty Studios under the project's [Synty Store license](https://syntystore.com/pages/licences-overview). Keep editable scenes private. `Source/PrisonDistricts.blend` contains the route in frames 1–17. Its Python script builds on `PrisonWorld.blend` and `PrisonWorld.py` and renders to `Source/DistrictRenders`. Unity uses the flattened scenery and `Resources/Flow` masks for animated water and molten metal.
 
+The wordless chapter cards use AI-assisted illustrations. The Unity chapter shader applies the [campaign palettes](CAMPAIGN.md#original-chapter-palettes) separately from the combat cues. In `Source/SideA`, `Chapters.py` builds the original flying creatures, belfry and airship. `Gorge.py` renders the Bone Gorge reinforcements and ground defenders. `Overpass.py` adapts licensed Dark Fortress fossils, towers and statues for Bone Gorge and the Bell Towers.
+
 Audio cues are synthesized in Unity. No licensed recordings.
 
-Level 2 concept sheets are in `03 Drowned Coast concepts`. In `Source/Coast`, Blender 5.2.3 scripts `Tide.py`, `Rogues.py` and `Shore.py` build original enemies and coastal scenes using the Level 1 tools. The scenery adapts selected licensed POLYGON Pirates, Ancient Empire and Dark Fortress meshes. Only flattened renders go into Unity. The new chapter card and corrected illustrations are AI-assisted. Bat anatomy references are in `01 Early concepts`.
+Early coastal concept sheets are in `03 Drowned Coast concepts`. In `Source/Coast`, Blender 5.2.3 scripts `Tide.py`, `Rogues.py` and `Shore.py` build original enemies and coastal scenes using the Level 1 tools. The scenery adapts selected licensed POLYGON Pirates, Ancient Empire and Dark Fortress meshes. Only flattened renders go into Unity. The coastal illustration is retained in the media archive. Bat anatomy references are in `01 Early concepts`.
 
 Replace `Assets/Resources/Art/Logo.png` to rebrand the title independently of the unlettered `Cover.png`. The app name is the Product Name in Player Settings.

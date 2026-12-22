@@ -16,7 +16,7 @@ namespace WingRiot
         [TestCase(nameof(Ammo.Pearl), 32)]
         public void SolidCoreMatchesDamage(string name, int radius)
         {
-            var f = new Flight(true);
+            var f = new Flight(4);
             var ammo = System.Enum.Parse<Ammo>(name);
             Vector2 edge = f.Saddle + Vector2.right * (Flight.SaddleRadius + radius);
             f.Bullets.Add(new Flight.Bullet(edge + Vector2.right, Vector2.zero, ammo));
@@ -32,7 +32,7 @@ namespace WingRiot
         [Test]
         public void BombDisablesBroadside()
         {
-            var f = new Flight(true);
+            var f = new Flight(4);
             var ship = f.Coast.Boss = new CoastBoss(false);
             var cannon = ship.Mounts[0];
             f.Saddle = cannon.Position - Vector2.up * 165;
@@ -57,7 +57,7 @@ namespace WingRiot
             Press(pad.dpad.left);
             Assert.That(new Controls(null, pad).ChapterAxis, Is.EqualTo(-1));
             var run = new Run();
-            run.Select(true);
+            run.Select(-1);
             run.Update(0, true, false);
             Assert.That(run.Page, Is.EqualTo(Page.Chapter));
             run.Update(0, true, false);
@@ -74,7 +74,7 @@ namespace WingRiot
 
         /// <summary>Escape's clear screen offers the next chapter and a fresh flight.</summary>
         [Test]
-        public void EscapeLeadsToCoast()
+        public void EscapeLeadsToBoneGorge()
         {
             var run = new Run();
             run.Update(0, true, false);
@@ -84,7 +84,7 @@ namespace WingRiot
             run.Update(0, true, false);
             Assert.That(run.Page, Is.EqualTo(Page.Chapter));
             run.Update(10, false, false);
-            Assert.That(run.Level.Coast, Is.Not.Null);
+            Assert.That(run.Level.Chapter, Is.EqualTo(2));
         }
 
         /// <summary>The patrol is below sword height. Its lock follows the moving target until impact.</summary>
@@ -95,7 +95,7 @@ namespace WingRiot
         public void BombSurfaceTargets(string name)
         {
             var type = System.Enum.Parse<Machine>(name);
-            var f = new Flight(true);
+            var f = new Flight(4);
             var g = new Flight.Guard { Type = type, Age = type == Machine.Eel ? 4 : 5.8f, Health = 2, Next = 8 };
             DrownedCoast.Move(f, g);
             f.Guards.Add(g);
@@ -114,7 +114,7 @@ namespace WingRiot
         [TestCase(1)]
         public void RazorfinSkipsCentre(int side)
         {
-            var f = new Flight(true);
+            var f = new Flight(4);
             var g = Flight.Guard.Spawn(Machine.Razorfin, side * 300);
             for (int i = 0; i < 540; i++)
             {
@@ -133,7 +133,7 @@ namespace WingRiot
         [Test]
         public void CrusherCrossesBothShotsBelowTheClaws()
         {
-            var f = new Flight(true);
+            var f = new Flight(4);
             var g = new Flight.Guard { Type = Machine.Crusher, Age = 1.36f, Next = 1.36f };
             DrownedCoast.Move(f, g);
             Assert.That(f.Bullets.Count, Is.EqualTo(2));
@@ -149,7 +149,7 @@ namespace WingRiot
         [Test]
         public void GuardPearlUsesSurvivingArm()
         {
-            var f = new Flight(true);
+            var f = new Flight(4);
             var queen = f.Coast.Boss = new CoastBoss(true);
             queen.BreakMount(f, queen.Mounts[0]);
             for (int i = 0; i < 193; i++) queen.Tick(f);
@@ -162,7 +162,7 @@ namespace WingRiot
         [Test]
         public void QueenSurfacesBeforeAttacking()
         {
-            var f = new Flight(true);
+            var f = new Flight(4);
             var queen = f.Coast.Boss = new CoastBoss(true);
             queen.BreakMount(f, queen.Mounts[0]);
             Assert.That(queen.Rising, Is.False);
@@ -189,7 +189,7 @@ namespace WingRiot
         [Test]
         public void QueenWhipsAlternateAtTheMarkedTips()
         {
-            var f = new Flight(true);
+            var f = new Flight(4);
             var queen = f.Coast.Boss = new CoastBoss(true);
             foreach (var arm in queen.Mounts) queen.BreakMount(f, arm);
             for (int i = 0; i < 300 && queen.Rising; i++) queen.Tick(f);
@@ -218,7 +218,7 @@ namespace WingRiot
         [Test]
         public void BubblesLockBeforeStrike()
         {
-            var f = new Flight(true);
+            var f = new Flight(4);
             var queen = f.Coast.Boss = new CoastBoss(true);
             for (int i = 0; i < 96; i++) f.Tick(Vector2.zero, false);
             var mark = f.Saddle;
@@ -235,12 +235,14 @@ namespace WingRiot
         [TestCase(false)]
         public void ClearCoast(bool bombs)
         {
-            var f = new Flight(true);
-            bool ship = false, arms = false, heart = false, storm = false;
-            for (int i = 0; i < 330 * 60 && !f.Cleared && f.Life > 0; i++)
+            var f = new Flight(4);
+            bool ship = false, arms = false, heart = false, storm = false, cloud = false, strike = false;
+            for (int i = 0; i < 390 * 60 && !f.Cleared && f.Life > 0; i++)
             {
                 var boss = f.Coast.Boss;
                 ship |= boss is { Queen: false };
+                cloud |= f.Duel is Cloudbreaker;
+                strike |= boss?.Lightning == true;
                 arms |= boss is { Guarded: true };
                 heart |= boss is { Queen: true, Guarded: false, Enraged: false };
                 storm |= boss is { Enraged: true };
@@ -251,8 +253,10 @@ namespace WingRiot
                 f.Tick(move, true, drop);
             }
             Debug.Log($"Coast bombs={bombs} t={f.Time} lives={f.Life} score={f.Score}");
-            Assert.That(ship && arms && heart && storm && f.Cleared, Is.True);
-            Assert.That(f.Time, Is.InRange(270, 330));
+            Assert.That(ship && cloud && strike && f.Cleared, Is.True);
+            Assert.That(f.Coast.Seals, Is.EqualTo(bombs ? 3 : 0));
+            Assert.That(arms && heart && storm, Is.EqualTo(bombs));
+            Assert.That(f.Time, Is.InRange(270, bombs ? 390 : 330));
         }
     }
 }

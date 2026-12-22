@@ -109,7 +109,7 @@ namespace WingRiot
                 float h = width * 7f / 6;
                 if (depth < 1)
                 {
-                    Draw(art[name], p, width, h, new Color(.48f, .85f, .97f, .77f), rotation);
+                    Draw(art[name], p, width, h, new Color(.56f, .45f, .75f, .77f), rotation, scenery);
                     continue;
                 }
                 Draw(art[name], p + new Vector2(13, -26), width, h, new Color(0, .02f, .08f, .65f), rotation);
@@ -131,10 +131,11 @@ namespace WingRiot
                 float depth = 1.23f + i % 3 * .45f;
                 Vector2 p = Project(f, 500 * Sin(i * 4.1f + t * .14f), i * 487, depth);
                 p.y = Repeat(p.y - t * 11 + 200, 1200) - 200;
-                Draw(mist, p, 680, 238, new Color(.47f, .57f, .83f, .3f), -15);
+                Draw(mist, p, 680, 238, new Color(.52f, .44f, .68f, .3f), -15);
             }
-            if (elapsed < Flight.WreckLifetime) Sink(f, elapsed);
-            if (y > 8000 && !f.Cleared)
+            if (elapsed < Flight.WreckLifetime && !f.Cleared) Sink(f, elapsed);
+            Stormline(f);
+            if (y > 2800 && !f.Cleared)
             {
                 float strike = Repeat(t, 7.7f);
                 if (strike < .28f) Draw(beam, center, 1280, 800, new Color(.6f, .53f, 1, .27f * Abs(Sin(strike * 26)) * (1 - strike / .28f)));
@@ -142,7 +143,7 @@ namespace WingRiot
                 {
                     Vector2 p = Project(f, Repeat(193 * i - t * 208, 1360) - 680, i * 617, 2.45f);
                     p.y = Repeat(p.y - t * 782, 920) - 60;
-                    Draw(beam, p, 1.6f, 28 + i % 21, new Color(.62f, .83f, 1, .22f), -15);
+                    Draw(beam, p, 1.6f, 28 + i % 21, new Color(.73f, .65f, .85f, .25f), -15);
                 }
             }
             foreach (var g in f.Guards)
@@ -150,21 +151,15 @@ namespace WingRiot
             if (f.Ground.Target != null) Draw(sight, f.Ground.Target.Position, 117 + Sin(t * 12) * 5, 103);
         }
 
-        /// <summary>The broken hull settles behind the blast while its freed swimmer dives away.</summary>
+        /// <summary>The Queen slips beneath the surface as the coast resumes scrolling.</summary>
         void Sink(Flight f, float elapsed)
         {
             float a = elapsed / Flight.WreckLifetime;
             Vector2 p = f.Coast.WreckCenter;
-            var hulk = Pose(f.Cleared ? Queen : Leviathan, f.Time);
-            var tint = Color.Lerp(Color.white, new Color(.07f, .26f, .39f, 0), SmoothStep(0, 1, a));
+            var hulk = Pose(Queen, f.Time);
+            var tint = Color.Lerp(Color.white, new Color(.12f, .09f, .21f, 0), SmoothStep(0, 1, a));
             Draw(hulk, p - Vector2.up * (a * 107), 606, 272, tint, -22 * a * a);
             Wake(p - Vector2.up * 78, f.Time, 485);
-            if (f.Cleared) return;
-            Vector2 swimmer = p + new Vector2(-337 * a * a, -102 - 380 * a);
-            float dive = InverseLerp(.57f, .98f, a);
-            var animal = freed[(int)(elapsed * 24) % freed.Length];
-            Draw(animal, swimmer, 253, 250, Color.Lerp(Color.white, new Color(0, .25f, .35f, 0), dive), -49 * a);
-            Wake(swimmer, f.Time, 125);
         }
 
         void Wake(Vector2 p, float t, float size)
@@ -190,6 +185,13 @@ namespace WingRiot
 
         void SeaGuard(Flight.Guard g, float t)
         {
+            if (g.Type == Seal)
+            {
+                Draw(art["Nautilus"], g.Position, 102, 98, new Color(.5f, .85f, 1), t * 28);
+                Draw(ring, g.Position, 110, 110, Hue(Ammo.Pearl));
+                Bubbles(g.Position, t);
+                return;
+            }
             float phase = g.Age + (g.Home < 0 ? .29f : 0);
             Sprite image = g.Type switch
             {
@@ -342,7 +344,12 @@ namespace WingRiot
             }
             if (!boss.Guarded)
             {
-                Wake(p - Vector2.up * 74, t, 536);
+                if (boss.Queen) Wake(p - Vector2.up * 74, t, 536);
+                else
+                {
+                    Draw(airship[(int)(t * 26) % 16], p + Vector2.up * 26, 769, 298);
+                    if (boss.Warning || boss.Lightning) BoltLane(boss);
+                }
                 if (boss.Queen)
                 {
                     DrawLash(boss, -1);

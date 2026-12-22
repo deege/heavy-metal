@@ -7,63 +7,62 @@ namespace WingRiot
     /// <summary>Travel time excludes both encounters. Coordinates match the coastal scenery at 50 units per second.</summary>
     internal sealed class DrownedCoast
     {
-        internal const int Blockade = 100, Abyss = 240;
+        internal const int Blockade = 118, Abyss = 232;
+        internal int Seals { get; private set; }
         internal CoastBoss Boss;
         internal Vector2 WreckCenter;
         internal float DefeatedAt = float.NegativeInfinity;
         int wave;
 
         // Surface patrols follow open channels between the rotated shore silhouettes.
-        // Keep the Crusher at 128 clear of the two eels that surface behind it.
         static readonly (int at, Machine type, int x)[] Waves =
         {
             // Prison outfall. Familiar pursuit gives way to surface fire and marked charges.
             (0, Harrier, -112), (2, Harrier, 112), (4, Corsair, 0), (7, Lancer, 340),
             (10, Razorfin, -225), (12, Corsair, -40), (14, Lancer, -375), (16, Moth, 205),
             (19, Harrier, -118), (19, Harrier, 118), (22, Crusher, 100), (23, Lancer, 420),
-            (26, Archer, -145), (28, Lancer, -355), (30, Archer, 96), (32, Razorfin, 224),
+            (26, Seal, -145), (28, Lancer, -355), (30, Archer, 96), (32, Razorfin, 224),
             (35, Crusher, -12), (36, Harrier, -148), (37, Lancer, 346), (39, Archer, 0),
             // Graveyard. Follow curved streams between the wrecks.
-            (41, Siren, -220), (44, Moth, 210), (46, Archer, 111), (48, Lancer, -310),
+            (41, Siren, -220), (44, Moth, 210), (46, Seal, 111), (48, Lancer, -310),
             (50, Siren, -75), (52, Crusher, -224), (53, Archer, 83), (54, Razorfin, 265),
-            (56, Siren, 295), (57, Siren, -300), (60, Lancer, 370), (62, Archer, -12),
+            (56, Siren, 295), (57, Siren, -300), (60, Lancer, 370), (62, Seal, -12),
             (63, Moth, 180), (65, Thunder, 0), (68, Siren, -295), (69, Crusher, 49),
             (71, Lancer, 440), (73, Razorfin, -380), (75, Thunder, 175), (77, Harrier, -172),
             // Blockade. Two flanks rehearse the battleship's broadside.
             (80, Corsair, -93), (80, Corsair, 93), (82, Harrier, 320), (83, Harrier, -320),
             (85, Crusher, 0), (86, Razorfin, 320), (88, Moth, -130), (89, Thunder, -290),
             (91, Corsair, -260), (91, Corsair, 260), (93, Lancer, -388), (95, Harrier, 166),
-            // Flooded temples. Bubbles announce eels before they can attack.
-            (102, Eel, 0), (105, Crusher, -143), (106, Siren, 278), (108, Eel, 198),
-            (110, Siren, -154), (112, Razorfin, 400), (114, Eel, -168), (115, Archer, 213),
-            (117, Thunder, 0), (120, Moth, -325), (120, Siren, 325), (123, Archer, -63),
-            (125, Eel, 143), (126, Lancer, -417), (128, Thunder, -206), (128, Crusher, 55),
-            (131, Siren, 120), (133, Eel, -158), (134, Eel, 102), (137, Razorfin, -126),
-            (138, Harrier, 126), (140, Corsair, -105), (141, Lancer, 295), (143, Siren, -92),
-            (145, Archer, -92), (146, Thunder, 336), (149, Lancer, -330), (150, Eel, -70),
-            (152, Archer, 138), (153, Siren, 178), (155, Moth, -227), (157, Razorfin, 442),
-            (159, Eel, -48), (160, Crusher, 63), (162, Thunder, -144), (164, Harrier, 330),
-            // Maelstrom. Stagger the rings so that they can be crossed one at a time.
-            (166, Thunder, 275), (168, Eel, -76), (170, Siren, 125), (171, Lancer, -397),
-            (174, Thunder, -284), (175, Crusher, -32), (177, Moth, 324), (179, Eel, 249),
-            (180, Lancer, 392), (182, Razorfin, -370), (184, Siren, -279), (184, Siren, 279),
-            (187, Thunder, 0), (189, Eel, -182), (190, Eel, 198), (193, Moth, -100),
-            (194, Archer, 310), (196, Lancer, 343), (198, Thunder, -310), (200, Siren, 183),
-            (202, Eel, 276), (203, Crusher, -108), (205, Lancer, -437), (206, Razorfin, 170),
-            // Abyss. The last machines disappear beneath the swell.
-            (209, Thunder, 202), (210, Siren, -339), (212, Eel, -127), (214, Siren, 87),
-            (216, Lancer, 390), (217, Moth, -142), (219, Eel, 119), (221, Eel, -319),
-            (223, Siren, -202), (224, Siren, 260), (226, Thunder, 43), (228, Razorfin, -345),
-            (230, Eel, 221), (232, Siren, 247), (232, Siren, -247), (234, Eel, 0)
+            // The last eels emerge as the fleet crosses the shelf.
+            (102, Eel, 0), (105, Crusher, -143), (105, Siren, 278), (108, Eel, 198),
+            (110, Siren, -154), (112, Razorfin, 400), (113, Harrier, -168),
+            // Rise through the squall. Side entries lead into the flagship's returning escorts.
+            (120, Escort, -430), (123, Lancer, -366), (125, Thunder, 0), (127, Moth, 182),
+            (130, Escort, 410), (132, Harrier, -185), (132, Harrier, 185), (135, Siren, 76),
+            (137, Thunder, 242), (139, Escort, -360), (141, Lancer, 275), (143, Moth, -117),
+            (146, Siren, -248), (147, Siren, 248), (149, Thunder, 0), (151, Escort, 400),
+            (154, Harrier, -175), (155, Harrier, 228), (157, Lancer, 0), (159, Thunder, -322),
+            (161, Moth, 140), (163, Escort, -372), (166, Thunder, 290), (167, Lancer, -383),
+            // Cloud canyons. The first rear guard climbs up the outer lane.
+            (169, Escort, 1), (172, Siren, -265), (174, Moth, -106), (176, Escort, 390),
+            (178, Thunder, 178), (180, Harrier, -164), (180, Harrier, 164), (183, Escort, -1),
+            (185, Lancer, -296), (187, Thunder, 0), (189, Siren, -220), (189, Siren, 220),
+            (192, Escort, -360), (194, Moth, 290), (196, Thunder, -300), (198, Lancer, 120),
+            // Eye wall.
+            (201, Escort, 386), (203, Harrier, -176), (203, Harrier, 176), (205, Thunder, 0),
+            (207, Lancer, -318), (209, Lancer, 318), (211, Escort, -1), (213, Moth, 230),
+            (215, Siren, -180), (216, Thunder, 250), (218, Escort, -390), (221, Harrier, -220),
+            (222, Harrier, 220), (223, Lancer, 0), (225, Thunder, -184), (226, Escort, 1)
         };
 
         internal void Advance(Flight f, int tick, int rate)
         {
-            if (tick == Blockade * rate || tick == Abyss * rate)
+            if (tick == Blockade * rate || tick == Abyss * rate || (tick == 99 * rate && Seals == 3))
             {
                 f.Guards.Clear();
                 f.Bullets.Clear();
-                Boss = new CoastBoss(tick == Abyss * rate);
+                if (tick == Blockade * rate) f.Duel = new Cloudbreaker();
+                else Boss = new CoastBoss(tick != Abyss * rate);
             }
             while (wave < Waves.Length && Waves[wave].at * rate <= tick)
             {
@@ -78,6 +77,11 @@ namespace WingRiot
             if (g.Wrecked) return false;
             float a = g.Age;
             g.Hit -= Flight.Step;
+            if (g.Type == Seal)
+            {
+                g.Position = new Vector2(g.Home + 44 * Sin(a * .93f), 876 - a * 86);
+                return g.Position.y > -80;
+            }
             if (g.Type == Lancer) g.Swoop(f.Saddle);
             else if (g.Type == Razorfin)
             {
@@ -155,6 +159,7 @@ namespace WingRiot
             {
                 if (!g.Surface || g.Submerged || g.Wrecked || (g.Position - impact).sqrMagnitude > radius * radius) continue;
                 g.Wrecked = true;
+                if (g.Type == Seal) Seals++;
                 f.Wrecks.Add((g.Position, f.Time, g.Type));
                 f.Score += 250;
                 hit = true;

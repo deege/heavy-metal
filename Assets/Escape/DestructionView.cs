@@ -34,6 +34,19 @@ namespace WingRiot
             [Machine.Leviathan] = new[] { Part.Ratchet, Part.Link, Part.Vent, Part.Bolt, Part.Skull },
             [Machine.Arm] = new[] { Part.Talons, Part.Pinion },
             [Machine.Queen] = new[] { Part.Pinion, Part.Lens, Part.Talons, Part.Pinion },
+            [Machine.Kite] = new[] { Part.Pinion, Part.Skull, Part.Talons, Part.Wing },
+            [Machine.Wraith] = new[] { Part.Lamp, Part.Link, Part.Lens },
+            [Machine.Spinner] = new[] { Part.Teeth, Part.Skull, Part.Ratchet },
+            [Machine.Wasp] = new[] { Part.Wing, Part.Lens, Part.Talons },
+            [Machine.Herald] = new[] { Part.Vent, Part.Skull, Part.Wing, Part.Lamp },
+            [Machine.Ballista] = new[] { Part.Bolt, Part.Planks, Part.Skull },
+            [Machine.Mortar] = new[] { Part.Vent, Part.Skull, Part.Bolt, Part.Lens },
+            [Machine.Scorpion] = new[] { Part.Talons, Part.Bolt, Part.Talons, Part.Skull },
+            [Machine.Oracle] = new[] { Part.Lens, Part.Skull, Part.Stone },
+            [Machine.Whelp] = new[] { Part.Pinion, Part.Skull, Part.Talons, Part.Pinion },
+            [Machine.Chorister] = new[] { Part.Bell, Part.Stone, Part.Clapper, Part.Skull },
+            [Machine.Escort] = new[] { Part.Wing, Part.Vent, Part.Lens, Part.Ratchet },
+            [Machine.Seal] = new[] { Part.Stone, Part.Lens, Part.Stone },
             [Machine.Depot] = new[] { Part.Planks, Part.Bolt, Part.Planks, Part.Bolt }
         };
 
@@ -68,14 +81,20 @@ namespace WingRiot
                 float age = level.Time - born;
                 if (age < 0)
                 {
-                    if (level.Coast != null) continue;
+                    if (level.Chapter != 1) continue;
                     // The two lamp housings stay intact until the blast reaches them.
                     Draw(gateEnds[position.x < 0 ? 0 : 1], position - Vector2.up * 2, 200, 196);
                     Draw(optics[8], position, 384 * .47f, 328 * .47f);
                     continue;
                 }
-                bool depot = type == Machine.Depot;
+                bool depot = type is Machine.Depot or Machine.Ballista or Machine.Mortar or Machine.Scorpion or Machine.Oracle;
                 Vector2 center = depot ? level.Ground.OnScreen(position) : position;
+                if (type == Machine.Depot && age < .36f)
+                {
+                    float t = age / .36f;
+                    float diameter = 2 * BombRun.KegRadius * (1 - (1 - t) * (1 - t));
+                    Draw(ring, center, diameter, diameter, new Color(1, .63f, .22f, 1 - t * t));
+                }
                 float scale = type is Machine.Gatekeeper or Machine.Leviathan or Machine.Queen ? 1.85f : type == Machine.Sentry ? 1.5f : depot ? 1.2f : 1;
                 float seed = born * 13 + position.x * .31f;
                 if (!depot && age < .42f)

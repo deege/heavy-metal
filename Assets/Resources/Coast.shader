@@ -16,8 +16,9 @@ Shader "Wing Riot/Storm sea"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
-            #pragma multi_compile_local _ SHORE EMERGE BREAKERS
+            #pragma multi_compile_local _ SHORE EMERGE BREAKERS CLOUDS
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
             CBUFFER_START(UnityPerMaterial)
@@ -63,7 +64,25 @@ Shader "Wing Riot/Storm sea"
             {
                 float2 uv = input.uv;
                 float t = _Tide.x;
-                #if defined(EMERGE)
+                // Midnight violet, storm purple and lavender from the campaign color key.
+                half3 midnight = SRGBToLinear(half3(31,24,54)/255);
+                half3 purple = SRGBToLinear(half3(101,84,127)/255);
+                half3 lavender = SRGBToLinear(half3(185,166,216)/255);
+                #if defined(CLOUDS)
+                    // Wind shears across the shelf and curls around the calm eye above the fleet.
+                    float2 q = (uv-.5)*float2(1.6,1);
+                    float r = length(q);
+                    float a = _Tide.w * (t*.17 - 4.5*r);
+                    float2 swirl = float2(cos(a)*q.x-sin(a)*q.y,sin(a)*q.x+cos(a)*q.y);
+                    float2 p = swirl*4 + float2(t*.067, _Tide.y*.0018+t*.037)*(1-_Tide.w);
+                    float v = .57*Noise(p)+.26*Noise(p*2.26)+.12*Noise(p*5.3)+.05*Noise(p*14);
+                    float ridge = v + _Tide.w * (.19*cos(24*r-3.4*v)-.36*(1-smoothstep(.04,.26,r)));
+                    float edges = smoothstep(.15,.7,abs(q.x));
+                    float3 tint = lerp(midnight,purple,smoothstep(.32,.82,ridge));
+                    tint += (lavender-purple)*smoothstep(.65,.94,ridge)*.75;
+                    float coverage = saturate(.55+edges*.41+(v-.46)*1.82 + _Tide.w*.25);
+                    return half4(tint, _Tide.z*coverage);
+                #elif defined(EMERGE)
                     // A single moving waterline cuts the crown, heart and both independently posed arms.
                     float2 p = input.surface;
                     float eddy = Noise(p*.046 + float2(0,t*3));
@@ -99,8 +118,8 @@ Shader "Wing Riot/Storm sea"
                                          SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv-d).a),
                                      max(SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv+float2(d.x,-d.y)).a,
                                          SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv+float2(-d.x,d.y)).a));
-                    half3 foam = lerp(half3(.02,.19,.26),half3(.56,.88,.94),smoothstep(.36,.84,n));
-                    return half4(lerp(foam,land.rgb * half3(.58,.71,.86),land.a),max(land.a,surf*.67));
+                    half3 foam = lerp(purple,lavender,smoothstep(.36,.84,n));
+                    return half4(lerp(foam,land.rgb * half3(.71,.57,.93),land.a),max(land.a,surf*.67));
                 #else
                     float2 p = (uv-.5)*float2(1280,800);
                     float shoal = _Tide.z, storm = _Tide.w;
@@ -116,12 +135,12 @@ Shader "Wing Riot/Storm sea"
                     float fleck = Noise(q*.142 + strand*1.4-t*.42);
                     float curl = sin(r*.048+atan2(v.y,v.x)*5+t*2.6+body*4);
                     float crest = body*.42+strand*.43+fleck*.15+.10*spin*curl;
-                    half3 trough = lerp(half3(.006,.015,.056),half3(.005,.108,.129),shoal);
-                    half3 peak = lerp(half3(.035,.145,.24),half3(.014,.33,.32),shoal);
+                    half3 trough = lerp(midnight*.6,midnight*1.75,shoal);
+                    half3 peak = lerp(purple,purple*1.69,shoal);
                     half3 water = lerp(trough,peak,saturate(deep*.49+crest*.94-.3));
-                    water += half3(.016,.046,.058)*smoothstep(.56,.61,crest);
-                    water += half3(.062,.117,.127)*smoothstep(.715,.775,crest);
-                    water += half3(.125,.21,.235)*smoothstep(.813,.858,crest);
+                    water += lavender*.095*smoothstep(.56,.61,crest);
+                    water += lavender*.18*smoothstep(.715,.775,crest);
+                    water += lavender*.34*smoothstep(.813,.858,crest);
                     water += spin*half3(.038,.031,.092)*smoothstep(.3,.94,curl);
                     water *= 1-spin*.82*(1-smoothstep(20,212,r));
                     return half4(water,lerp(.65,.9,smoothstep(.53,.79,crest)));

@@ -13,6 +13,8 @@ namespace WingRiot
         readonly AudioClip warning = Tone("Lock", .41f, 330, 660);
         readonly AudioClip volley = Tone("Fan", .28f, 240, 48, .19f);
         readonly AudioClip clear = Tone("Release", .8f, 220, 880);
+        readonly AudioClip bell = Chime();
+        int toll;
         float flash, clock, bombTime;
         int life, score;
         Page page;
@@ -28,11 +30,16 @@ namespace WingRiot
                 else if (page == Page.Chapter) source.PlayOneShot(warning, .22f);
                 else if (page == Page.Lost) source.PlayOneShot(impact, .6f);
                 life = 4;
-                score = 0;
+                score = toll = 0;
                 clock = flash = bombTime = 0;
             }
             if (page != Page.Flight) return;
             var level = run.Level;
+            if (toll != level.Toll)
+            {
+                toll = level.Toll;
+                source.PlayOneShot(bell, .54f);
+            }
             float current = level.Coast?.Boss?.Clock ?? level.Boss?.Clock ?? 0;
             if (current >= Searchlights.Lock && clock < Searchlights.Lock) source.PlayOneShot(warning, .25f);
             if (current >= Searchlights.Fire && clock < Searchlights.Fire) source.PlayOneShot(volley, .42f);
@@ -44,6 +51,24 @@ namespace WingRiot
             life = level.Life;
             score = level.Score;
             flash = level.Flash;
+        }
+
+        /// <summary>Inharmonic bronze partials decay independently between answering towers.</summary>
+        static AudioClip Chime()
+        {
+            const int rate = 24000;
+            var samples = new float[rate * 2];
+            for (int i = 0; i < samples.Length; i++)
+            {
+                float t = (float)i / rate;
+                float phase = 2 * PI * 196 * t;
+                samples[i] = Min(1, t * 180) * (1 - .5f * t) * (.38f * Sin(phase) +
+                    .28f * Sin(phase * 2.01f) + .23f * Exp(-2 * t) * Sin(phase * 3.18f) +
+                    .11f * Exp(-6 * t) * Sin(phase * 5.49f));
+            }
+            var clip = AudioClip.Create("Belfry", samples.Length, 1, rate, false);
+            clip.SetData(samples, 0);
+            return clip;
         }
 
         static AudioClip Tone(string name, float length, float start, float end, float noise = 0)

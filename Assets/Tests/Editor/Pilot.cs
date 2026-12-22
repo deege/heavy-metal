@@ -25,6 +25,15 @@ namespace WingRiot
 
             // Choose left, right or hold using only visible positions and velocities.
             if (level.Coast?.Boss != null) aim = level.Coast.Boss.Target.x - Flight.Blade.x;
+            if (level.Duel != null) aim = level.Duel.Target.x - Flight.Blade.x;
+            if (level.Duel is DragonPass dragon)
+            {
+                float travel = (dragon.Target.y - level.Tip.y) / 840;
+                aim = dragon.Sweep ? -dragon.Side * 290 : dragon.At(dragon.Age + travel).x - Flight.Blade.x;
+            }
+            var storm = level.Coast?.Boss;
+            bool avoid = storm != null && (storm.Warning || storm.Lightning);
+            if (avoid) aim = storm.StrikeX > 0 ? -124 : 124;
             float best = float.MaxValue, target = level.Saddle.x;
             for (int direction = -1; direction <= 1; direction++)
             {
@@ -43,6 +52,8 @@ namespace WingRiot
                 }
                 if (level.Coast?.Boss is { Queen: true } queen && queen.Clock > .72f && queen.Clock < 2.1f)
                     cost += Mathf.Max(0, 90 - Mathf.Abs(x - queen.Mark.x)) * 5;
+                if (avoid)
+                    cost += Mathf.Max(0, 92 - Mathf.Abs(x - storm.StrikeX)) * 18;
                 if (cost >= best) continue;
                 best = cost;
                 target = x;

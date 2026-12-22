@@ -24,6 +24,10 @@ namespace WingRiot
         internal Vector2 Surface { get; private set; }
         internal Vector2 Mark;
         int cycle, volley;
+        bool escort, charged;
+        internal float StrikeX { get; private set; }
+        internal bool Warning => charged && Clock >= 2 && Clock < 3.48f;
+        internal bool Lightning => charged && Clock >= 3.48f && Clock < 3.87f;
         int lashTicks;
         Vector2 throwTarget;
         internal const int LashFrames = 40, ReleaseFrame = 16;
@@ -65,18 +69,18 @@ namespace WingRiot
         internal static Vector2 GuardTip(Mount arm) => arm.Position + new Vector2(-24 * arm.Side, 16);
         internal bool Guarded => Queen && (!Mounts[0].Wrecked || !Mounts[1].Wrecked);
         internal bool Enraged => Queen && Health <= Maximum / 2;
-        internal bool Open => !Guarded && (Enraged || Clock >= 2.65f);
+        internal bool Open => !Guarded && (Enraged || Clock >= (Queen ? 2.65f : 2.1f));
         static Vector2 QueenCenter(float age) => new(115 * Sin(age * .68f), 618);
         internal Vector2 Center => Queen ? QueenCenter(Age) : new Vector2(60 * Sin(Age * .46f), 618);
         internal Vector2 Target => Guarded ? Mounts[Mounts[0].Wrecked ? 1 : 0].Position : Center;
         internal string Cue => Rising ? "RISING" : Guarded ? "BREAK ARMS" : Queen ?
             (Enraged ? "MAELSTROM" : Open ? "HEART OPEN" : "SURGE") :
-            (Open ? "ENGINE OPEN" : Clock < 1.6f ? "HARPOONS" : "BROADSIDE");
+            (Warning ? "MOVE" : Lightning ? "LIGHTNING" : Open ? "ENGINE OPEN" : Clock < 1.6f ? "HARPOONS" : "BROADSIDE");
 
         internal CoastBoss(bool queen)
         {
             Queen = queen;
-            Health = Maximum = queen ? 146 : 91;
+            Health = Maximum = queen ? 146 : 120;
             PositionMounts();
         }
 
@@ -108,6 +112,7 @@ namespace WingRiot
                 Clock = 0;
                 volley = 0;
                 cycle++;
+                escort = charged = false;
             }
             PositionMounts();
             if (Clock < .72f) Mark = f.Saddle;
@@ -134,6 +139,15 @@ namespace WingRiot
                 }
                 return;
             }
+            if (!escort && Clock >= 1.85f)
+            {
+                escort = true;
+                charged = Health <= Maximum * .72f;
+                StrikeX = f.Saddle.x;
+                int lane = cycle % 3 == 2 ? 1 : 420;
+                f.Guards.Add(Flight.Guard.Spawn(Machine.Escort, cycle % 2 == 0 ? -lane : lane));
+            }
+            if (Lightning && Abs(f.Saddle.x - StrikeX) <= 62) f.Damage();
             if (volley >= 4 || Clock < 1.6f + volley * .46f) return;
             foreach (var cannon in Mounts)
             {
@@ -178,7 +192,8 @@ namespace WingRiot
             if (--Health > 0) return true;
             f.Bullets.Clear();
             f.Score += Queen ? 6500 : 2500;
-            f.Cleared = Queen;
+            f.Cleared = !Queen;
+            f.Guards.Clear();
             f.Coast.WreckCenter = Center;
             f.Coast.DefeatedAt = f.Time;
             f.Coast.Boss = null;

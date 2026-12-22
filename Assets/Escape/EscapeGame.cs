@@ -52,7 +52,7 @@ namespace WingRiot
         void Advance(Controls input, bool back, float dt)
         {
             bool tilted = Mathf.Abs(input.ChapterAxis) > .6f;
-            if (tilted && !chapterHeld) run.Select(!run.Coast);
+            if (tilted && !chapterHeld) run.Select(input.ChapterAxis > 0 ? 1 : -1);
             chapterHeld = tilted;
             run.Update(dt, input.Confirm, back);
             if (run.Page == Page.Flight)
@@ -91,7 +91,7 @@ namespace WingRiot
             else if (run.Page == Page.Cover)
             {
                 Label(207, 509, 16, "LEFT  /  RIGHT     SELECT LEVEL", Amber);
-                Banner(207, 575, 386, run.Coast ? "<   02  DROWNED COAST   >" : "<   01  ESCAPE   >", 25);
+                Banner(207, 575, 386, "<  " + run.Title + "  >", run.Last ? 21 : 24);
                 Label(196, 648, 19, confirm + "    START", Paper);
                 Label(196, 687, 17, (pad ? "TAB  /  Y" : "TAB") + "    CONTROLS", Amber);
                 var map = controls.Map;
@@ -108,10 +108,10 @@ namespace WingRiot
             {
                 bool clear = run.Page == Page.Clear;
                 Box(0, 0, 1280, 800, new Color(.025f, .015f, .06f, .72f));
-                Label(640, 246, 22, run.Coast ? "02    /    THE DROWNED COAST" : "01    /    ESCAPE", Amber);
-                Label(640, 321, 82, clear ? (run.Coast ? "STORM BROKEN" : "GATE BROKEN") : "SHOT DOWN", Paper);
+                Label(640, 246, 22, run.Title, Amber);
+                Label(640, 321, 82, clear ? Run.Endings[run.Chapter - 1] : "SHOT DOWN", Paper);
                 Label(640, 401, 24, "SCORE     " + run.Level.Score.ToString("D6"), Paper);
-                Banner(640, 504, 426, clear ? (run.Coast ? "MAIN MENU" : "02   DROWNED COAST") : "RETRY");
+                Banner(640, 504, 462, clear ? (run.Last ? "MAIN MENU" : Run.Titles[run.Chapter]) : "RETRY", 29);
                 Label(640, 570, 18, confirm + (clear ? "    CONTINUE       •       ESC / B    MENU" : "    RETRY       •       ESC / B    MENU"), Paper);
             }
         }
@@ -167,7 +167,7 @@ namespace WingRiot
         void Hud(Flight level)
         {
             Box(21, 21, 199, 80, Ink);
-            Label(120, 45, level.Coast == null ? 18 : 14, level.Coast != null ? "02  /  DROWNED COAST" : "01   /   ESCAPE", Paper);
+            Label(120, 45, run.Last ? 12 : 15, run.Title, Paper);
             for (int i = 0; i < 4; ++i) Box(38 + 43 * i, 69, 36, 13, i < level.Life ? Red : Color.gray);
             Box(1060, 21, 199, 80, Ink);
             Label(1159, 43, 15, "S C O R E", Amber);
@@ -178,10 +178,19 @@ namespace WingRiot
                 Box(21, 104, 199, 38, Ink);
                 Label(120, 123, 17, controls.Map.Name(FlightBindings.Bomb, Gamepad.current != null) + "    BOMB", Amber);
             }
+            if (level.Duel is Duel duel)
+            {
+                Box(398, 4, 484, 43, Ink);
+                Label(553, 20, 19, duel.Name, Paper);
+                Box(415, 34, 450, 7, Color.black);
+                Box(415, 34, 450f * duel.Health / duel.Maximum, 7, Red);
+                Label(796, 20, 16, duel.Cue, Amber);
+                return;
+            }
             if (level.Coast?.Boss is CoastBoss sea)
             {
                 Box(398, 4, 484, 43, Ink);
-                Label(553, 20, 19, sea.Queen ? "ABYSSAL QUEEN" : "IRON LEVIATHAN", Paper);
+                Label(553, 20, 19, sea.Queen ? "ABYSSAL QUEEN" : "STORM FLAGSHIP", Paper);
                 Box(415, 34, 450, 7, Color.black);
                 Box(415, 34, 450f * sea.Health / sea.Maximum, 7, Red);
                 Label(796, 20, 16, sea.Cue, Amber);
