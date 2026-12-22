@@ -111,6 +111,10 @@ namespace WingRiot
         {
             UnityEngine.Object.Destroy(sea);
             UnityEngine.Object.Destroy(surf);
+            UnityEngine.Object.Destroy(emergence);
+            UnityEngine.Object.Destroy(breakers);
+            UnityEngine.Object.Destroy(jet.texture);
+            UnityEngine.Object.Destroy(jet);
             foreach (var end in gateEnds) UnityEngine.Object.Destroy(end);
             UnityEngine.Object.Destroy(soot.texture);
             UnityEngine.Object.Destroy(soot);

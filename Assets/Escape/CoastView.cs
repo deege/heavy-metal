@@ -11,9 +11,21 @@ namespace WingRiot
         readonly Sprite[] lash = new Sprite[CoastBoss.LashFrames];
         readonly Material sea = new(Resources.Load<Shader>("Coast"));
         readonly Material surf = new(Resources.Load<Shader>("Coast"));
+        readonly Material emergence = new(Resources.Load<Shader>("Coast"));
+        readonly Material breakers = new(Resources.Load<Shader>("Coast"));
         readonly Dictionary<Machine, Sprite[]> fleet = new();
         static readonly int TideId = Shader.PropertyToID("_Tide");
         static readonly Color Foam = new(.45f, .93f, 1, .73f);
+        readonly Sprite jet = Paint(128, (x, y, r) =>
+        {
+            float h = (y + 1) * .5f;
+            float ripple = PerlinNoise(9 + x * 5, 10 + y * 2);
+            float edge = 1 - h - Abs(x - .36f * (1 - y * y)) + (ripple - .53f) * .65f;
+            float alpha = InverseLerp(0, .09f, edge) * InverseLerp(0, .38f, h) * (1 - InverseLerp(.9f, 1, r));
+            var water = Color.Lerp(new Color(.02f, .45f, .66f), Color.white, h + ripple - .48f * edge);
+            water.a = alpha;
+            return water;
+        });
         static readonly Color Alert = new(1, .55f, .14f);
 
         // Anchor is distance along the route when the object passes the middle of the screen.
@@ -48,11 +60,13 @@ namespace WingRiot
         void LoadCoast()
         {
             surf.EnableKeyword("SHORE");
+            emergence.EnableKeyword("EMERGE");
+            breakers.EnableKeyword("BREAKERS");
             for (int i = 0; i < freed.Length; i++) freed[i] = art["Freed" + i];
             for (int i = 0; i < lash.Length; i++) lash[i] = art["Lash" + i];
             foreach (var type in new[] { Lancer, Siren, Thunder, Corsair, Eel, Archer, Arm, Leviathan, Queen })
             {
-                var frames = fleet[type] = new Sprite[type == Queen ? 24 : 16];
+                var frames = fleet[type] = new Sprite[type is Queen or Archer ? 24 : 16];
                 for (int i = 0; i < frames.Length; i++) frames[i] = art[type.ToString() + i];
             }
         }
@@ -167,7 +181,10 @@ namespace WingRiot
         Sprite ArcherPose(float untilShot)
         {
             float recovery = 2.18f - untilShot;
-            int frame = recovery < .48f ? 8 + (int)(recovery * 16) : Clamp((int)((1 - untilShot) * 8), 0, 7);
+            // Frames 16–23 keep the loose headcloth moving while the next arrow is nocked.
+            int frame = recovery < .48f ? 8 + (int)(recovery * 16)
+                : untilShot > 1 ? 16 + Min(7, (int)(InverseLerp(.48f, 1.18f, recovery) * 8))
+                : Clamp((int)((1 - untilShot) * 8), 0, 7);
             return fleet[Archer][frame];
         }
 
@@ -231,10 +248,78 @@ namespace WingRiot
             Draw(flash, tip, size * .8f, size * .8f, null, boss.Age * 220);
         }
 
+        /// <summary>Lift the crown first, then let the arms unfurl and the foam run off the breastplate.</summary>
+        void Rise(CoastBoss boss, Vector4 tide)
+        {
+            float t = boss.BreachAge;
+            float lift = SmoothStep(0, 1, InverseLerp(.16f, 1.62f, t));
+            float settle = SmoothStep(0, 1, InverseLerp(1.62f, CoastBoss.RiseTime, t));
+            Vector2 p = boss.Center + Vector2.up * (-300 + 313 * lift - 13 * settle);
+            tide.w = 216 * SmoothStep(0, 1, InverseLerp(1.26f, 2.06f, t));
+            emergence.SetVector(TideId, tide);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                int frame = (boss.LashFrame(side) + lash.Length - (int)((1 - lift) * 12)) % lash.Length;
+                Draw(lash[frame], p + new Vector2(224 * side, -72), 448 * side, 416, light: emergence);
+            }
+            // End on the same 24-frame loop and phase as the first live combat tick.
+            Draw(Pose(Queen, boss.Age + 3 + t - CoastBoss.RiseTime), p, 606, 272, light: emergence);
+            if (t > 1.1f)
+                Draw(art["Nautilus"], p, 114, 110, new Color(1, 1, 1, InverseLerp(1.1f, 1.61f, t)),
+                    (boss.Age + t - CoastBoss.RiseTime) * 110);
+            BreachSpray(boss.Surface, t);
+        }
+
+        /// <summary>Delayed jets follow the shoulders outwards. Droplets turn with their ballistic velocity.</summary>
+        void BreachSpray(Vector2 origin, float t)
+        {
+            for (int i = 0; i < 14; i++)
+            {
+                float side = i % 2 == 0 ? -1 : 1;
+                float age = t - .18f - i * .068f;
+                if (age <= 0 || age >= 1) continue;
+                Vector2 source = origin + new Vector2(side * (29 + 18 * i), 12 * Sin(i * 26));
+                float plume = Sin(PI * age);
+                Vector2 drift = new(side * 103 * age, 49 * plume);
+                float angleOut = (34 + 16 * Cos(i * 9) + 28 * age) * Deg2Rad;
+                float length = (136 + 54 * Sin(i * 7)) * plume;
+                Vector2 crest = source + new Vector2(side * Sin(angleOut), Cos(angleOut)) * (.44f * length);
+                Draw(jet, crest, side * 62, length, new Color(1, 1, 1, .86f * plume), -side * angleOut * Rad2Deg);
+                Draw(mist, source + drift, 92 + 130 * age, 97 + 115 * plume,
+                    new Color(.44f, .9f, 1, .63f * plume), -side * 38);
+                Draw(mist, source + drift * .5f, 180, 75, new Color(.87f, 1, 1, plume));
+                for (int j = 0; j < 11; j++)
+                {
+                    float seed = i * 17 + j * 41;
+                    float a = age - .014f * j;
+                    float speed = 149 + 88 * Sin(seed);
+                    float up = 405 + 160 * Cos(seed * 4);
+                    float height = a * (up - 608 * a);
+                    if (height <= 0) continue;
+                    Vector2 drop = source + new Vector2(side * a * speed, height);
+                    float angle = Atan2(-side * speed, up - 1216 * a) * Rad2Deg;
+                    float size = 5 + 2 * Sin(seed * 7);
+                    Draw(trail, drop, size * 2, size * (4 - 2 * a),
+                        new Color(.72f, .98f, 1, Clamp01(height / 18)), angle);
+                }
+            }
+        }
+
         void DrawEncounter(CoastBoss boss)
         {
             var p = boss.Center;
             float t = boss.Age;
+            if (boss.BreachAge >= 0 && boss.BreachAge < 3.35f)
+            {
+                var tide = new Vector4(boss.BreachAge, boss.Surface.x, boss.Surface.y - 400, 0);
+                breakers.SetVector(TideId, tide);
+                Draw(beam, boss.Surface, 1280, 600, light: breakers);
+                if (boss.Rising)
+                {
+                    Rise(boss, tide);
+                    return;
+                }
+            }
             if (boss.Queen && boss.Clock < 2.1f)
             {
                 var mark = boss.Mark;

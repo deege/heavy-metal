@@ -4,6 +4,8 @@ Wing Riot is a vertical 2D bullet hell. Escape takes you through a cliffside pri
 
 Open this folder in Unity **6000.7.0f1**, load `Assets/Scenes/Escape.unity` and press Play. Use a 16:10 Game view (1280×800 recommended). Select either level with Left/Right, the D-pad or the left stick. Confirm to start or skip the chapter. Confirm after Escape to continue to Level 2. Retry restarts the current flight immediately.
 
+With the editor closed, run `Tools/build-mac.sh` to keep the two latest successful Mac builds at `Builds/Wing Riot.app` and `Builds/Previous/Wing Riot.app`.
+
 | Action | Keyboard | Gamepad |
 | --- | --- | --- |
 | Move | WASD or arrows | Left stick or D-pad |

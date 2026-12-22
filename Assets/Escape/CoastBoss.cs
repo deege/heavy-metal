@@ -18,6 +18,10 @@ namespace WingRiot
         internal readonly int Maximum;
         internal int Health;
         internal float Clock, Hit, Age;
+        internal const float RiseTime = 2.1f;
+        internal float BreachAge { get; private set; } = -1;
+        internal bool Rising => BreachAge >= 0 && BreachAge < RiseTime;
+        internal Vector2 Surface { get; private set; }
         internal Vector2 Mark;
         int cycle, volley;
         int lashTicks;
@@ -65,7 +69,7 @@ namespace WingRiot
         static Vector2 QueenCenter(float age) => new(115 * Sin(age * .68f), 618);
         internal Vector2 Center => Queen ? QueenCenter(Age) : new Vector2(60 * Sin(Age * .46f), 618);
         internal Vector2 Target => Guarded ? Mounts[Mounts[0].Wrecked ? 1 : 0].Position : Center;
-        internal string Cue => Guarded ? "BREAK ARMS" : Queen ?
+        internal string Cue => Rising ? "RISING" : Guarded ? "BREAK ARMS" : Queen ?
             (Enraged ? "MAELSTROM" : Open ? "HEART OPEN" : "SURGE") :
             (Open ? "ENGINE OPEN" : Clock < 1.6f ? "HARPOONS" : "BROADSIDE");
 
@@ -93,6 +97,9 @@ namespace WingRiot
 
         internal void Tick(Flight f)
         {
+            // Keep the first full warning and throw windup until the water clears.
+            if (BreachAge >= 0) BreachAge += Flight.Step;
+            if (Rising) return;
             Age += Flight.Step;
             Clock += Flight.Step;
             Hit -= Flight.Step;
@@ -147,6 +154,8 @@ namespace WingRiot
             f.Score += 350;
             f.Wrecks.Add((m.Position, f.Time, Queen ? Machine.Arm : Machine.Corsair));
             if (!Queen || Guarded) return;
+            Surface = Center - Vector2.up * 100;
+            BreachAge = 0;
             Clock = volley = 0;
             f.Bullets.Clear();
         }
@@ -154,6 +163,7 @@ namespace WingRiot
         /// <summary>Return true only if the shot is consumed. A shield absorbs shots without taking damage.</summary>
         internal bool Intercept(Flight f, Vector2 p)
         {
+            if (Rising) return false;
             foreach (var m in Mounts)
             {
                 if (m.Wrecked || (p - m.Position).sqrMagnitude > 48 * 48) continue;

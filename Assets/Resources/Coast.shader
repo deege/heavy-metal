@@ -16,7 +16,7 @@ Shader "Wing Riot/Storm sea"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
-            #pragma multi_compile_local _ SHORE
+            #pragma multi_compile_local _ SHORE EMERGE BREAKERS
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
@@ -28,6 +28,9 @@ Shader "Wing Riot/Storm sea"
             {
                 float4 position : SV_POSITION;
                 float2 uv : TEXCOORD0;
+                #if defined(EMERGE) || defined(BREAKERS)
+                    float2 surface : TEXCOORD1;
+                #endif
             };
 
             Varyings Vert(float3 position : POSITION, float2 uv : TEXCOORD0)
@@ -35,6 +38,9 @@ Shader "Wing Riot/Storm sea"
                 Varyings o;
                 o.position = TransformObjectToHClip(position);
                 o.uv = uv;
+                #if defined(EMERGE) || defined(BREAKERS)
+                    o.surface = TransformObjectToWorld(position).xy - _Tide.yz;
+                #endif
                 return o;
             }
 
@@ -57,7 +63,35 @@ Shader "Wing Riot/Storm sea"
             {
                 float2 uv = input.uv;
                 float t = _Tide.x;
-                #if defined(SHORE)
+                #if defined(EMERGE)
+                    // A single moving waterline cuts the crown, heart and both independently posed arms.
+                    float2 p = input.surface;
+                    float eddy = Noise(p*.046 + float2(0,t*3));
+                    float h = p.y + 12*sin(p.x*.049+t*7) + 19*(eddy-.5) + _Tide.w;
+                    uv.x += .013*(eddy-.5)*(1-smoothstep(-20,28,h));
+                    half4 body = SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv);
+                    body.rgb = lerp(half3(.02,.28,.43),body.rgb,smoothstep(-22,18,h));
+                    body.rgb += half3(.42,.83,.92)*(1-smoothstep(0,10,abs(h)));
+                    body.a *= smoothstep(-30,1,h);
+                    return body;
+                #elif defined(BREAKERS)
+                    float2 p = input.surface;
+                    float n = Noise(p*float2(.016,.062)+float2(t,-3*t));
+                    float froth = Noise(p*.094+n*2-t*2);
+                    float drift = Noise(p*.009+float2(-.38,t*.55));
+                    float r = length(p*float2(1,2.15)) + 38*(n-.5) + 16*(froth-.5) + 72*(drift-.5);
+                    // Successive crests displace a dark trough and leave broken whitecaps behind.
+                    float d = r - 70 - 278*t;
+                    float crest = min(abs(d),min(abs(d+108+52*drift),abs(d+278+32*t-38*drift)));
+                    float swell = 1-smoothstep(3,57,crest);
+                    float foam = smoothstep(.74,1.14,swell*.59+froth*.43+n*.26+drift*.35);
+                    float fade = smoothstep(0,.27,t)*(1-smoothstep(1.35,3.35,t))*(1-smoothstep(500,638,r));
+                    float boil = (1-smoothstep(0,110,abs(p.y)))*(1-smoothstep(185,385,abs(p.x)))
+                                  *smoothstep(.31,.84,n*.65+froth*.6)*(1-smoothstep(1.18,2.05,t));
+                    half3 color = lerp(half3(.01,.055,.16),half3(.03,.55,.75),swell);
+                    color = lerp(color,half3(.81,.98,1),max(foam,boil));
+                    return half4(color,fade*max(boil,max(foam,.62*(1-smoothstep(14,76,crest)))));
+                #elif defined(SHORE)
                     half4 land = SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv);
                     float n = Noise(uv*71 + float2(0,t*1.6));
                     float2 d = float2(.008,.012) * (.38 + n*1.45 + .25*sin(t*3));

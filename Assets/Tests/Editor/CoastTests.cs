@@ -121,6 +121,33 @@ namespace WingRiot
             Assert.That(Vector2.Distance(f.Bullets[1].Position, CoastBoss.GuardTip(queen.Mounts[1])), Is.LessThan(1));
         }
 
+        /// <summary>The second guard triggers one uninterrupted rise before the first live telegraph.</summary>
+        [Test]
+        public void QueenSurfacesBeforeAttacking()
+        {
+            var f = new Flight(true);
+            var queen = f.Coast.Boss = new CoastBoss(true);
+            queen.BreakMount(f, queen.Mounts[0]);
+            Assert.That(queen.Rising, Is.False);
+            queen.BreakMount(f, queen.Mounts[1]);
+            Assert.That(queen.Rising, Is.True);
+            Vector2 surface = queen.Surface;
+            int ticks = 0;
+            while (queen.Rising && ticks++ < 300)
+            {
+                Assert.That(queen.Clock, Is.Zero);
+                Assert.That(queen.Intercept(f, queen.Center), Is.False);
+                Assert.That(queen.Surface, Is.EqualTo(surface));
+                queen.Tick(f);
+            }
+            Assert.That(ticks * Flight.Step, Is.EqualTo(CoastBoss.RiseTime).Within(Flight.Step * 1.1f));
+            Assert.That(queen.Rising, Is.False);
+            Assert.That(queen.Mark, Is.EqualTo(f.Saddle));
+            Assert.That(queen.LashFrame(-1), Is.Zero);
+            Assert.That(f.Bullets, Is.Empty);
+            Assert.That(queen.Intercept(f, queen.Center), Is.True);
+        }
+
         /// <summary>The two whips take turns. A telegraph predicts exactly one launch, even across a fan reset.</summary>
         [Test]
         public void QueenWhipsAlternateAtTheMarkedTips()
@@ -128,6 +155,7 @@ namespace WingRiot
             var f = new Flight(true);
             var queen = f.Coast.Boss = new CoastBoss(true);
             foreach (var arm in queen.Mounts) queen.BreakMount(f, arm);
+            for (int i = 0; i < 300 && queen.Rising; i++) queen.Tick(f);
             int count = 0;
             var predicted = queen.ReleasePoint(-1);
             for (int i = 0; i < 7 * 120; i++)
