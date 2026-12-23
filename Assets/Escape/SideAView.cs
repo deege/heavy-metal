@@ -9,7 +9,7 @@ namespace WingRiot
         readonly Material canal = new(Resources.Load<Shader>("Coast"));
         readonly Material canalClouds = new(Resources.Load<Shader>("Coast"));
         readonly Material clouds = new(Resources.Load<Shader>("Coast"));
-        static readonly string[] Fossils = { "Crag", "Strata", "Burial", "Talons", "Thorax", "Jawbone" };
+        static readonly string[] GorgeRim = { "Strata", "Burial", "Thorax", "Talons", "GorgeWash", "Jawbone", "Strata", "Talons", "Thorax" };
         readonly Material scenery = new(Resources.Load<Shader>("ChapterInk"));
         readonly Material comic = new(Resources.Load<Shader>("ChapterInk"));
         static readonly int ChapterId = Shader.PropertyToID("_Chapter");
@@ -33,9 +33,13 @@ namespace WingRiot
             {
                 var p = site.Position;
                 if (Abs(p.y - 400) > 565) continue;
-                if (gorge) Draw(art["Crag"], p, 274, 274, new Color(.53f,.53f,.53f), light: scenery);
+                if (gorge)
+                {
+                    Draw(art["Crag"], p + new Vector2(12, -26), 258, 258, new Color(0, 0, 0, .65f));
+                    Draw(art["Crag"], p, 258, 258, new Color(.76f,.76f,.76f), light: scenery);
+                }
                 if (site is BombRun.Post post && !post.Wrecked) DrawPost(post, f.Duel == null);
-                else Draw(art[site.Wrecked ? "Crater" : "Powder"], p, 98, 84);
+                else Draw(art[site.Wrecked ? "Crater" : gorge ? "EscapePowder" : "Powder"], p, 98, 84);
                 if (site.Wrecked) BurningDepot(p, f.Time - site.Ignited);
             }
             for (int i = 0; i < 12; i++)
@@ -44,7 +48,8 @@ namespace WingRiot
                 Vector2 p = Project(f, side * (567 + 66 * Cos(i * 2)), i * 396, 1.38f);
                 p.y = Repeat(p.y + 519, 2376) - 519;
                 if (gorge && i < 6 && Abs(p.y - 400) < 870)
-                    Draw(art[Fossils[3 + i % 3]], p, 780, 780, new Color(.68f,.68f,.68f), side * 8, scenery);
+                    Draw(art[i % 3 == 0 ? "Talons" : i % 3 == 1 ? "Strata" : "Thorax"],
+                        p + Vector2.right * side * 67, 719, 719, new Color(.41f,.4f,.4f), side * 8, scenery);
                 Vector2 wisp = Project(f, side * 367 + 147 * Cos(i + f.Time * .23f), i * 438, 1.8f + .24f * (i % 3));
                 wisp.y = Repeat(wisp.y + 200, 1250) - 200;
                 Draw(mist, wisp, 686, 246, gorge ? new Color(.83f,.31f,.21f,.27f) : new Color(.26f,.46f,.42f,.23f), -18);
@@ -56,6 +61,11 @@ namespace WingRiot
         {
             var center = new Vector2(0, 400);
             Draw(beam, center, 1280, 800, new Color(.18f, .075f, .14f));
+            // Overscan the riverbed to cover the outer corners as the cliffs move past.
+            float floor = Repeat(ground.Scroll * .22f, 720);
+            for (int i = -1; i <= 3; i++)
+                Draw(art["GorgeBluff"], new Vector2(0, i * 720 - floor), 3200, 1940,
+                    new Color(.047f, .043f, .058f), light: scenery);
             for (int layer = 0; layer < 3; layer++)
             {
                 float depth = .41f + layer * .27f;
@@ -64,18 +74,20 @@ namespace WingRiot
                 for (int i = Max(0, first - 1); i <= first + 4; i++)
                 {
                     int side = (i + layer) % 2 == 0 ? 1 : -1;
-                    float x = side * (layer * 227 + 112 * Sin(i * 1.27f + layer));
+                    float x = side * (layer * 250 + 86 * Sin(i * 1.27f + layer));
                     Vector2 p = Project(f, x, i * step + layer * 141, depth);
                     if (Abs(p.y - 400) > 985) continue;
-                    float w = 1220 - layer * 155 + 120 * Sin(i * 4.12f);
-                    int index = (i + i / 4 + 3 * layer) % Fossils.Length;
-                    var tint = Color.Lerp(new Color(.32f, .33f, .33f), new Color(.80f, .81f, .8f), layer * .45f);
+                    float w = 1170 - layer * 159 + 120 * Sin(i * 4.12f);
+                    string rock = layer == 2 ? GorgeRim[i % GorgeRim.Length] :
+                        layer == 0 ? "GorgeWash" : i % 4 == 0 ? "Strata" : "GorgeBluff";
+                    var tint = layer == 0 ? new Color(.1f,.09f,.11f) :
+                        layer == 1 ? new Color(.19f,.18f,.19f) : new Color(.38f,.37f,.4f);
                     float turn = 24 * Sin(i * 2.3f + layer);
-                    Draw(art[Fossils[index]], p + new Vector2(21, -47), w, w, new Color(0, 0, .03f, .56f), turn);
-                    Draw(art[Fossils[index]], p, w, w, tint, turn, scenery);
+                    Draw(art[rock], p + new Vector2(21, -47), w, w, new Color(0, 0, .03f, .56f), turn);
+                    Draw(art[rock], p, w, w, tint, turn, scenery);
                 }
             }
-            Draw(beam, center, 1280, 800, new Color(.015f, .015f, .015f, .21f));
+            Draw(beam, center, 1280, 800, new Color(.08f, .03f, .05f, f.Duel == null ? .24f : .42f));
         }
 
         /// <summary>Each bank spans two caches. Decks stay at gameplay depth so bomb locks never slide.
@@ -270,8 +282,11 @@ namespace WingRiot
                     }
                 }
                 float width = dragon.Final ? 575 : 387;
-                Draw((dragon.Final ? wyvern : knight)[(int)(dragon.Age * 21) % 16],
-                    p + Vector2.up * (width * .095f), width, width * 260 / 480, null, dragon.Side * 9 * Sin(dragon.Phase * PI / 4));
+                var image = (dragon.Final ? wyvern : knight)[(int)(dragon.Age * 21) % 16];
+                var center = p + Vector2.up * (width * .095f);
+                float tilt = dragon.Side * 9 * Sin(dragon.Phase * PI / 4);
+                Draw(image, center + new Vector2(16, -28), width, width * 260 / 480, new Color(0, 0, 0, .58f), tilt);
+                Draw(image, center, width, width * 260 / 480, null, tilt);
             }
             else if (duel is Bells bells)
             {

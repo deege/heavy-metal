@@ -15,6 +15,7 @@ namespace WingRiot
         readonly Sprite[] winch, sentry, optics, skiff, drone, tower, bell, gargoyle, harrier;
         readonly Sprite[] maiden, imp, moth;
         readonly Dictionary<Machine, Sprite[]> prisonFliers = new();
+        readonly Dictionary<Machine, Sprite[]> gorgeFliers = new();
         readonly Sprite chevron;
         readonly Sprite orb, bolt, flash, pivot, beam, halo, ring, bomb, sight;
         readonly Material searchlight = new(Resources.Load<Shader>("Searchlight"));
@@ -75,7 +76,11 @@ namespace WingRiot
             imp = Frames("Imp", 16);
             moth = Frames("Moth", 16);
             foreach (var type in new[] { Machine.Drone, Machine.Gargoyle, Machine.Harrier, Machine.Imp, Machine.Moth })
-                prisonFliers[type] = GridFrames(art[$"Escape{type}Strip"].texture, 4, type == Machine.Gargoyle ? 6 : 4);
+            {
+                int rows = type == Machine.Gargoyle ? 6 : 4;
+                prisonFliers[type] = GridFrames(art[$"Escape{type}Strip"].texture, 4, rows);
+                gorgeFliers[type] = GridFrames(art[$"Gorge{type}Strip"].texture, 4, rows);
+            }
             for (int i = 0; i < colony.Length; i++) colony[i] = art["Colony" + i];
             for (int i = 0; i < patrol.Length; i++) patrol[i] = art["Patrol" + i];
             for (int i = 0; i < drive.Length; i++) drive[i] = art["Drive" + i];
@@ -305,9 +310,10 @@ namespace WingRiot
             };
         }
 
-        void DrawGuard(Flight.Guard guard, bool prison)
+        void DrawGuard(Flight.Guard guard, int chapter)
         {
-            Sprite[] frames = prison && prisonFliers.TryGetValue(guard.Type, out var painted) ? painted : guard.Type switch
+            var local = chapter == 1 ? prisonFliers : chapter == 2 ? gorgeFliers : null;
+            Sprite[] frames = local != null && local.TryGetValue(guard.Type, out var painted) ? painted : guard.Type switch
             {
                 Machine.Tower => tower,
                 Machine.Maiden => maiden,
@@ -378,7 +384,7 @@ namespace WingRiot
                     DrawGorgeFlier(guard);
                 else if (guard.StormFlier) DrawStormFlier(guard);
                 else if (guard.Type is Machine.Whelp or Machine.Chorister or Machine.Cantor) DrawReinforcement(guard);
-                else if (level.Coast == null || guard.SharedFlier) DrawGuard(guard, level.Chapter == 1);
+                else if (level.Coast == null || guard.SharedFlier) DrawGuard(guard, level.Chapter);
                 else if (!guard.Surface) SeaGuard(guard, level.Time);
             }
             if (level.Duel != null) DrawDuel(level.Duel);

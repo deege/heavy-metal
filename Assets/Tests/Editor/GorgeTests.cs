@@ -6,6 +6,34 @@ namespace WingRiot
 {
     internal sealed class GorgeTests
     {
+        /// <summary>The riverbed, cliffs and firing decks each have a separate render.</summary>
+        [Test]
+        public void GorgeTerrainHasDistinctLayers()
+        {
+            var layers = new HashSet<Hash128>();
+            foreach (string name in new[] { "GorgeWash", "GorgeBluff", "Crag", "Strata", "Burial", "Talons", "Thorax", "Jawbone" })
+            {
+                var texture = Resources.Load<Texture2D>("Art/" + name);
+                Assert.That(texture, Is.Not.Null, name);
+                Assert.That(layers.Add(texture.imageContentsHash), Is.True, name);
+            }
+        }
+
+        /// <summary>Keep the painted flier pivots aligned with the shared firing and dive poses.</summary>
+        [TestCase("Drone", 4)]
+        [TestCase("Gargoyle", 6)]
+        [TestCase("Harrier", 4)]
+        [TestCase("Imp", 4)]
+        [TestCase("Moth", 4)]
+        public void GorgeFliersPreserveFrameSize(string name, int rows)
+        {
+            var frame = Resources.Load<Texture2D>("Art/" + name + (name == "Drone" ? "" : "0"));
+            var sheet = Resources.Load<Texture2D>($"Art/Gorge{name}Strip");
+            Assert.That(frame, Is.Not.Null);
+            Assert.That(sheet, Is.Not.Null);
+            Assert.That((sheet.width, sheet.height), Is.EqualTo((frame.width * 4, frame.height * rows)));
+        }
+
         /// <summary>The second Kite crosses the first powder ledge after it comes into bomb range.</summary>
         [TestCase(12.4f, false)]
         [TestCase(13.3f, true)]
