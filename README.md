@@ -51,7 +51,7 @@ Audio cues are synthesized in Unity. No licensed recordings.
 
 Early coastal concept sheets are in `03 Drowned Coast concepts`. In `Source/Coast`, Blender 5.2.3 scripts `Tide.py`, `Rogues.py` and `Shore.py` build original enemies and coastal scenes using the Level 1 tools. The scenery adapts selected licensed POLYGON Pirates, Ancient Empire and Dark Fortress meshes. Only flattened renders go into Unity. The coastal illustration is retained in the media archive. Bat anatomy references are in `01 Early concepts`.
 
-In `Source/SideA/Stormline`, `Fleet.py` models and animates the five original storm patrols and `Pack.swift` packs their 16 poses for Unity. See `Captures/Side A/Stormline` for the animated lineup and gameplay videos.
+In `Source/SideA/Stormline`, `Fleet.py` builds the five storm patrols. In its `Painted` folder, `Monsoon.py` fits painted details from the project’s AI-assisted concept sheets to the 15 enemies and three bosses. `Shoals.py` textures the 12 coastal scenes and `Pack.swift` checks the frames and packs the patrols. See `01 Early concepts/Stormline` for three-view studies and `Captures/Side A/Stormline/Painted` for the lineup and gameplay.
 
 In `Source/SideA/FarShore`, `Court.py` models and animates the patrols, bosses and civilians. `Pack.swift` assembles the sprite sheets. `Estates.py` builds the districts and transport with original models and licensed Synty POLYGON meshes and textures from Pirates (harbor and buildings), Ancient Empire (gardens and palace) and Fantasy Village (carts and vines). Only flattened renders and the two AI-assisted comic panels ship. See `05 Self Control concepts` and `Captures/Side A/Self Control` for reference and gameplay.
 
