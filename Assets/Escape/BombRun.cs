@@ -31,7 +31,8 @@ namespace WingRiot
 
             internal void Defend(Flight f)
             {
-                if (this is RailPost && !Active) Track(f);
+                // The ballista still points at the rider as it enters and leaves firing range.
+                if ((Type == Machine.Rampart || this is RailPost) && !Active) Track(f);
                 if (!Active || f.Duel != null || Type is Machine.Wagon or Machine.FuseCart or Machine.PowderTrain) return;
                 if (Countdown > Warning) Track(f);
                 Countdown -= Flight.Step;

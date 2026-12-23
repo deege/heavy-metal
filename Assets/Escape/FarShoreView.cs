@@ -24,8 +24,9 @@ namespace WingRiot
                 art.TryGetValue($"Current{i:D2}", out currents[i]);
             }
             foreach (var type in new[] { Scout, Falcon, Duelist, Arbalest, Priestess, Keeper, Scythe, Standard,
-                         Griffin, Thorn, Twin, Rampart, Wagon, Battery, Alchemist, Lobber, Pursuer })
+                         Griffin, Thorn, Twin, Wagon, Battery, Alchemist, Lobber, Pursuer })
                 fleet[type] = GridFrames(art[type + "Strip"].texture, 4);
+            fleet[Rampart] = GridFrames(art["RampartStrip"].texture, 2, 1);
             fleet[Millwing] = GridFrames(art["HullStrip"].texture, 4);
         }
 
@@ -87,7 +88,7 @@ namespace WingRiot
                 foreach (RoyalPost site in f.Sites)
                 {
                     if (Abs(site.Position.y - 400) > 490) continue;
-                    if (!site.Wrecked) DrawPost(site, f.Duel == null);
+                    if (!site.Wrecked) DrawPost(site, f.Duel == null, t);
                     else
                     {
                         Draw(art["Crater"], site.Position, 101, 91);

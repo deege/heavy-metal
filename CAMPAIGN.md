@@ -40,7 +40,7 @@ Run `CampaignBalanceTests.MeasureRoute` in EditMode for a comparable flight thro
 | Bad to the Bone | Follow the opening between drifting pairs | 22 | 1.40 s | 178 |
 | Hell’s Bells | Read the answer to each volley before crossing | 38 | 1.32 s | 174 |
 | Ridin’ the Storm Out | Leave the lightning lane during a broadside | 28 | 1.32 s | 147 |
-| Self Control | Let the faster reflection pass before reversing | 40 | 1.22 s | 157 |
+| Self Control | Let the faster reflection pass before reversing | 40 | 1.21 s | 154 |
 | Screaming for Vengeance | Time the second wave and duck the reversing chain | 31 | 1.10 s | 146 |
 | Hammer to Fall | Follow the moving gap until the key forces a change | 28 | 1.08 s | 144 |
 

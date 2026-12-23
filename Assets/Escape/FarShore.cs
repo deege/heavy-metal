@@ -228,14 +228,27 @@ namespace WingRiot
     internal sealed class RoyalPost : BombRun.Post
     {
         internal Vector2 Mark;
-        internal override Vector2 Muzzle => Position + Vector2.down * 16;
+        internal const float Scale = .27f;
+        internal float FiredAt = float.NegativeInfinity;
+        float releaseAngle;
+        internal Vector2 Aim => (Mark - Position).normalized;
+        // The center bolt projects 176 pixels below the pivot in the Blender render.
+        internal override Vector2 Muzzle => Position + (Type == Rampart ? Aim * (176 * Scale) : Vector2.down * 16);
         internal RoyalPost(Machine type, float x, float y) : base(type, x, y) { }
         protected override void Track(Flight f) => Mark = f.Saddle;
 
+        /// <summary>Hold the bow on the outgoing bolts through the flash, then turn back to the rider.</summary>
+        internal float BowAngle(float time) =>
+            LerpAngle(releaseAngle * Rad2Deg, Atan2(Aim.x, -Aim.y) * Rad2Deg, InverseLerp(.09f, .25f, time - FiredAt));
+
         protected override void Fire(Flight f)
         {
-            float aim = Atan2(Mark.x - Muzzle.x, Muzzle.y - Mark.y);
-            if (Type == Rampart) f.Fan(Muzzle, aim, 1, .115f, 334, Ammo.Harpoon);
+            if (Type == Rampart)
+            {
+                FiredAt = f.Time;
+                releaseAngle = Atan2(Aim.x, -Aim.y);
+                f.Fan(Muzzle, releaseAngle, 1, .115f, 334, Ammo.Harpoon);
+            }
             if (Type == Battery)
             {
                 for (int i = 0; i < 4; i++)

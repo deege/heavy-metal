@@ -7,6 +7,47 @@ namespace WingRiot
 {
     internal sealed class FarShoreTests
     {
+        /// <summary>The stationary base and forward-pointing bow share a centered pivot.</summary>
+        [Test]
+        public void BallistaUsesTwoLayers()
+        {
+            var sheet = Resources.Load<Texture2D>("Art/RampartStrip");
+            Assert.That((sheet.width, sheet.height), Is.EqualTo((1024, 448)));
+        }
+
+        /// <summary>Track the saddle until the warning, then keep the center bolt on the marked point as the quay scrolls.</summary>
+        [TestCase(-1)]
+        [TestCase(1)]
+        public void BallistaTracksAndFiresAlongTheBow(int side)
+        {
+            var f = new Flight(5);
+            var tower = new RoyalPost(Rampart, side * 216, 720);
+            tower.Defend(f);
+            Assert.That(tower.Aim, Is.EqualTo((f.Saddle - tower.Position).normalized));
+            tower.Position.y = 600;
+            f.Saddle.x = side * 420;
+            var mark = f.Saddle;
+            tower.Countdown = BombRun.Post.Warning + Flight.Step * .5f;
+            tower.Defend(f);
+            Assert.That(tower.Mark, Is.EqualTo(mark));
+            f.Saddle.x = -side * 240;
+            tower.Position.y -= 40;
+            tower.Countdown = Flight.Step;
+            tower.Defend(f);
+            Assert.That(tower.Mark, Is.EqualTo(mark));
+            Assert.That(f.Bullets.Count, Is.EqualTo(3));
+            Vector2 aim = (mark - tower.Position).normalized;
+            Assert.That(tower.Aim, Is.EqualTo(aim));
+            Assert.That(f.Muzzles[0].position, Is.EqualTo(tower.Position + aim * (176 * .27f)));
+            foreach (var bolt in f.Bullets)
+                Assert.That(bolt.Origin, Is.EqualTo(tower.Muzzle));
+            Assert.That(Vector2.Angle(f.Bullets[1].Velocity, aim), Is.LessThan(.1f));
+            tower.Defend(f);
+            Assert.That(tower.Mark, Is.EqualTo(f.Saddle));
+            Assert.That(tower.BowAngle(f.Time + .05f), Is.EqualTo(Vector2.SignedAngle(Vector2.down, aim)).Within(.01f));
+            Assert.That(tower.BowAngle(f.Time + .3f), Is.EqualTo(Vector2.SignedAngle(Vector2.down, tower.Aim)).Within(.01f));
+        }
+
         /// <summary>Each quarter-resolution district must have a cell in the linear relief atlas.</summary>
         [Test]
         public void ReliefMatchesEstateGrid()

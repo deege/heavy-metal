@@ -143,7 +143,7 @@ namespace WingRiot
             int frame = RoundToInt(Repeat(-post.Countdown / BombRun.Post.Period, 1) * 16) % 16;
             var p = post.Position;
             float angle = 0;
-            float scale = post is CanalPost ? .43f : .27f;
+            float scale = post is CanalPost ? .43f : RoyalPost.Scale;
             if (post is RailPost rail)
             {
                 scale = 130f / 256;
@@ -160,7 +160,8 @@ namespace WingRiot
                 scale = .46f;
                 frame = machine.Frame(time, travelling);
             }
-            if (post is RoyalPost) frame = (int)(Repeat(-post.Countdown / BombRun.Post.Period * 4, 1) * 16) % 16;
+            if (post is RoyalPost)
+                frame = post.Type == Machine.Rampart ? 0 : (int)(Repeat(-post.Countdown / BombRun.Post.Period * 4, 1) * 16) % 16;
             if (post is CanalPost { Type: Machine.Sniper } sniper)
             {
                 scale = .51f;
@@ -170,6 +171,17 @@ namespace WingRiot
             float w = pose.rect.width * scale, h = pose.rect.height * scale;
             Draw(pose, p + new Vector2(6, -9), w, h, new Color(0, 0, 0, .66f), angle);
             Draw(pose, p, w, h, angle: angle);
+            if (post is RoyalPost { Type: Machine.Rampart } tower)
+            {
+                // The bow tracks the same mark as the warning. Keep the stonework fixed.
+                var bow = fleet[Machine.Rampart][1];
+                float bearing = tower.BowAngle(time);
+                var aim = new Vector2(Sin(bearing * Deg2Rad), -Cos(bearing * Deg2Rad));
+                float recoil = 4 * Sin(PI * Clamp01((time - tower.FiredAt) / .18f));
+                var pivot = p - aim * recoil;
+                Draw(bow, pivot + new Vector2(3, -4), w, h, new Color(0, 0, 0, .48f), bearing);
+                Draw(bow, pivot, w, h, angle: bearing);
+            }
             if (post is ForgePost { Type: Machine.WinchGuard } guard) DrawWinchGun(guard, time, frame);
             if (post is ForgePost { Type: Machine.FuseCart })
             {
