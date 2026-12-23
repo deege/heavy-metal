@@ -613,6 +613,21 @@ namespace WingRiot
             Assert.That(run.Level.Time, Is.Zero);
         }
 
+        /// <summary>Keep the Escape-only sheets at the frame size used for the shared weapon sockets.</summary>
+        [TestCase("Drone", 4)]
+        [TestCase("Gargoyle", 6)]
+        [TestCase("Harrier", 4)]
+        [TestCase("Imp", 4)]
+        [TestCase("Moth", 4)]
+        public void PrisonFliersPreserveFrameSize(string name, int rows)
+        {
+            var frame = Resources.Load<Texture2D>("Art/" + name + (name == "Drone" ? "" : "0"));
+            var sheet = Resources.Load<Texture2D>($"Art/Escape{name}Strip");
+            Assert.That(frame, Is.Not.Null);
+            Assert.That(sheet, Is.Not.Null);
+            Assert.That((sheet.width, sheet.height), Is.EqualTo((frame.width * 4, frame.height * rows)));
+        }
+
         /// <summary>Catch repeated plates, missing rooms and liquid masks without the mip levels used for glow.</summary>
         [Test]
         public void PrisonRouteHasDistinctSceneryAndFlowMaps()

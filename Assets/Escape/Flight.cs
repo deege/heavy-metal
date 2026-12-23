@@ -231,7 +231,7 @@ namespace WingRiot
                 Squall => new Vector2(0, -42),
                 StormRay => Vector2.zero,
                 Machine.Archer => new Vector2(49 * Facing, -15),
-                Machine.Tower => new Vector2(6, -8),
+                Machine.Tower => new Vector2(0, 13),
                 Machine.Drone => new Vector2(0, -13),
                 Imp => new Vector2(0, -33),
                 Moth => new Vector2(0, -19),

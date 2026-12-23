@@ -75,14 +75,14 @@ namespace WingRiot
             if (upper < 830)
             {
                 for (int side = -1; side <= 1; side += 2)
-                    Draw(art["Gantry"], new Vector2(side * 325, upper + 16), 144, 44, tint, -side * 14);
+                    Draw(art["EscapeGantry"], new Vector2(side * 325, upper + 16), 144, 44, tint, -side * 14);
             }
             for (int row = 0; row < 3; row++)
             {
                 float y = 3253 + 269 * row + 25 - scroll;
                 if (y > 900) break;
-                Draw(art["Bearing"], new Vector2(-510, y), 310, 139, tint);
-                Draw(art["Bearing"], new Vector2(510, y), 310, 139, tint);
+                Draw(art["EscapeBearing"], new Vector2(-510, y), 310, 139, tint);
+                Draw(art["EscapeBearing"], new Vector2(510, y), 310, 139, tint);
             }
         }
 
@@ -173,7 +173,7 @@ namespace WingRiot
             {
                 var p = center + direction * s;
                 if (Abs(p.y - 400) < 420 + length * .5f && Abs(p.x) < 660 + length * .5f)
-                    Draw(art["HoistChain"], p, width, length + 1, color, angle);
+                    Draw(art["EscapeHoistChain"], p, width, length + 1, color, angle);
             }
             return new Vector4(center.x, center.y, direction.y / width, -direction.x / width);
         }
@@ -194,9 +194,9 @@ namespace WingRiot
             float swing = 1.33f * Sin(time * 2.3f);
             Vector2 down = new(Sin(swing * Deg2Rad), -Cos(swing * Deg2Rad));
             cage = axle + down * 520 + new Vector2(14, -72);
-            Draw(art["HoistChain"], axle + down * 130, 27, 261, null, swing);
-            Draw(art["HoistChain"], axle + down * 390, 27, 261, null, swing);
-            Draw(art["Flywheel"], axle, 132, 132, new Color(.49f, .49f, .61f), swing);
+            Draw(art["EscapeHoistChain"], axle + down * 130, 27, 261, null, swing);
+            Draw(art["EscapeHoistChain"], axle + down * 390, 27, 261, null, swing);
+            Draw(art["EscapeFlywheel"], axle, 132, 132, new Color(.49f, .49f, .61f), swing);
             Draw(art["Cantilever"], axle + Vector2.right * 65, 325, 200, new Color(.72f, .77f, .86f));
             Draw(art["EmptyCage"], cage + new Vector2(22, -23), 235, 235, new Color(0, 0, 0, .67f));
             Draw(art["EmptyCage"], cage, 235, 235, new Color(.93f, .95f, 1));

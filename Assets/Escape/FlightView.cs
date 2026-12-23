@@ -14,6 +14,7 @@ namespace WingRiot
         readonly Sprite[] rider = new Sprite[24];
         readonly Sprite[] winch, sentry, optics, skiff, drone, tower, bell, gargoyle, harrier;
         readonly Sprite[] maiden, imp, moth;
+        readonly Dictionary<Machine, Sprite[]> prisonFliers = new();
         readonly Sprite chevron;
         readonly Sprite orb, bolt, flash, pivot, beam, halo, ring, bomb, sight;
         readonly Material searchlight = new(Resources.Load<Shader>("Searchlight"));
@@ -73,6 +74,8 @@ namespace WingRiot
             maiden = Frames("Maiden", 16);
             imp = Frames("Imp", 16);
             moth = Frames("Moth", 16);
+            foreach (var type in new[] { Machine.Drone, Machine.Gargoyle, Machine.Harrier, Machine.Imp, Machine.Moth })
+                prisonFliers[type] = GridFrames(art[$"Escape{type}Strip"].texture, 4, type == Machine.Gargoyle ? 6 : 4);
             for (int i = 0; i < colony.Length; i++) colony[i] = art["Colony" + i];
             for (int i = 0; i < patrol.Length; i++) patrol[i] = art["Patrol" + i];
             for (int i = 0; i < drive.Length; i++) drive[i] = art["Drive" + i];
@@ -128,7 +131,7 @@ namespace WingRiot
                 var material = projections[i] = new Material(searchlight);
                 material.SetFloat("_Source", (float)UnityEngine.Rendering.BlendMode.DstColor);
                 material.SetTexture("_Bridge", art["Walkway"].texture);
-                material.SetTexture("_Chain", art["HoistChain"].texture);
+                material.SetTexture("_Chain", art["EscapeHoistChain"].texture);
             }
             combatLight = new Material(projections[0]);
             combatLight.EnableKeyword("COMBAT_LIGHT");
@@ -254,7 +257,9 @@ namespace WingRiot
                 Vector2 p = depot.Position;
                 if (p.y < -62 || p.y > 862) continue;
                 if (BombRun.Rooms[(int)depot.World.y / 800] == "Lift" && depot.World.y % 800 < 550) Gantry(p.y, dim);
-                Draw(art[depot.Wrecked ? "Crater" : "Powder"], p, 98, 84);
+                if (!depot.Wrecked)
+                    Draw(halo, p + new Vector2(4, -29), 145, 38, new Color(0, 0, 0, .9f));
+                Draw(art[depot.Wrecked ? "Crater" : "EscapePowder"], p, 98, 84);
                 if (depot.Wrecked) BurningDepot(p, level.Time - depot.Ignited);
             }
             foreach (var bridge in ground.Bridges) DrawPatrol(bridge, level.Time);
@@ -277,7 +282,7 @@ namespace WingRiot
         void Gantry(float y, Color tint)
         {
             for (int x = -480; x <= 480; x += 320)
-                Draw(art["Gantry"], new Vector2(x, y), 320, 64, tint);
+                Draw(art["EscapeGantry"], new Vector2(x, y), 320, 64, tint);
         }
 
         /// <summary>Anchor the shutter and clapper to release, and play the last six dive poses just once.</summary>
@@ -300,9 +305,9 @@ namespace WingRiot
             };
         }
 
-        void DrawGuard(Flight.Guard guard)
+        void DrawGuard(Flight.Guard guard, bool prison)
         {
-            Sprite[] frames = guard.Type switch
+            Sprite[] frames = prison && prisonFliers.TryGetValue(guard.Type, out var painted) ? painted : guard.Type switch
             {
                 Machine.Tower => tower,
                 Machine.Maiden => maiden,
@@ -373,7 +378,7 @@ namespace WingRiot
                     DrawGorgeFlier(guard);
                 else if (guard.StormFlier) DrawStormFlier(guard);
                 else if (guard.Type is Machine.Whelp or Machine.Chorister or Machine.Cantor) DrawReinforcement(guard);
-                else if (level.Coast == null || guard.SharedFlier) DrawGuard(guard);
+                else if (level.Coast == null || guard.SharedFlier) DrawGuard(guard, level.Chapter == 1);
                 else if (!guard.Surface) SeaGuard(guard, level.Time);
             }
             if (level.Duel != null) DrawDuel(level.Duel);
