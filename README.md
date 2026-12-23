@@ -45,7 +45,7 @@ The prison uses selected POLYGON Dark Fortress pieces by Synty Studios under the
 
 The wordless chapter cards use AI-assisted illustrations. The Unity chapter shader applies the [campaign palettes](CAMPAIGN.md#original-chapter-palettes) separately from the combat cues. In `Source/SideA/BoneGorge`, `Ossuary.py` renders the animated cast from Blender meshes painted with the AI-assisted turnarounds in `01 Early concepts/Bone Gorge`. `Badlands.py` textures the original `Overpass.py` rock and fossil scenes, including licensed Dark Fortress geometry. Only the rendered sprites ship. See `Captures/Side A/Bone Gorge/Painted` for gameplay and the lineup.
 
-In `Source/SideA`, `Chapters.py` builds the airship. `BellCity/City.py` models the canal districts with selected Dark Fortress statues. `Landmarks.py` adds original landmarks and rooftop firing decks. `BellCity/Wardens.py` renders the original stone gargoyles and the first Guardian. `BellCity/GrandToll.py` builds the winged Cathedral Guardian from that rig. In the same folder, `Choir.py` animates the other nine fliers and five canal defenses. `PackChoir.swift` packs each model’s 16 poses into one sheet.
+In `Source/SideA`, `Chapters.py` builds the airship. `BellCity/Painted/Canals.py` textures the 16 original `City.py` and `Landmarks.py` scenes, including licensed Dark Fortress statues, and renders the mill wheel separately. `Painted/Concert.py` animates the Twin Gargoyles, Chimera, Rook, Glasswing, Seraph and Prism using AI-assisted references in `01 Early concepts/Hells Bells`. The remaining cast comes from `BellCity/Choir.py` and `GrandToll.py`. See `Captures/Side A/Hells Bells/Painted` for the lineup and gameplay.
 
 Audio cues are synthesized in Unity. No licensed recordings.
 

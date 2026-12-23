@@ -72,6 +72,22 @@ namespace WingRiot
             Assert.That(ground, Is.EquivalentTo(new[] { Machine.Watchman, Machine.Brazier, Machine.Capstan, Machine.Basilisk, Machine.Sniper }));
         }
 
+        /// <summary>FlightView positions the weak points relative to the centre of each untrimmed pose.</summary>
+        [TestCase("Stonewing", 340, 288)]
+        [TestCase("Cantor", 340, 288)]
+        [TestCase("Sanctum", 1040, 508)]
+        public void CanalBossPosesKeepTheirFrameAndAnimate(string name, int width, int height)
+        {
+            var poses = new HashSet<Hash128>();
+            for (int i = 0; i < 16; i++)
+            {
+                var pose = Resources.Load<Texture2D>($"Art/{name}{i}");
+                Assert.That(pose, Is.Not.Null, $"{name}{i}");
+                Assert.That((pose.width, pose.height), Is.EqualTo((width, height)), pose.name);
+                Assert.That(poses.Add(pose.imageContentsHash), Is.True, pose.name);
+            }
+        }
+
         /// <summary>Give the player a full warning, hold the original mark, then disarm with one tracked bomb.</summary>
         [TestCase("Sniper", "Lance", 1)]
         [TestCase("Watchman", "Harpoon", 1)]
