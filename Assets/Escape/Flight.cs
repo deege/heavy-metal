@@ -72,7 +72,7 @@ namespace WingRiot
         internal const float Step = 1f / TickRate, SaddleRadius = 5, BulletRadius = 7;
         internal const float HalfWidth = 640;
         // Keep the star, rider and sword visible. Decorative wingtips can cross the edge.
-        const float SideLimit = HalfWidth - 24;
+        internal const float SideLimit = HalfWidth - 24;
         internal const float RiderScale = 190f / 232;
         internal static readonly Vector2 Blade = new Vector2(8, 72) * RiderScale;
         internal Vector2 Saddle = new(0, 124);
@@ -124,9 +124,9 @@ namespace WingRiot
         {
             internal Vector2 Velocity;
             readonly float turn;
-            internal float Fuse, Gravity, Weave, TurnDuration, Recall;
+            internal float Fuse, Gravity, Weave, Drift, TurnDuration, Recall;
             internal bool Ricochet;
-            float age;
+            internal float Age { get; private set; }
             internal readonly Ammo Style;
             internal readonly Vector2 Origin;
             readonly Vector2 offset;
@@ -159,26 +159,26 @@ namespace WingRiot
                 this.offset = offset;
                 this.turn = turn;
                 TurnDuration = float.PositiveInfinity;
-                launch = age = Fuse = Gravity = Weave = Recall = 0;
+                launch = Age = Fuse = Gravity = Weave = Drift = Recall = 0;
                 Ricochet = false;
             }
 
             internal void Advance()
             {
-                age += Step;
-                if (Recall > 0 && age >= Recall)
+                Age += Step;
+                if (Recall > 0 && Age >= Recall)
                 {
                     Velocity = -Velocity;
                     Recall = 0;
                 }
                 if (Gravity != 0) Velocity.y -= Gravity * Step;
-                if (Weave != 0) Velocity.x = Weave * Cos(4 * age);
+                if (Weave != 0) Velocity.x = Drift + Weave * Cos(4 * Age);
                 if (Ricochet && Abs(path.x) >= HalfWidth - Radius && path.x * Velocity.x > 0)
                 {
                     Ricochet = false;
                     Velocity.x = -Velocity.x;
                 }
-                if (turn != 0 && age < TurnDuration)
+                if (turn != 0 && Age < TurnDuration)
                 {
                     float angle = turn * Step;
                     Velocity = Velocity * Cos(angle) + Vector2.Perpendicular(Velocity) * Sin(angle);
@@ -346,7 +346,7 @@ namespace WingRiot
             (187, Gargoyle, -410), (189, Moth, 130), (191, Harrier, -170),
             // Smelter. Alternate a central target with escorts on the flanks.
             (192, Imp, 0), (193, Skiff, -240), (193, Skiff, 240), (196, Gargoyle, 0),
-            (198, Imp, -280), (199, Imp, 280), (201, Maiden, 0),
+            (198, Imp, -340), (200, Imp, 340), (201, Maiden, 0),
             (203, Skiff, -340), (203, Harrier, 170), (205, Bell, -105),
             // Armoury exit. Two moving columns with a beat between them.
             (208, Tower, 295), (209, Moth, -310), (210, Drone, -135),
@@ -523,7 +523,8 @@ namespace WingRiot
                     continue;
                 }
                 if (Touches(guard.Position, tower ? 40 : 29)) Damage();
-                if (diver || age < guard.Next || guard.Position.y < 200) continue;
+                // End the prison pass before a final drop can appear just above the saddle.
+                if (diver || age < guard.Next || guard.Position.y < (Chapter == 1 ? 265 : 200)) continue;
                 if (guard.Type == Maiden)
                 {
                     // Frame a safe slot with the two side guns before filling it with a slower shell.
@@ -576,7 +577,10 @@ namespace WingRiot
                     continue;
                 }
                 float aim = tower ? Clamp(Atan2(Saddle.x - guard.Position.x, Max(120, guard.Position.y - Saddle.y)), -.8f, .8f) : 0;
-                Fan(guard.Position, aim, tower ? 2 : drone ? 1 : 0, drone ? .38f : .22f,
+                // The first battery teaches the aimed line before its flanking lanes fill in.
+                int pairs = tower || drone ? 1 : 0;
+                if (tower && routeTicks >= SentryAt * TickRate) pairs++;
+                Fan(guard.Position, aim, pairs, drone ? .38f : .22f,
                     tower ? 183 : 201, tower ? Ammo.Lance : drone ? Ammo.Saw : Ammo.Ember, guard.Muzzle);
             }
         }

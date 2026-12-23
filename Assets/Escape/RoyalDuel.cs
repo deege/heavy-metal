@@ -103,8 +103,9 @@ namespace WingRiot
             if (Age >= spiral && (Clock < 3.6f || Overlap && Clock < 5.75f))
             {
                 Vector2 tip = Lance;
-                for (int j = 0; j < 6; j++)
-                    f.Fan(tip, ray * .147f + j * PI / 3, 0, 0, 162, ray % 4 == 0 ? Ammo.Pulse : Ammo.Ember);
+                int arms = Overlap ? 6 : 5;
+                for (int j = 0; j < arms; j++)
+                    f.Fan(tip, ray * .147f + j * 2 * PI / arms, 0, 0, 177, ray % 4 == 0 ? Ammo.Pulse : Ammo.Ember);
                 ray++;
                 spiral = Age + .22f;
             }

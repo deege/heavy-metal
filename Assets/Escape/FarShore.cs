@@ -59,16 +59,21 @@ namespace WingRiot
             if (beat == 1) Add(group.lead, x);
             if (beat == 2 && row > 1) Add(group.wing, x - 160 * sign);
             if (beat == 3) Add(group.wing, -x);
+            if (beat == 4 && row >= 3 && row % 2 != 0) Add(Twin, -sign * 110);
             if (beat == 5) Add(group.tail, sign * 64);
+            if (beat == 6 && row < 2) Add(Twin, sign * 206);
+            if (beat == 6 && row is 3 or 5 or 8 or 11) Add(Arbalest, -sign * 284);
             if (beat == 7 && row > 0) Add(group.wing, sign * 303);
+            if (beat == 8 && row is >= 7 and < 14) Add(row % 2 == 0 ? Scythe : Arbalest, -sign * 163);
             if (beat == 9) Add(group.tail, -sign * 230);
             if (row is 6 or 14) return;
+            if (beat == 10 && row >= 7) Add(Griffin, sign * 291);
             if (beat == 11) Add(group.lead, -sign * 192);
-            if (beat == 12 && row > 2) Add(group.wing, -sign * 335);
+            if (beat == 12 && row > 2) Add(group.wing, -sign * 235);
             if (beat == 13 && row > 6) Add(group.tail, sign * 181);
         }
 
-        internal static bool Reflecting(Flight.Guard g) => g.Type == Duelist && Repeat(g.Age, 3) is > .9f and < 1.85f;
+        internal static bool Reflecting(Flight.Guard g) => g.Type == Duelist && g.Position.y > 345 && Repeat(g.Age, 3) is > .9f and < 1.85f;
         internal static Vector2 Double(Flight.Guard g) => new(-g.Position.x, g.Position.y);
         internal static bool Locks(Flight.Guard g) => g.Type is Falcon or Arbalest && g.Age >= 1 && g.Beat == 0;
 
@@ -172,7 +177,7 @@ namespace WingRiot
             else if (g.Type == Keeper)
             {
                 f.Muzzles.Add((p, f.Time, Ammo.Shell));
-                f.Bullets.Add(new Flight.Bullet(p, Vector2.down * 71, Ammo.Shell) { Fuse = 1.8f, Weave = 86 });
+                f.Bullets.Add(new Flight.Bullet(p, Vector2.down * 71, Ammo.Shell) { Fuse = Clamp((p.y - 264) / 71, .55f, 1.8f), Weave = 86 });
             }
             else if (g.Type == Scythe)
             {
@@ -184,10 +189,12 @@ namespace WingRiot
             {
                 // The center rose opens 146 pixels below the pivot on frame zero.
                 Vector2 bloom = g.Position + Vector2.down * (146f * 128 / 448);
+                float gap = f.Ground.Scroll >= Aqueduct * BombRun.Speed && g.Beat % 2 == 0 ? -side : side;
+                float angle = Clamp(Atan2(f.Saddle.x - bloom.x, Max(bloom.y - f.Saddle.y, 250)), -.45f, .45f);
                 for (int i = -4; i <= 4; i++)
                 {
-                    if (i == side * 2 || i == side) continue;
-                    f.Fan(p + Vector2.right * (i * 49), 0, 0, 0, 104, Ammo.Saw, bloom);
+                    if (i == gap * 2 || i == gap) continue;
+                    f.Fan(p + Vector2.right * (i * 52), angle, 0, 0, 186, Ammo.Saw, bloom);
                 }
             }
             else if (g.Type == Griffin)
@@ -201,14 +208,18 @@ namespace WingRiot
                     f.Bullets[i] = shot;
                 }
                 g.Hit = .34f;
-                f.Fan(p, aim, 1, .48f, 156, Ammo.Tempest);
+                f.Fan(p, aim, 2, .32f, 198, Ammo.Tempest, accent: Ammo.Ember);
             }
             else if (g.Type == Twin)
             {
                 // The lower palm extends on frames 4 and 12. Mirror the socket as well as the pose.
                 var palm = g.Position + (g.Beat % 2 == 1 ? new Vector2(-32, -2) : new Vector2(36, 2));
-                f.Fan(p, aim, 1, .28f, 175, Ammo.Pulse, palm);
-                f.Fan(Double(g), -aim, 1, .28f, 175, Ammo.Pulse, new Vector2(-palm.x, palm.y));
+                f.Fan(p, aim, 1, .196f, 203, Ammo.Pulse, palm);
+                // The faster reflection crosses the original fan after the squadron.
+                var mirror = Double(g);
+                float cross = f.Ground.Scroll < Aqueduct * BombRun.Speed ? -aim :
+                    Atan2(f.Saddle.x - mirror.x, mirror.y - f.Saddle.y);
+                f.Fan(mirror, cross, 1, .196f, 251, Ammo.Lance, new Vector2(-palm.x, palm.y));
             }
             return true;
         }

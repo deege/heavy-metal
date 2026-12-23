@@ -73,9 +73,10 @@ namespace WingRiot
             if (a < g.Next || g.Position.y < 270 || g.Position.y > 720) return true;
             if (g.Type == Kite)
             {
-                // One feather from each wing, falling in parallel.
+                // After the Rider, the paired feathers drift together across the lane.
+                float drift = f.Ground.Scroll >= 5600 ? -side * .23f : 0;
                 for (int u = -1; u <= 1; u += 2)
-                    f.Fan(g.Position + Vector2.right * (u * 52), 0, 0, 0, 185, Ammo.Harpoon);
+                    f.Fan(g.Position + Vector2.right * (u * 52), drift, 0, 0, 185, Ammo.Harpoon);
                 g.Next += 1.25f;
             }
             else if (g.Type == Wraith)

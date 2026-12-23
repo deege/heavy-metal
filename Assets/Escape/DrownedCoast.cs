@@ -41,7 +41,7 @@ namespace WingRiot
             (63, Moth, 180), (65, Thunder, 0), (68, Siren, -295), (69, Crusher, 49),
             (71, Lancer, 440), (73, Razorfin, -380), (75, Thunder, 175), (77, Harrier, -172),
             // Blockade. Two flanks rehearse the battleship's broadside.
-            (80, Corsair, -93), (80, Corsair, 93), (82, Harrier, 320), (83, Harrier, -320),
+            (80, Corsair, -93), (80, Corsair, 93), (82, Harrier, 320),
             (85, Crusher, 0), (86, Razorfin, 320), (88, Moth, -130), (89, Thunder, -290),
             (91, Corsair, -260), (91, Corsair, 260), (93, Lancer, -388), (95, Harrier, 166),
             // The last eels emerge as the fleet crosses the shelf.
@@ -55,12 +55,12 @@ namespace WingRiot
             (154, Harrier, -175), (155, Harrier, 228), (157, StormRay, -280), (159, Thunder, -322),
             (161, Moth, 140), (163, Escort, -372), (166, Squall, 290), (167, Lancer, -383),
             // Cloud canyons. The first rear guard climbs up the outer lane.
-            (169, Updraft, 475), (172, Siren, -265), (174, Moth, -106), (176, Escort, 390),
+            (169, Updraft, 475), (170, Squall, -340), (172, Siren, -265), (174, Moth, -106), (176, Escort, 390),
             (178, Dragoon, 178), (180, Harrier, -164), (180, Harrier, 164), (183, Updraft, -475),
             (185, Lancer, -296), (187, StormRay, 324), (189, Siren, -220), (189, Siren, 220),
             (192, Escort, -360), (194, Moth, 290), (196, Squall, -300), (198, Lancer, 120),
             // Eye wall.
-            (201, Escort, 386), (203, Harrier, -176), (203, Harrier, 176), (205, Dragoon, -282),
+            (200, StormRay, -360), (201, Escort, 386), (203, Harrier, -176), (203, Harrier, 176), (205, Dragoon, -282),
             (207, Lancer, -318), (209, Lancer, 318), (211, Updraft, -475), (213, StormRay, 340),
             (215, Siren, -180), (216, Squall, 250), (218, Escort, -390), (221, Harrier, -220),
             (222, Harrier, 220), (223, Dragoon, 318), (225, Thunder, -184), (226, Updraft, 475)
@@ -80,7 +80,10 @@ namespace WingRiot
             while (wave < Waves.Length && Waves[wave].at * rate <= tick)
             {
                 var (_, type, x) = Waves[wave++];
-                f.Guards.Add(Flight.Guard.Spawn(type, x));
+                // Preserve the surveyed shipping lanes. Stagger the paired broadsides at the guns.
+                var guard = Flight.Guard.Spawn(type, x);
+                if (type == Corsair && x > 0) guard.Next += .78f;
+                f.Guards.Add(guard);
             }
         }
 
@@ -111,7 +114,7 @@ namespace WingRiot
             if (g.Position.y < -98 || Abs(g.Position.x) > 750 || g.Type == Eel && a > 5.1f) return false;
             if (g.Type == Archer && a < g.Next - .55f) g.Facing = Sign(f.Saddle.x - g.Position.x);
             if (!g.Surface && f.Touches(g.Position, 29)) f.Damage();
-            if (g.Type == Lancer || a < g.Next || g.Position.y < 212 || g.Submerged) return true;
+            if (g.Type == Lancer || a < g.Next || g.Position.y < 298 || g.Submerged) return true;
             Vector2 p = g.Muzzle;
             float aim = Clamp(Atan2(f.Saddle.x - p.x, Max(100, p.y - f.Saddle.y)), -1, 1);
             if (g.Type == Razorfin)
@@ -133,15 +136,17 @@ namespace WingRiot
             {
                 // Leave a double-width opening that changes sides on the second ring.
                 float gap = a < 3 ? -.3f : .3f;
-                for (int i = 1; i < 22; i++) f.Fan(p, gap + i * PI / 11, 0, 0, 155, i % 4 == 0 ? Ammo.Tempest : Ammo.Pulse);
+                int spokes = f.Ground.Scroll < Blockade * BombRun.Speed ? 14 : 20;
+                for (int i = 1; i < spokes; i++) f.Fan(p, gap + i * 2 * PI / spokes, 0, 0, 178, i % 4 == 0 ? Ammo.Tempest : Ammo.Pulse);
                 g.Next += 2.5f;
             }
             else if (g.Type == Siren)
             {
                 f.Muzzles.Add((p, f.Time, Ammo.Flare));
-                for (int i = -2; i <= 2; i++)
+                int pairs = f.Ground.Scroll < Blockade * BombRun.Speed ? 1 : 2;
+                for (int i = -pairs; i <= pairs; i++)
                 {
-                    float angle = i * .26f + Sign(g.Home) * .36f;
+                    float angle = i * .31f + Sign(g.Home) * .36f;
                     f.Bullets.Add(new Flight.Bullet(p, new Vector2(Sin(angle), -Cos(angle)) * 186,
                         i == 0 ? Ammo.Saw : Ammo.Flare, turn: -Sign(g.Home) * .24f));
                 }
@@ -150,12 +155,12 @@ namespace WingRiot
             else if (g.Type == Corsair)
             {
                 float side = a < 3 || a > 5 ? 1 : -1;
-                f.Fan(p + new Vector2(side * 47, 16), .34f * side, 2, .19f, 180, Ammo.Ember, accent: Ammo.Shell);
+                f.Fan(p + new Vector2(side * 47, 16), .42f * side, 1, .28f, 193, Ammo.Ember, accent: Ammo.Shell);
                 g.Next += 1.92f;
             }
             else if (g.Type == Archer)
             {
-                f.Fan(p, aim, 0, 0, 233, Ammo.Harpoon);
+                f.Fan(p, aim, 0, 0, 262, Ammo.Harpoon);
                 g.Next += 2.18f;
             }
             else

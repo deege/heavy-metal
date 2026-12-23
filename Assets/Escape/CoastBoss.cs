@@ -157,9 +157,14 @@ namespace WingRiot
                 if (volley == 0)
                     f.Fan(p, Atan2(Mark.x - p.x, p.y - Mark.y), 0, 0, 326, Ammo.Harpoon);
                 else if ((volley + cycle) % 2 == (cannon.Side + 1) / 2)
-                    f.Fan(p, -cannon.Side * .19f, 4, .168f, 201, Ammo.Ember, accent: Ammo.Shell);
+                    f.Fan(p, -cannon.Side * .19f, charged ? 4 : 3, .255f, 225, Ammo.Ember, accent: Ammo.Shell);
             }
-            if (volley == 2) f.Fan(Center, 0, 3, .27f, 164, Ammo.Saw);
+            if (volley == 2 && !charged)
+            {
+                // Lightning replaces the center salvo. Keep the middle lane open for the return.
+                for (int i = -3; i <= 3; i++)
+                    if (i != 0) f.Fan(Center, i * .31f, 0, 0, 187, Ammo.Saw);
+            }
             volley++;
         }
 

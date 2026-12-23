@@ -21,7 +21,7 @@ namespace WingRiot
         // Show the opening during the sweep and allow a full crossing from either edge.
         internal float SectionY => 570 - Max(0, Clock - Fire - .55f) * 255;
         internal bool Sections => Gate && SectionY > -50;
-        internal float Spread => Gate ? .225f : .4f;
+        internal float Spread => Gate ? .225f : .34f;
 
         internal Searchlights(bool gate)
         {
@@ -70,7 +70,7 @@ namespace WingRiot
                 volley = 0;
                 cycle++;
             }
-            if (volley < 3 && Clock >= Fire + volley * BurstInterval)
+            if (volley < (Gate ? 2 : 1) && Clock >= Fire + volley * BurstInterval)
             {
                 if (Gate) Shoot(level, -1);
                 Shoot(level, 1);
@@ -83,7 +83,7 @@ namespace WingRiot
 
         void Shoot(Flight level, int side)
         {
-            int pairs = Gate ? 4 : 6;
+            int pairs = Gate ? 3 : 4;
             level.Fan(Lamp(side), Angle(side), pairs, Spread / pairs, 244, Ammo.Flare);
         }
     }

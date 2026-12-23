@@ -14,10 +14,10 @@ namespace WingRiot
         static readonly (Machine lead, Machine wing, Machine tail, Machine left, Machine right)[] Crossings =
         {
             (Kestrel, Emerald, Kestrel, RailPair, PowderTrain),
-            (BoltSkiff, Emerald, Kestrel, VineBow, RailPair),
+            (BoltSkiff, Emerald, MaskOwl, VineBow, RailPair),
             (Magpie, Kestrel, Stinger, RedEngine, PowderTrain),
             (Lunary, Stinger, Emerald, Marksman, VineBow),
-            (Falconer, Magpie, BoltSkiff, RailPair, RedEngine),
+            (Falconer, Magpie, Briar, RailPair, RedEngine),
             (Balloon, Falconer, Kestrel, PowderTrain, Marksman),
             (Magpie, Emerald, Lunary, VineBow, RailPair),
             (MaskOwl, Stinger, Falconer, RedEngine, VineBow),
@@ -88,15 +88,20 @@ namespace WingRiot
             }
             if (beat == 1) Add(wave.lead, lane);
             if (beat == 2 && index % 3 == 1) Add(wave.tail, -370);
+            if (beat == 2 && index >= 2 && index % 3 != 1) Add(index % 2 == 0 ? Balloon : Briar, -220);
             if (beat == (index == 0 ? 5 : 3)) Add(wave.wing, -lane);
             if (beat == 4 && index >= 2) Add(wave.wing, 30);
-            if (beat == 5 && index >= 5) Add(index >= 11 ? wave.tail : wave.lead, 342);
+            if (beat == 5 && index >= 4) Add(index >= 11 ? wave.tail : wave.lead, 342);
             if (beat == 6 && index > 0) Add(wave.tail, -90);
+            if (beat == 7 && index >= 1) Add(index % 2 == 0 ? Lunary : MaskOwl, 165);
             if (beat == 8) Add(wave.lead, -305);
             if (index is 6 or 14) return;
             if (beat == 9 && index >= 3) Add(wave.wing, 230);
+            if (beat == 10 && index >= 7) Add(index % 2 == 0 ? Emerald : Stinger, -165);
             if (beat == 11) Add(wave.tail, 112);
-            if (beat == 12 && index >= 4) Add(wave.tail, -186);
+            if (beat == 11 && index is 2 or 5) Add(Lunary, -197);
+            if (beat == 12 && index >= 1) Add(index < 4 ? Emerald : wave.tail, -186);
+            if (beat == 13 && index >= 7) Add(index % 2 == 0 ? MaskOwl : Balloon, 85);
             if (beat == 14) Add(wave.wing, -lane);
         }
 
@@ -184,7 +189,7 @@ namespace WingRiot
                 };
                 g.Position = new Vector2(x, y);
             }
-            if (t >= g.Next && g.Position.y > 248) Fire(f, g);
+            if (t >= g.Next && g.Position.y > (g.Type == Stinger ? 365 : 248)) Fire(f, g);
             if (f.Touches(g.Position, 27)) f.Damage();
             return g.Position.y > -100 && Abs(g.Position.x) < 720 && t < 9;
         }
@@ -210,7 +215,7 @@ namespace WingRiot
                 float bearing = Bank(g) * Deg2Rad;
                 if (g.Type == Kestrel)
                 {
-                    foreach (int side in Sides) f.Fan(p, bearing + side * .59f, 0, 0, 229, Ammo.Quill);
+                    foreach (int side in Sides) f.Fan(p, bearing + side * .46f, 0, 0, 261, Ammo.Quill);
                     if (CageLifts(f)) f.Fan(p, bearing, 0, 0, 174, Ammo.Quill);
                 }
                 else if (g.Type == Falconer) f.Fan(p, bearing, 0, 0, 449, Ammo.Lance);
@@ -233,22 +238,34 @@ namespace WingRiot
                 Cast(f, new Flight.Bullet(p, bank.normalized * 438, Ammo.Spinner) { Ricochet = true });
             }
             if (g.Type == Balloon)
-                Cast(f, new Flight.Bullet(p, Vector2.down * 104, Ammo.Mine) { Fuse = 1.18f });
+            {
+                // Drift toward the previous rider lane, then open a ring with a gap directly below it.
+                float dx = Clamp((f.Saddle.x - p.x) * .43f, -130, 130);
+                Cast(f, new Flight.Bullet(p, new Vector2(dx, -104), Ammo.Mine) { Fuse = 1.18f });
+            }
             if (g.Type == MaskOwl)
             {
-                g.Next = g.Age + .43f;
+                g.Next = g.Age + .36f;
                 int step = beat % 8;
-                f.Fan(p, Sign(g.Home) * (.34f * Min(step, 8 - step) - .68f), 0, 0, 192, Ammo.Quill);
+                float sweep = Sign(g.Home) * (.34f * Min(step, 8 - step) - .68f);
+                f.Fan(p, sweep, 0, 0, 221, Ammo.Quill);
+                if (PastMarshal(f) && step != 2 && step != 6) f.Fan(p, -sweep, 0, 0, 162, Ammo.Pincer);
             }
             if (g.Type == Lunary)
+            {
+                float drift = Clamp((f.Saddle.x - p.x) * .36f, -125, 125);
                 foreach (int side in Sides)
-                    Cast(f, new Flight.Bullet(p, Vector2.down * (CageLifts(f) ? 161 + 26 * side : 146), Ammo.Crescent)
-                        { Weave = side * 246 });
+                    Cast(f, new Flight.Bullet(p, Vector2.down * (CageLifts(f) ? 195 + 30 * side : 175), Ammo.Crescent)
+                        { Weave = side * 246, Drift = drift });
+            }
             if (g.Type == Briar)
-                Cast(f, new Flight.Bullet(p, new Vector2(-Sign(p.x) * 78, -117), Ammo.Seed) { Fuse = .86f });
+            {
+                float dx = Clamp(f.Saddle.x - p.x, -159, 159);
+                Cast(f, new Flight.Bullet(p, new Vector2(dx, -117), Ammo.Seed) { Fuse = .86f });
+            }
             if (g.Type == Emerald)
                 foreach (int side in Sides)
-                    Cast(f, new Flight.Bullet(p + Vector2.right * (side * 16), new Vector2(side * 136, -143),
+                    Cast(f, new Flight.Bullet(p + Vector2.right * (side * 16), new Vector2(side * 165, -208),
                         Ammo.Pincer, turn: -side * .94f) { TurnDuration = PastMarshal(f) ? 1.48f : 1.21f });
             if (g.Type == RavenLord)
             {
@@ -270,19 +287,19 @@ namespace WingRiot
             if (shot.Style == Ammo.Fork)
             {
                 float a = Atan2(shot.Velocity.x, -shot.Velocity.y);
-                foreach (int side in Sides) f.Fan(p, a + side * .39f, 0, 0, 285, Ammo.Sting);
+                foreach (int side in Sides) f.Fan(p, a + side * .39f, 0, 0, 308, Ammo.Sting);
             }
             else if (shot.Style == Ammo.Seed)
             {
                 int gap = CageLifts(f) ? (int)Sign(shot.Velocity.x) : 0;
                 for (int i = -3; i <= 3; i++)
-                    if (i != gap) Cast(f, new Flight.Bullet(p, new Vector2(i * 61, -76), Ammo.Thorn) { Gravity = 134 });
+                    if (i != gap) Cast(f, new Flight.Bullet(p, new Vector2(i * 61, -146), Ammo.Thorn) { Gravity = 134 });
             }
             else if (shot.Style == Ammo.Mine)
             {
                 int count = PastMarshal(f) ? 10 : 7;
                 for (int i = 0; i < count; i++)
-                    f.Fan(p, (i + .5f) * (2 * PI / count), 0, 0, 153, Ammo.Flare);
+                    f.Fan(p, (i + .5f) * (2 * PI / count), 0, 0, 182, Ammo.Flare);
             }
         }
 
@@ -333,7 +350,7 @@ namespace WingRiot
                 {
                     var origin = Barrel(side);
                     var aim = Mark - origin;
-                    float speed = Aviary.CageLifts(f) ? 236 + 48 * side : 208;
+                    float speed = Aviary.CageLifts(f) ? 268 + 48 * side : 234;
                     f.Fan(origin, Atan2(aim.x, -aim.y), 0, 0, speed, Ammo.Rivet);
                 }
         }

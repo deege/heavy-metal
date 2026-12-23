@@ -25,8 +25,8 @@ namespace WingRiot
             {
                 // Keep aiming at the old saddle position as the bridge scrolls.
                 float aim = Atan2(Mark.x - p.x, p.y - Mark.y);
-                if (Type == Sniper) f.Fan(p, aim, 0, 0, 520, Ammo.Lance);
-                else f.Fan(p, aim, 0, 0, 395, Ammo.Harpoon);
+                if (Type == Sniper) f.Fan(p, aim, 0, 0, 455, Ammo.Lance);
+                else f.Fan(p, aim, 0, 0, 356, Ammo.Harpoon);
                 return;
             }
             if (Type == Basilisk)
@@ -140,7 +140,7 @@ namespace WingRiot
             {
                 // Snapshot the bearing once. Sidestepping beats all three quills.
                 if (beat % 3 == 0) g.Dive = (f.Saddle - g.Muzzle).normalized;
-                Launch(f, new Flight.Bullet(g.Muzzle, g.Dive * 274, Ammo.Harpoon));
+                Launch(f, new Flight.Bullet(g.Muzzle, g.Dive * 237, Ammo.Harpoon));
                 g.Next += beat % 3 == 2 ? 2.1f : .16f;
             }
             else if (g.Type == Organist)
@@ -148,7 +148,7 @@ namespace WingRiot
                 int pipe = beat % 6;
                 int x = (pipe < 3 ? pipe - 3 : pipe - 2) * (int)side;
                 Vector2 port = p + new Vector2(x * 14, -20 + Abs(x) * 4);
-                f.Fan(port, x * .096f, 0, 0, 177 + 18 * pipe, Ammo.Lance);
+                f.Fan(port, x * .096f, 0, 0, 168 + 14 * pipe, Ammo.Lance);
                 g.Next += pipe == 5 ? 1.57f : .16f;
             }
             else if (g.Type == Seraph)
@@ -170,7 +170,7 @@ namespace WingRiot
             else if (g.Type == Reaper)
             {
                 for (int u = -1; u <= 1; u += 2)
-                    Launch(f, new Flight.Bullet(p + new Vector2(u * 31, 23), new Vector2(-u * 157, -244),
+                    Launch(f, new Flight.Bullet(p + new Vector2(u * 31, 23), new Vector2(-u * 157, -220),
                         Ammo.Saw, turn: u * 1.46f) { TurnDuration = 2.2f });
                 g.Next += 2.86f;
             }

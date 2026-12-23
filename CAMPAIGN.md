@@ -25,10 +25,26 @@ Increase what the player has to read. Give each new threat a distinct cue and le
 | Chapter | Place | Mid-boss | Final boss |
 |---|---|---|---|
 | 6. Screaming for Vengeance | Chain Forge | Stamping Press throws sparks on each strike. Attack between drops. | The Forgemaster swings a glowing chain over furnace fire and signals a late reversal. |
-| 7. Hammer to Fall | The Aviary | Rail Marshal slides gun platforms in opposite directions, moving the gap. | The Jailer rotates cage guns, then aims at the moving gap. Defeat frees the first bats. |
+| 7. Hammer to Fall | The Aviary | Rail Marshal slides gun platforms in opposite directions, moving the gap. | After three single volleys, opposite cages fire together. At half health the Jailer also marks the rider with his key. Defeat frees the first bats. |
 | 8. The Temples of Syrinx | Sci-fi temples | Temple Sentinel sweeps a beam across an expanding ring. | The Three Cores sweep, emit rings and aim bursts. Destroy them in any order. Surviving cores accelerate and lost attacks stay gone. |
 | 9. The Last in Line | Warden’s Keep | The Last Ward closes barricades against rear fire. Preview the next opening before the current one shuts. | The Chief Warden sends an armored bat through narrowing volleys. Shoot the harness to free it and open the mountain. |
 | 10. Bat Out of Hell | The Black Roost | The Counterweight Guardian fires through alternating shutters. Its defeat leaves the gate closing. | The Roost Gate combines aimed fire, rings and closing lanes. Each broken lock opens space and reveals another mechanism until the swarm escapes. |
+
+## Difficulty through the Aviary
+
+Run `CampaignBalanceTests.MeasureRoute` in EditMode for a comparable flight through each chapter. The pilot holds fire, moves horizontally and skips bombs to keep the optional Queen out of the comparison. Each chapter starts with four lives.
+
+| Chapter | What to learn | Visible shots P95 | Travel P10 | Opening P10 |
+|---|---|---:|---:|---:|
+| Escape | Move when the beam stops and return through the gate | 22 | 1.63 s | 186 |
+| Bad to the Bone | Follow the opening between drifting pairs | 22 | 1.40 s | 178 |
+| Hell’s Bells | Read the answer to each volley before crossing | 38 | 1.32 s | 174 |
+| Ridin’ the Storm Out | Leave the lightning lane during a broadside | 28 | 1.32 s | 147 |
+| Self Control | Let the faster reflection pass before reversing | 40 | 1.22 s | 157 |
+| Screaming for Vengeance | Time the second wave and duck the reversing chain | 31 | 1.10 s | 146 |
+| Hammer to Fall | Follow the moving gap until the key forces a change | 28 | 1.08 s | 144 |
+
+These are offline simulation results. P95 shows the 95th percentile of visible hostile rounds. P10 shows the faster or narrower tenth of observations. Travel measures projectile age on downward crossings of y = 160 and excludes advance warnings. Opening measures the widest horizontal space near the saddle that stayed clear of bullets for half a second, in 1280 × 800 game units. It accounts for the saddle hitbox and excludes enemies, lightning, gates and chains. Use playtests to judge how readable the combined hazards feel.
 
 ## Original chapter palettes
 

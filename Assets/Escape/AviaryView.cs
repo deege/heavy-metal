@@ -121,8 +121,8 @@ namespace WingRiot
                 {
                     var p = duel.Cage(i);
                     if ((p.y >= duel.Center.y) != (layer == 0)) continue;
-                    float until = i == duel.Active ? duel.Until : 10;
-                    float since = i == (duel.Active + 2) % 6 ? 2.6f - duel.Until : 10;
+                    float until = duel.Charging(i) ? duel.Until : 10;
+                    float since = duel.Recoiling(i) ? 2.6f - duel.Until : 10;
                     int frame = Aviary.Pose(duel.Age, i * .17f, 13, until, since);
                     Draw(fleet[CageGun][frame], p, 122, 122, layer == 0 ? Color.gray : Color.white);
                     if (until < .76f)

@@ -162,14 +162,14 @@ namespace WingRiot
                 int side = beat == 0 ? Lead : Final && beat == 1 ? 0 : -Lead;
                 if (Phase < Strike(side)) return;
                 f.Toll++;
-                f.Fan(Tower(side), -side * .48f, Final ? 4 : 3, .229f, 191, Ammo.Pulse, accent: Ammo.Ember);
+                f.Fan(Tower(side), -side * .48f, Final && side != 0 ? 2 : 3, .28f, 168, Ammo.Pulse, accent: Ammo.Ember);
                 beat++;
             }
             else if (Final && beat == 3 && Phase >= TollAt)
             {
                 f.Toll++;
-                for (int i = 0; i < 28; i++)
-                    f.Fan(Target, (i + .5f) * PI / 14, 0, 0, 126, i % 4 == 0 ? Ammo.Tempest : Ammo.Pulse);
+                for (int i = 0; i < 18; i++)
+                    f.Fan(Target, (i + .5f) * PI / 9, 0, 0, 126, i % 4 == 0 ? Ammo.Tempest : Ammo.Pulse);
                 beat++;
             }
             else if (Unbound && beat == 4 && Phase >= EchoAt)
@@ -202,7 +202,8 @@ namespace WingRiot
             if (!Open) burst = 0;
             else if (burst < 4 && Phase >= 1.44f + burst * .68f)
             {
-                f.Fan(Target, -Side * (.45f - .21f * burst), 3, .265f, 207, Ammo.Flare, accent: Ammo.Shell);
+                // The leading pass shows the sweep. The return fills in its outer lanes.
+                f.Fan(Target, -Side * (.45f - .21f * burst), Age < 5 ? 2 : 3, .36f, 209, Ammo.Flare, accent: Ammo.Shell);
                 burst++;
             }
         }

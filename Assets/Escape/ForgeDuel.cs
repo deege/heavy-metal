@@ -26,7 +26,7 @@ namespace WingRiot
             {
                 float a = .16f * i;
                 if (Abs(a - Gap) < .18f) continue;
-                f.Fan(Anvil, a, 0, 0, 176, i % 3 == 0 ? Ammo.Shell : Ammo.Flare);
+                f.Fan(Anvil, a, 0, 0, strokes < 2 || i % 3 == 0 ? 176 : 216, i % 3 == 0 ? Ammo.Shell : Ammo.Flare);
             }
             strokes++;
         }
@@ -74,7 +74,9 @@ namespace WingRiot
                 if (Return)
                     x = Phase < 2.65f ? SmoothStep(442, -91, InverseLerp(1.05f, 2.65f, Phase))
                         : SmoothStep(-91, 442, InverseLerp(3.46f, 5, Phase));
-                return new Vector2(x * Side, (Return ? 135 : 186) + 65 * Pow(x / 442, 2));
+                // The return stroke lifts clear of the starting lane as the brake releases.
+                float low = Return ? SmoothStep(135, 186, InverseLerp(3.46f, 3.84f, Phase)) : 186;
+                return new Vector2(x * Side, low + 65 * Pow(x / 442, 2));
             }
         }
 

@@ -237,6 +237,33 @@ namespace WingRiot
             Assert.That(Vector2.Distance(first, f.Bullets[0].Origin), Is.GreaterThan(106));
         }
 
+        /// <summary>After the first circuit, the opposite cage joins each shot with its own warning.</summary>
+        [Test]
+        public void AllSixCagesWarnAndRecoil()
+        {
+            var f = new Flight(7);
+            var jail = new Jailbreak();
+            var guns = new HashSet<int>();
+            for (int shot = 0; shot < 6; shot++)
+            {
+                while (jail.Until > .5f) jail.Tick(f);
+                var warned = new List<int>();
+                for (int i = 0; i < 6; i++)
+                    if (jail.Charging(i)) warned.Add(i);
+                Assert.That(warned.Count, Is.EqualTo(shot < 3 ? 1 : 2));
+                f.Muzzles.Clear();
+                for (int tick = 0; tick < 65 && f.Muzzles.Count == 0; tick++) jail.Tick(f);
+                Assert.That(f.Muzzles.Count, Is.EqualTo(warned.Count));
+                foreach (int i in warned)
+                {
+                    guns.Add(i);
+                    Assert.That(jail.Recoiling(i), Is.True);
+                    Assert.That(f.Muzzles.Exists(m => m.position == jail.Cage(i) + Vector2.down * 42), Is.True);
+                }
+            }
+            Assert.That(guns.Count, Is.EqualTo(6));
+        }
+
         /// <summary>Verify a real loss and a fresh, immediate retry from the seventh chapter.</summary>
         [Test]
         public void RetryAviary()

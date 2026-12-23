@@ -540,7 +540,9 @@ namespace WingRiot
             Assert.That(boss.Angle(1), Is.EqualTo(aim));
             Assert.That(boss.LensPose(1), Is.EqualTo(locked));
             Assert.That(boss.Recoil, Is.GreaterThan(.85f));
-            Vector2 center = level.Bullets[gate ? 13 : 6].Velocity.normalized;
+            int perLamp = gate ? 7 : 9;
+            Assert.That(level.Bullets.Count, Is.EqualTo(perLamp * level.Muzzles.Count));
+            Vector2 center = level.Bullets[level.Bullets.Count - 1 - perLamp / 2].Velocity.normalized;
             Assert.That(Vector2.Distance(center, new Vector2(Mathf.Sin(aim), -Mathf.Cos(aim))), Is.LessThan(.001f));
             if (!gate) return;
             Assert.That(boss.Open, Is.False);

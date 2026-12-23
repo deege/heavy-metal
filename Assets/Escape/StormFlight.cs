@@ -93,7 +93,7 @@ namespace WingRiot
             else if (g.Beat < 6 && t >= .52f + g.Beat / 3 * 2.13f + g.Beat % 3 * .24f)
             {
                 // The moving guns rake the lane in two three-shot bursts.
-                f.Fan(g.Muzzle, -side * (g.Beat < 3 ? .4f : -.19f), 0, 0, 269, Ammo.Lance);
+                f.Fan(g.Muzzle, -side * (g.Beat < 3 ? .4f : -.19f), 0, 0, 289, Ammo.Lance);
                 g.Beat++;
             }
             return true;

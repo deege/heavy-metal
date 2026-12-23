@@ -30,16 +30,18 @@ namespace WingRiot
             for (int i = -8; i <= 8; i++)
             {
                 float x = i * 76;
-                if (Abs(x - Gap) < (volleys <= 2 ? 178 : 110)) continue;
+                if (Abs(x - Gap) < (volleys == 1 ? 178 : 110)) continue;
                 var p = Gun(x < Gap ? -1 : 1) + Vector2.down * 48;
-                var shot = new Vector2(x - p.x, 115 - p.y) / 2.13f;
+                // Keep the same gap at saddle height while the light slugs arrive first.
+                float travel = volleys <= 2 || i % 3 == 0 ? 2.13f : 1.72f;
+                var shot = new Vector2(x - p.x, 115 - p.y) / travel;
                 Aviary.Cast(f, new Flight.Bullet(p, shot, i % 3 == 0 ? Ammo.Shell : Ammo.Rivet));
             }
         }
     }
 
-    /// <summary>The six guns rotate continuously. In the second half, the key marks the rider
-    /// while the preceding fan is still descending.</summary>
+    /// <summary>Pair the opposing guns after the first three volleys. At half health the key
+    /// also marks the rider while the preceding fan is still descending.</summary>
     internal sealed class Jailbreak : Duel
     {
         internal Jailbreak() : base("THE JAILER", true, 228) { }
@@ -53,7 +55,11 @@ namespace WingRiot
         internal Vector2 Mark { get; private set; }
         internal bool Tracking => marked && Phase >= 2;
         internal override string Cue => Tracking ? "LEAVE THE MARK" : "BREAK THE LOCK";
-        internal int Active => (volley * 4 + 4) % 6;
+        static int Lead(int shot) => (shot * 4 + 4) % 6;
+        static int Opposite(int shot) => (Lead(shot) + 3) % 6;
+        static bool Fires(int i, int shot) => i == Lead(shot) || shot >= 3 && i == Opposite(shot);
+        internal bool Charging(int i) => Fires(i, volley);
+        internal bool Recoiling(int i) => volley > 0 && Fires(i, volley - 1);
         internal float Until => 1.71f + volley * 2.6f - Age;
         int volley;
         bool marked;
@@ -68,7 +74,7 @@ namespace WingRiot
         {
             if (Until <= 0)
             {
-                var p = Cage(Active) + Vector2.down * 42;
+                var p = Cage(Lead(volley)) + Vector2.down * 42;
                 float a = Atan2(-p.x, p.y - 102);
                 // Alternating weights stretch out the cage fan as the key joins the fight.
                 for (int i = -5; i <= 5; i++)
@@ -76,6 +82,15 @@ namespace WingRiot
                     bool heavy = i % 2 == 0;
                     float speed = Pursuing && !heavy ? 218 : 167;
                     f.Fan(p, a + i * .172f, 0, 0, speed, heavy ? Ammo.Rivet : Ammo.Quill);
+                }
+                // After one circuit, the opposite cage fires across the first fan.
+                // Leave its center empty so a rider can follow the opening until the key locks.
+                if (volley >= 3)
+                {
+                    var opposite = Cage(Opposite(volley)) + Vector2.down * 42;
+                    float cross = Atan2(-opposite.x, opposite.y - 124);
+                    for (int i = -3; i <= 3; i++)
+                        if (i != 0) f.Fan(opposite, cross + i * .215f, 0, 0, 192, Ammo.Pincer);
                 }
                 volley++;
                 if (Pursuing)

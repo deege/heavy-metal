@@ -70,14 +70,17 @@ namespace WingRiot
             void Spawn(Machine type, int x) => f.Guards.Add(Flight.Guard.Spawn(type, x * side));
             if (beat == 1) Spawn(wave.lead, lane);
             if (beat == 2 && deck % 3 == 0) Spawn(wave.rear, -336);
-            if (beat == 5 && deck >= 3) Spawn(wave.escort, -362);
+            if (beat == 2 && deck >= 7 && deck % 3 != 0) Spawn(Riveter, -180);
             if (beat == 3 || beat == 9) Spawn(wave.escort, beat == 3 ? -lane : 204);
             if (beat == 4 && deck >= 2) Spawn(wave.escort, 52);
+            if (beat == 5 && deck >= 3) Spawn(wave.escort, -362);
             if (beat == 6) Spawn(wave.rear, -96);
-            if (beat == 7 && deck > 0) Spawn(wave.lead, 330);
+            if (beat == 7 && deck > 0) Spawn(deck == 2 ? Riveter : wave.lead, 330);
+            if (beat == 8 && deck is >= 7 and < 14) Spawn(deck % 2 == 0 ? Bellows : TongHawk, -228);
             if (deck is 6 or 14) return;
-            if (beat == 10 && deck >= 2) Spawn(wave.lead, -78);
+            if (beat == 10 && deck >= 3) Spawn(wave.lead, -78);
             if (beat == 11) Spawn(wave.rear, -280);
+            if (beat == 12 && deck >= 7) Spawn(ChainHarrier, 195);
             if (beat == 13) Spawn(wave.escort, 80);
             if (beat == 14 && deck >= 7) Spawn(wave.rear, -165);
         }
@@ -169,7 +172,7 @@ namespace WingRiot
                 if (g.Type is Bellows or ChainHarrier)
                     y = 870 - 270 * Min(a, 1) - 61 * Max(0, a - 1) - 160 * Max(0, a - 4);
                 g.Position = g.Type == QuenchWitch ? RiderPath(g.Home, a) : new Vector2(x, y);
-                if (g.Position.y > 235 && a >= g.Next) Fire(f, g, side);
+                if (g.Position.y > 305 && a >= g.Next) Fire(f, g, side);
             }
             if (g.Position.y < -96 || Abs(g.Position.x) > 726 || a > 9) return false;
             if (f.Touches(g.Position, 27)) f.Damage();
@@ -193,16 +196,16 @@ namespace WingRiot
             {
                 for (int i = -1; i <= 1; i += 2)
                     BellTowers.Launch(f, new Flight.Bullet(Socket(g, i),
-                        new Vector2(i * 162, -180), Ammo.Saw, turn: -i * 1.2f) { TurnDuration = 1.15f });
+                        new Vector2(i * 162, -207), Ammo.Saw, turn: -i * 1.2f) { TurnDuration = 1.15f });
             }
             if (g.Type == Bellows)
             {
-                f.Fan(p, 0, 2, .28f, 114 + beat * 47, Ammo.Flare);
+                f.Fan(p, 0, 2, .28f, 136 + beat * 52, Ammo.Flare);
                 g.Next = beat < 2 ? g.Age + .48f : 10;
             }
             if (g.Type == CinderImp)
                 BellTowers.Launch(f, new Flight.Bullet(p, new Vector2(-side * 96, 35),
-                    Ammo.Shell) { Gravity = 248, Fuse = 1.25f });
+                    Ammo.Shell) { Gravity = 248, Fuse = p.y > 420 ? 1.25f : .76f });
             if (g.Type == SlagRay)
             {
                 BellTowers.Launch(f, new Flight.Bullet(p, Vector2.down * 14, Ammo.Ember) { Gravity = 152 });
@@ -212,12 +215,14 @@ namespace WingRiot
                 BellTowers.Launch(f, new Flight.Bullet(p, new Vector2(Sin(aim), -Cos(aim)) * 262,
                     Ammo.Saw) { Recall = 1.43f });
             if (g.Type == Leech)
-                BellTowers.Launch(f, new Flight.Bullet(p, Vector2.down * 175, Ammo.Pearl) { Weave = 164 });
+                BellTowers.Launch(f, new Flight.Bullet(p, Vector2.down * 194, Ammo.Pearl) { Weave = 186 });
             if (g.Type == QuenchWitch)
             {
+                // Split while the rider can still see both branches above the starting lane.
+                float fuse = Clamp((p.y - 265) / 105, .46f, 1.3f);
                 f.Muzzles.Add((p, f.Time, Ammo.Pulse));
                 for (int i = -1; i <= 1; i++)
-                    f.Bullets.Add(new Flight.Bullet(p, new Vector2(i * 105, -105), Ammo.Pulse) { Fuse = 1.3f });
+                    f.Bullets.Add(new Flight.Bullet(p, new Vector2(i * 105, -105), Ammo.Pulse) { Fuse = fuse });
             }
             if (g.Type == SparkWheel)
             {
@@ -256,7 +261,7 @@ namespace WingRiot
             if (Type == RailRam)
                 f.Fan(Muzzle, 0, 0, 0, 318, Ammo.Pearl);
             if (Type == Ladle)
-                BellTowers.Launch(f, new Flight.Bullet(Muzzle, (Mark - Muzzle) * .72f, Ammo.Shell) { Fuse = 1.15f });
+                BellTowers.Launch(f, new Flight.Bullet(Muzzle, (Mark - Muzzle) * .72f, Ammo.Shell) { Fuse = .74f });
             if (Type == Sluice)
             {
                 f.Muzzles.Add((Muzzle, f.Time, Ammo.Pulse));

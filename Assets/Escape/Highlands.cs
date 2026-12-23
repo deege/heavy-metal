@@ -110,12 +110,14 @@ namespace WingRiot
             void Send(int index, int lane) => f.Guards.Add(Flight.Guard.Spawn(group[index], lane));
             if (beat == 1 || beat == 3) Send(0, beat == 1 ? x : -x);
             if (beat == 5) Send(1, -side * 170);
-            if (beat == 6 && row > 0) Send(1, side * 230);
+            // Let the first call finish before its answer. In the gorge the wings fire in pairs.
+            if (beat == 6 && (Gorge ? row > 0 : row >= 7 && row % 2 == 0)) Send(1, side * 230);
             if (beat == 8) Send(2, side * 54);
-            if (beat == 10 && row > 1) Send(0, -side * 365);
+            if (beat == 10 && (Gorge ? row > 1 : row > 3 && row % 2 == 0)) Send(0, -side * 365);
             if (row == 6 || row == 14) return;
             if (beat == 12) Send(2, side * 292);
-            if (beat == 13 && row >= 7) Send(1, -x);
+            if (beat == 13 && row >= 7 && (Gorge || row % 2 == 1)) Send(1, -x);
+            if (Gorge && row is >= 8 and < 13 && beat == 14) Send(2, -side * 195);
         }
 
         /// <summary>Small dragons strafe through a shallow dive. Stone gargoyles stoop to fire.</summary>
