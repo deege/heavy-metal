@@ -220,6 +220,7 @@ namespace WingRiot
             internal Vector2 Dive, Velocity;
             internal const float DiveTime = 1.65f;
             internal const float TowerPeriod = 1.7f, BellPeriod = 2.4f;
+            internal const float PatrolPeriod = 1.32f, MothPeriod = .43f;
             const float FirstShot = .97f;
 
             /// <summary>Use the same launch timing and durability for fliers on both routes.</summary>
@@ -289,7 +290,7 @@ namespace WingRiot
                 Position = new Vector2(Home + Sign(Home) * 100 * turn * turn, 864 - Age * (198 - 34 * Age));
             }
 
-            /// <summary>Both fixed barrels follow the bank. Only the outer vanes flap.</summary>
+            /// <summary>The gun slides return to these points on release, including the bank angle.</summary>
             internal Vector2 WingGun(int side)
             {
                 float angle = Tilt * Deg2Rad;
@@ -575,7 +576,7 @@ namespace WingRiot
                 {
                     // A slow dotted trail follows the S-curve instead of tracking the saddle.
                     Fan(guard.Muzzle, 0, 0, 0, 165, Ammo.Pulse);
-                    guard.Next += .43f;
+                    guard.Next += Guard.MothPeriod;
                     continue;
                 }
                 if (guard.Type == Machine.Bell)
@@ -585,7 +586,7 @@ namespace WingRiot
                     Fan(guard.Position, .59f, 1, .29f, 178, Ammo.Pulse, guard.Muzzle);
                     continue;
                 }
-                guard.Next += tower ? Guard.TowerPeriod : 1.32f;
+                guard.Next += tower ? Guard.TowerPeriod : Guard.PatrolPeriod;
                 if (mounted)
                 {
                     // Parallel shots leave the aimed line open between the guns.

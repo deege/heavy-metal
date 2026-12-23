@@ -14,6 +14,7 @@ namespace WingRiot
         readonly Sprite[] rider = new Sprite[24];
         readonly Sprite[] winch, sentry, optics, skiff, drone, tower, bell, gargoyle, harrier;
         readonly Sprite[] maiden, imp, moth;
+        readonly Sprite[] iris, portcullis, kegs;
         readonly Dictionary<Machine, Sprite[]> prisonFliers = new();
         readonly Dictionary<Machine, Sprite[]> gorgeFliers = new();
         readonly Sprite chevron;
@@ -65,6 +66,9 @@ namespace WingRiot
             winch = Frames("Gatekeeper", 16);
             sentry = Frames("Sentry", 16);
             optics = Frames("Optic", 17);
+            iris = GridFrames(art["EscapeIrisStrip"].texture, 5);
+            portcullis = GridFrames(art["Portcullis"].texture, 4, 2);
+            kegs = GridFrames(art["EscapeFuseStrip"].texture, 4, 2);
             for (int i = 0; i < gateEnds.Length; i++)
                 gateEnds[i] = Sprite.Create(winch[0].texture, new Rect(i * 880, 0, 400, 392),
                     new Vector2(.5f, .5f), 1, 0, SpriteMeshType.FullRect);
@@ -163,6 +167,9 @@ namespace WingRiot
             UnityEngine.Object.Destroy(jet.texture);
             UnityEngine.Object.Destroy(jet);
             foreach (var end in gateEnds) UnityEngine.Object.Destroy(end);
+            foreach (var frame in iris) UnityEngine.Object.Destroy(frame);
+            foreach (var frame in portcullis) UnityEngine.Object.Destroy(frame);
+            foreach (var frame in kegs) UnityEngine.Object.Destroy(frame);
             UnityEngine.Object.Destroy(soot.texture);
             UnityEngine.Object.Destroy(soot);
             foreach (var frame in fireball) UnityEngine.Object.Destroy(frame);
@@ -266,7 +273,8 @@ namespace WingRiot
                 if (BombRun.Rooms[(int)depot.World.y / 800] == "Lift" && depot.World.y % 800 < 550) Gantry(p.y, dim);
                 if (!depot.Wrecked)
                     Draw(halo, p + new Vector2(4, -29), 145, 38, new Color(0, 0, 0, .9f));
-                Draw(art[depot.Wrecked ? "Crater" : "EscapePowder"], p, 98, 84);
+                int fuse = (int)(level.Time * 16 + depot.World.y * .037f) % kegs.Length;
+                Draw(depot.Wrecked ? art["Crater"] : kegs[fuse], p, 98, 84);
                 if (depot.Wrecked) BurningDepot(p, level.Time - depot.Ignited);
             }
             foreach (var bridge in ground.Bridges) DrawPatrol(bridge, level.Time);
@@ -292,18 +300,22 @@ namespace WingRiot
                 Draw(art["EscapeGantry"], new Vector2(x, y), 320, 64, tint);
         }
 
-        /// <summary>Anchor the shutter and clapper to release, and play the last six dive poses just once.</summary>
-        internal static int GuardPose(Flight.Guard guard)
+        /// <summary>Match the prison weapon poses to release without changing the flight cycles in later chapters.</summary>
+        internal static int GuardPose(Flight.Guard guard, int chapter = 1)
         {
             float age = guard.Age;
             int offset = guard.Home < 0 ? 5 : 0;
             return guard.Type switch
             {
+                Machine.Skiff or Machine.Drone or Machine.Harrier when chapter == 1 =>
+                    RoundToInt(Repeat((age - guard.Next) / Flight.Guard.PatrolPeriod, 1) * 16) % 16,
+                Machine.Moth when chapter == 1 => RoundToInt(Repeat((age - guard.Next) / Flight.Guard.MothPeriod, 1) * 16) % 16,
+                Machine.Imp when chapter == 1 => RoundToInt(Repeat((age - guard.Next) / Flight.Guard.HopPeriod, 1) * 16) % 16,
                 Machine.Tower => RoundToInt(Repeat((age - guard.Next) / Flight.Guard.TowerPeriod, 1) * 16) % 16,
                 Machine.Maiden => RoundToInt(Repeat(-guard.UntilShell / Flight.Guard.DoorPeriod, 1) * 16) % 16,
                 Machine.Imp => RoundToInt(Repeat((age - guard.Next) / Flight.Guard.HopPeriod, 1) * 32) % 16,
                 Machine.Moth => ((int)(age * 28) + offset) % 16,
-                Machine.Bell => RoundToInt(Repeat((age - guard.Next) * 2 / Flight.Guard.BellPeriod, 1) * 16) % 16,
+                Machine.Bell => RoundToInt(Repeat((age - guard.Next) / Flight.Guard.BellPeriod, 1) * 16) % 16,
                 Machine.Gargoyle => age < Flight.Guard.DiveTime
                     ? FloorToInt(Repeat((age - Flight.Guard.DiveTime) * 24, 16)) % 16
                     : Min(21, 16 + FloorToInt((age - Flight.Guard.DiveTime) * 24)),
@@ -327,7 +339,7 @@ namespace WingRiot
                 Machine.Harrier => harrier,
                 _ => skiff
             };
-            Sprite image = frames[GuardPose(guard)];
+            Sprite image = frames[GuardPose(guard, chapter)];
             if (guard.Dive != Vector2.zero && guard.Age < Flight.Guard.DiveTime)
             {
                 float angle = Atan2(guard.Dive.x, -guard.Dive.y) * Rad2Deg;
@@ -407,8 +419,10 @@ namespace WingRiot
         /// <summary>The lens turns independently around the shared lamp and projectile origin.</summary>
         void DrawOptic(Searchlights boss, int side)
         {
-            float scale = (boss.Gate ? .47f : .45f) * (1 - .16f * boss.Recoil);
-            Draw(optics[boss.LensPose(side)], boss.Lamp(side), 384 * scale, 328 * scale);
+            float scale = boss.Gate ? .47f : .45f;
+            int frame = boss.IrisFrame(side);
+            var image = frame < 0 ? optics[boss.LensPose(side)] : iris[frame];
+            Draw(image, boss.Lamp(side), 384 * scale, 328 * scale);
         }
 
         void RenderBoss(Searchlights boss)
@@ -422,17 +436,19 @@ namespace WingRiot
             if (boss.Gate)
             {
                 DrawOptic(boss, -1);
+                float lift = boss.GuardLift;
+                Draw(portcullis[RoundToInt(lift * 7)], boss.Center + Vector2.up * (71 * lift), 124, 112);
                 if (boss.Open)
                 {
                     Draw(halo, boss.Center, 184, 184, new Color(1, .48f, .22f, .6f));
                     Draw(ring, boss.Center, 130, 130, new Color(1, .9f, .51f));
                     Draw(ring, boss.Center, 138, 138, new Color(1, .4f, .1f));
                 }
-                else Draw(art["Portcullis"], boss.Center, 124, 112);
                 if (boss.Sections)
                 {
+                    int teeth = RoundToInt(4 * (1 - InverseLerp(Searchlights.Lock, Searchlights.Fire, boss.Clock)));
                     for (int x = -576; x <= 576; x += 144)
-                        if (x != boss.Gap) Draw(art["Portcullis"], new Vector2(x, boss.SectionY), 144, 96);
+                        if (x != boss.Gap) Draw(portcullis[teeth], new Vector2(x, boss.SectionY), 144, 96);
                 }
                 if (boss.Warning) Warning(boss, -1);
             }

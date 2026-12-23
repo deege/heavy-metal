@@ -7,7 +7,7 @@ namespace WingRiot
     internal sealed class Searchlights
     {
         internal const float Lock = 1.25f, Fire = 1.95f;
-        const float BurstInterval = .24f;
+        const float BurstInterval = .24f, Expose = 3, Close = 6.1f;
         float Period => Gate ? 6.4f : 3.65f;
         internal readonly bool Gate;
         internal readonly int MaxHealth;
@@ -15,7 +15,10 @@ namespace WingRiot
         internal float Clock, Hit;
         int cycle, volley;
         internal bool Warning => Clock < Fire;
-        internal bool Open => !Gate || (Clock >= 3 && Clock < 6.1f);
+        internal bool Open => !Gate || (Clock >= Expose && Clock < Close);
+        /// <summary>Lift the winch guard before the vulnerable window and lower it after the last hittable frame.</summary>
+        internal float GuardLift => SmoothStep(0, 1, InverseLerp(Expose - .32f, Expose, Clock))
+            * (1 - SmoothStep(0, 1, InverseLerp(Close, Period, Clock)));
         internal int Gap => cycle % 3 == 2 ? 0 : cycle % 3 == 0 ? 144 : -144;
         internal Vector2 Center => new(Gate ? 0 : (cycle % 2 == 0 ? 1 : -1) * 112 * Cos(PI * Min(Clock, Lock) / Lock), 658);
         // Show the opening during the sweep and allow a full crossing from either edge.
@@ -46,6 +49,20 @@ namespace WingRiot
 
         /// <summary>Retract the lens on each shot, keeping the light origin fixed.</summary>
         internal float Recoil => volley == 0 ? 0 : Clamp01(1 - (Clock - Fire - (volley - 1) * BurstInterval) / .16f);
+
+        /// <summary>Use the sweep sprites outside a burst. Each shutter row has the five locked lens bearings.</summary>
+        internal int IrisFrame(int side)
+        {
+            float remaining = Fire + volley * BurstInterval - Clock;
+            int row;
+            if (Recoil > 0) row = Recoil > .5f ? 3 : 4;
+            else if (volley < (Gate ? 2 : 1) && remaining < .39f)
+                row = remaining > .26f ? 0 : remaining > .13f ? 1 : 2;
+            else return -1;
+
+            int column = LensPose(side) switch { 5 => 0, 6 => 1, 8 => 2, 10 => 3, 11 => 4, _ => -1 };
+            return column < 0 ? -1 : 5 * row + column;
+        }
 
         internal float Angle(int side)
         {

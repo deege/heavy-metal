@@ -330,13 +330,18 @@ namespace WingRiot
             Assert.That(guard.Position.y, Is.LessThan(635));
         }
 
-        /// <summary>Updating the next shot must leave the open shutter and centred clapper on frame zero.</summary>
-        [TestCase(false)]
-        [TestCase(true)]
-        public void MechanismMeetsMuzzleAtRelease(bool bell)
+        /// <summary>Both the first shot and the next volley must leave the weapon on its release pose.</summary>
+        [TestCase("Tower")]
+        [TestCase("Bell")]
+        [TestCase("Skiff")]
+        [TestCase("Drone")]
+        [TestCase("Harrier")]
+        [TestCase("Imp")]
+        [TestCase("Moth")]
+        public void MechanismMeetsMuzzleAtRelease(string name)
         {
             var level = new Flight();
-            var guard = new Flight.Guard { Type = bell ? Machine.Bell : Machine.Tower, Next = .97f };
+            var guard = Flight.Guard.Spawn(System.Enum.Parse<Machine>(name), 120);
             level.Guards.Add(guard);
             for (int shot = 0; shot < 2; shot++)
             {
@@ -520,6 +525,48 @@ namespace WingRiot
             {
                 Object.DestroyImmediate(image);
             }
+        }
+
+        /// <summary>Check both sweeps and all three gate gaps, including the second shot of each double burst.</summary>
+        [TestCase(false, 2)]
+        [TestCase(true, 3)]
+        public void ShuttersStayOnTheLockedBearing(bool gate, int cycles)
+        {
+            var level = new Flight();
+            var boss = new Searchlights(gate);
+            int[] bearings = { 5, 6, 8, 10, 11 };
+            int count = 0;
+            for (int pass = 0; pass < cycles; pass++)
+            {
+                Assert.That(boss.IrisFrame(1), Is.EqualTo(-1));
+                do
+                {
+                    level.Muzzles.Clear();
+                    boss.Tick(level);
+                    if (gate && boss.Open) Assert.That(boss.GuardLift, Is.EqualTo(1));
+                    bool fired = level.Muzzles.Count > 0;
+                    if (fired) count++;
+                    for (int side = 1; side >= (gate ? -1 : 1); side -= 2)
+                    {
+                        int frame = boss.IrisFrame(side);
+                        if (fired) Assert.That(frame, Is.InRange(15, 19));
+                        if (frame < 0) continue;
+                        Assert.That(frame, Is.LessThan(25));
+                        Assert.That(bearings[frame % 5], Is.EqualTo(boss.LensPose(side)));
+                    }
+                } while (boss.Clock > 0);
+            }
+            Assert.That(count, Is.EqualTo(cycles * (gate ? 2 : 1)));
+        }
+
+        /// <summary>Each packed frame keeps the original camera and pivot dimensions.</summary>
+        [TestCase("EscapeIrisStrip", 1920, 1640)]
+        [TestCase("EscapeFuseStrip", 992, 424)]
+        [TestCase("Portcullis", 1152, 384)]
+        public void PrisonMechanismSheetsKeepTheirFrameSize(string name, int width, int height)
+        {
+            var sheet = Resources.Load<Texture2D>("Art/" + name);
+            Assert.That((sheet.width, sheet.height), Is.EqualTo((width, height)));
         }
 
         /// <summary>Checks lock timing, projectile direction and the gate path.</summary>
