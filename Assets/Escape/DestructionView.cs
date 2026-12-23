@@ -119,15 +119,16 @@ namespace WingRiot
                 }
                 bool depot = type is Machine.Depot or Machine.Ballista or Machine.Mortar or Machine.Scorpion or Machine.Oracle
                     or Machine.Watchman or Machine.Brazier or Machine.Capstan or Machine.Basilisk or Machine.Sniper
-                    or Machine.Rampart or Machine.Alchemist or Machine.Wagon or Machine.Battery or Machine.Lobber;
+                    or Machine.Rampart or Machine.Alchemist or Machine.Wagon or Machine.Battery or Machine.Lobber
+                    or Machine.RailRam or Machine.Ladle or Machine.NailBattery or Machine.WinchGuard or Machine.Sluice or Machine.FuseCart;
                 Vector2 center = depot ? level.Ground.OnScreen(position) : position;
-                if (type is Machine.Depot or Machine.Wagon && age < .36f)
+                if (type is Machine.Depot or Machine.Wagon or Machine.FuseCart && age < .36f)
                 {
                     float t = age / .36f;
                     float diameter = 2 * BombRun.KegRadius * (1 - (1 - t) * (1 - t));
                     Draw(ring, center, diameter, diameter, new Color(1, .63f, .22f, 1 - t * t));
                 }
-                float scale = type is Machine.Gatekeeper or Machine.Leviathan or Machine.Queen or Machine.Sanctum ? 1.85f : type == Machine.Sentry ? 1.5f : depot ? 1.2f : 1;
+                float scale = type is Machine.Gatekeeper or Machine.Leviathan or Machine.Queen or Machine.Sanctum or Machine.StampingPress or Machine.Forgemaster ? 1.85f : type == Machine.Sentry ? 1.5f : depot ? 1.2f : 1;
                 float seed = born * 13 + position.x * .31f;
                 if (!depot && age < .42f)
                     Illuminate(center, Ammo.Bomb, (180 + age * 128) * scale, Pow(1 - age / .42f, 2));
@@ -157,7 +158,11 @@ namespace WingRiot
 
                 var parts = Fragments[type switch
                 {
-                    Machine.Wagon or Machine.Millwing or Machine.Scout => Machine.Skiff,
+                    Machine.TongHawk or Machine.Bellows or Machine.SlagRay or Machine.AshReaver => Machine.Harrier,
+                    Machine.Leech or Machine.CinderImp or Machine.QuenchWitch => Machine.Siren,
+                    Machine.RailRam or Machine.Ladle or Machine.Sluice or Machine.NailBattery or Machine.StampingPress => Machine.Tower,
+                    Machine.SparkWheel or Machine.ChainHarrier or Machine.WinchGuard or Machine.Forgemaster => Machine.Drone,
+                    Machine.Riveter or Machine.FuseCart or Machine.Wagon or Machine.Millwing or Machine.Scout => Machine.Skiff,
                     Machine.Duelist or Machine.Falcon or Machine.Griffin or Machine.Arbalest => Machine.Harrier,
                     Machine.Priestess or Machine.Keeper or Machine.Twin or Machine.Thorn => Machine.Siren,
                     Machine.Scythe or Machine.Standard => Machine.Drone,

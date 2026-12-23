@@ -57,8 +57,7 @@ namespace WingRiot
             Press(pad.dpad.left);
             Assert.That(new Controls(null, pad).ChapterAxis, Is.EqualTo(-1));
             var run = new Run();
-            run.Select(-1);
-            run.Select(-1);
+            run.Select(3);
             run.Update(0, true, false);
             Assert.That(run.Page, Is.EqualTo(Page.Chapter));
             run.Update(0, true, false);

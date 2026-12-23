@@ -134,7 +134,7 @@ namespace WingRiot
                 Illuminate(BombArc(ground, 1 - ground.Remaining / BombRun.Duration), Ammo.Bomb, 86, .42f);
 
             foreach (var m in level.Muzzles)
-                Illuminate(m.position, m.ammo, 102, .56f * (1 - (level.Time - m.born) / .13f));
+                Illuminate(m.position, m.ammo, 102, .56f * (1 - (level.Time - m.born) / level.MuzzleLifetime));
             foreach (var bullet in level.Bullets)
             {
                 // Let the muzzle light cover a fan until its projectiles separate.
@@ -165,6 +165,37 @@ namespace WingRiot
             Draw(bomb, p, size, size);
         }
 
+        /// <summary>Draw a short directional jet from the release point. Keep the streak behind
+        /// the projectile, including when a harpoon or spinning weight reverses.</summary>
+        void ForgeTrail(Flight.Bullet bullet, float direction, float time)
+        {
+            var p = bullet.Position;
+            var axis = bullet.Velocity.normalized;
+            float radius = bullet.Radius;
+            float travel = (p - bullet.Origin).magnitude;
+            float length = Min(travel, 16 + radius + bullet.Velocity.magnitude * .095f);
+            var color = Hue(bullet.Style);
+            float fade = Clamp01(1 - bullet.LaunchProgress * 3.6f);
+            if (fade > 0)
+            {
+                var start = bullet.Origin;
+                float jet = 18 + 33 * fade;
+                Draw(shard, start + axis * (jet * .38f), 13 * fade, jet, new Color(1,.96f,.73f,fade), direction);
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    var spark = start + (axis + Vector2.Perpendicular(axis) * (.63f * side)) * (35 - 24 * fade);
+                    Draw(shard, spark, 6 * fade, 24 * fade, color, direction + side * 32);
+                }
+            }
+            if (length <= 1) return;
+            color.a = .79f;
+            Draw(trail, p - axis * (length * .5f), radius * 1.7f, length, color, direction + 180);
+            float pulse = .8f + .2f * Sin(time * 27 + p.y * .07f);
+            color.a = .56f * pulse;
+            Draw(halo, p, radius * 5, radius * 5, color);
+            Draw(shard, p - axis * (length * .55f), 3 * pulse, length * .76f, new Color(1,.86f,.62f,.79f), direction);
+        }
+
         void RenderFire(Flight level)
         {
             RenderBomb(level.Ground);
@@ -178,7 +209,7 @@ namespace WingRiot
                 Draw(flash, shot + Vector2.up * 3, 23 + pulse * 6, 15);
             }
             if (level.Flash > 0) Muzzle(level.Tip, Ammo.Blade, 1 - level.Flash / .058f);
-            foreach (var m in level.Muzzles) Muzzle(m.position, m.ammo, (level.Time - m.born) / .13f);
+            foreach (var m in level.Muzzles) Muzzle(m.position, m.ammo, (level.Time - m.born) / level.MuzzleLifetime);
             foreach (var spark in level.Sparks)
                 Impact(spark.position, spark.ammo, (level.Time - spark.born) / .32f, spark.size);
 
@@ -192,7 +223,8 @@ namespace WingRiot
                 Color color = Hue(ammo);
                 color.a = .7f;
                 float d = bullet.Radius * 2;
-                Draw(trail, p - velocity * .078f, d + 3, 22 + d, color, direction + 180);
+                if (level.Forge != null) ForgeTrail(bullet, direction, level.Time);
+                else Draw(trail, p - velocity * .078f, d + 3, 22 + d, color, direction + 180);
                 if (ammo is Ammo.Shell or Ammo.Tempest or Ammo.Pearl)
                 {
                     color.a = .56f;
@@ -212,7 +244,7 @@ namespace WingRiot
                 if (ammo == Ammo.Harpoon)
                 {
                     // The shaft trails the point, which sits directly over the collision disk.
-                    Draw(rounds[ammo], p - velocity.normalized * 15, 32, 56, null, direction);
+                    Draw(rounds[ammo], p - velocity.normalized * (level.Forge == null ? 15 : 24), 32, 56, null, direction);
                     continue;
                 }
                 float size = ammo switch

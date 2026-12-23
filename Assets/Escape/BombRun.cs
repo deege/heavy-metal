@@ -31,7 +31,7 @@ namespace WingRiot
 
             internal void Defend(Flight f)
             {
-                if (!Active || f.Duel != null || Type == Machine.Wagon) return;
+                if (!Active || f.Duel != null || Type is Machine.Wagon or Machine.FuseCart) return;
                 if (Countdown > Warning) Track(f);
                 Countdown -= Flight.Step;
                 if (Countdown > 0) return;
@@ -175,7 +175,7 @@ namespace WingRiot
             {
                 if (depot.Wrecked || (depot.Position - Impact).sqrMagnitude > radius * radius) continue;
                 Wreck(level, depot);
-                if (depot is not Post or RoyalPost { Type: Machine.Wagon }) IgnitePowder(level, depot.Position);
+                if (depot is not Post or Post { Type: Machine.Wagon or Machine.FuseCart }) IgnitePowder(level, depot.Position);
                 hit = true;
             }
             if (level.Sites == null) hit |= HitPatrols(level, Impact, radius);

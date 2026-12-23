@@ -17,6 +17,7 @@ namespace WingRiot
         readonly AudioClip peal = Tone("Cathedral", 1.35f, 115, 35, .11f);
         int toll;
         float flash, clock, bombTime;
+        bool striking, reversing;
         int life, score;
         Page page;
 
@@ -43,6 +44,12 @@ namespace WingRiot
                 if (level.Duel is Bells { Final: true } || level.Chapter == 3 && level.Cleared)
                     source.PlayOneShot(peal, .48f);
             }
+            bool strike = level.Duel is Press { Phase: >= 1.6f and < 2 } or Smith { Phase: >= 4.85f and < 5.2f };
+            bool reverse = level.Duel is Smith { Braking: true };
+            if (strike && !striking) source.PlayOneShot(peal, .57f);
+            if (reverse && !reversing) source.PlayOneShot(warning, .48f);
+            striking = strike;
+            reversing = reverse;
             float current = level.Coast?.Boss?.Clock ?? level.Boss?.Clock ?? 0;
             if (current >= Searchlights.Lock && clock < Searchlights.Lock) source.PlayOneShot(warning, .25f);
             if (current >= Searchlights.Fire && clock < Searchlights.Fire) source.PlayOneShot(volley, .42f);

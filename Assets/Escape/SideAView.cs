@@ -16,7 +16,7 @@ namespace WingRiot
 
         void ChapterCard(int chapter)
         {
-            string card = chapter switch { 2 => "BoneChapter", 3 => "BellsChapter", 4 => "StormChapter", 5 => "ShoreChapter", _ => "Chapter" };
+            string card = chapter switch { 2 => "BoneChapter", 3 => "BellsChapter", 4 => "StormChapter", 5 => "ShoreChapter", 6 => "ForgeChapter", _ => "Chapter" };
             comic.SetFloat(ChapterId, chapter);
             Draw(art[card], new Vector2(0, 400), 1280, 800, light: chapter == 1 ? null : comic);
         }
@@ -126,12 +126,17 @@ namespace WingRiot
         }
 
         /// <summary>Frame zero is the release pose. The hollow ring contracts during the final windup.</summary>
-        void DrawPost(BombRun.Post post, bool travelling)
+        void DrawPost(BombRun.Post post, bool travelling, float time = 0)
         {
             int frame = RoundToInt(Repeat(-post.Countdown / BombRun.Post.Period, 1) * 16) % 16;
             var p = post.Position;
             float angle = 0;
             float scale = post is CanalPost ? .43f : .27f;
+            if (post is ForgePost machine)
+            {
+                scale = .46f;
+                frame = machine.Frame(time, travelling);
+            }
             if (post is RoyalPost) frame = (int)(Repeat(-post.Countdown / BombRun.Post.Period * 4, 1) * 16) % 16;
             if (post is CanalPost { Type: Machine.Sniper } sniper)
             {
@@ -142,8 +147,19 @@ namespace WingRiot
             float w = pose.rect.width * scale, h = pose.rect.height * scale;
             Draw(pose, p + new Vector2(6, -9), w, h, new Color(0, 0, 0, .66f), angle);
             Draw(pose, p, w, h, angle: angle);
-            if (post.Type == Machine.Wagon || !travelling || !post.Active || post.Countdown >= BombRun.Post.Warning) return;
+            if (post is ForgePost { Type: Machine.WinchGuard } guard) DrawWinchGun(guard, time, frame);
+            if (post is ForgePost { Type: Machine.FuseCart })
+            {
+                var fuse = p + new Vector2(8, 44);
+                Draw(halo, fuse, 48, 48, Alert);
+                Draw(flash, fuse, 18 + 6 * Sin(time * 28), 13, angle: time * 247);
+            }
+            if (post.Type is Machine.Wagon or Machine.FuseCart || !travelling || !post.Active || post.Countdown >= BombRun.Post.Warning) return;
             float t = post.Countdown / BombRun.Post.Warning;
+            if (post is ForgePost { Type: Machine.WinchGuard or Machine.Ladle } forge)
+                MarkLane(post.Muzzle, forge.Mark, t);
+            if (post is ForgePost { Type: Machine.RailRam })
+                MarkLane(post.Muzzle, new Vector2(post.Position.x, 50), t);
             if (post is RoyalPost royal && post.Type != Machine.Battery)
                 MarkLane(post.Muzzle, royal.Mark, t);
             if (post is CanalPost { Type: Machine.Watchman or Machine.Sniper } watch)
@@ -152,13 +168,14 @@ namespace WingRiot
             Draw(ring, post.Muzzle, 21 + t * 46, 21 + t * 46, Alert);
         }
 
-        /// <summary>Read a square grid of Blender poses in rows starting at the top left.</summary>
-        static Sprite[] GridFrames(Texture2D sheet, int side)
+        /// <summary>Read a grid of Blender poses in rows starting at the top left.</summary>
+        static Sprite[] GridFrames(Texture2D sheet, int side, int rows = 0)
         {
-            int w = sheet.width / side, h = sheet.height / side;
-            var poses = new Sprite[side * side];
+            if (rows == 0) rows = side;
+            int w = sheet.width / side, h = sheet.height / rows;
+            var poses = new Sprite[side * rows];
             for (int i = 0; i < poses.Length; i++)
-                poses[i] = Sprite.Create(sheet, new Rect(i % side * w, (side - 1 - i / side) * h, w, h),
+                poses[i] = Sprite.Create(sheet, new Rect(i % side * w, (rows - 1 - i / side) * h, w, h),
                     new Vector2(.5f, .5f), 1, 0, SpriteMeshType.FullRect);
             return poses;
         }
@@ -271,6 +288,8 @@ namespace WingRiot
                         Draw(ring, tower, 54 - countdown * 453, 54 - countdown * 453, new Color(1,.69f,.33f,1 + countdown * 2));
                 }
             }
+            else if (duel is Press press) DrawPress(press);
+            else if (duel is Smith smith) DrawSmith(smith);
             else if (duel is Squadron squadron) DrawMillwing(squadron);
             else if (duel is Pursuit pursuit)
             {
@@ -295,7 +314,7 @@ namespace WingRiot
             Draw(ring, p, 111, 111, new Color(1,.84f,.42f,.86f));
             if (duel.Hit > 0)
             {
-                if (duel is Pursuit) Draw(halo, p, 85, 85, new Color(1, .7f, .45f, .52f));
+                if (duel is Pursuit or Smith) Draw(halo, p, 85, 85, new Color(1, .7f, .45f, .52f));
                 else Draw(halo, p, 162, 162);
             }
         }

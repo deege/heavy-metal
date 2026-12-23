@@ -1,8 +1,8 @@
 # Wing Riot
 
-Wing Riot is a vertical 2D bullet hell. The first five chapters are playable in [campaign order](CAMPAIGN.md). Each targets 4:30–5:30 of flight before optional encounters.
+Wing Riot is a vertical 2D bullet hell. The first six chapters are playable in [campaign order](CAMPAIGN.md). Each targets 4:30–5:30 of flight before optional encounters.
 
-Open this folder in Unity **6000.7.0f1**, load `Assets/Scenes/Escape.unity` and press Play. Use a 16:10 Game view (1280×800 recommended). Select a chapter with Left/Right, the D-pad or the left stick. Confirm to start or skip the chapter. Confirm after a clear to advance. Chapter 5 returns to the menu. Retry restarts the current flight immediately.
+Open this folder in Unity **6000.7.0f1**, load `Assets/Scenes/Escape.unity` and press Play. Use a 16:10 Game view (1280×800 recommended). Select a chapter with Left/Right, the D-pad or the left stick. Confirm to start or skip the chapter. Confirm after a clear to advance. Chapter 6 returns to the menu. Retry restarts the current flight immediately.
 
 With the editor closed, run `Tools/build-mac.sh` to keep the two latest successful Mac builds at `Builds/Wing Riot.app` and `Builds/Previous/Wing Riot.app`.
 
@@ -27,9 +27,11 @@ Dodge with the circled star behind the rider. Gold brackets mark bomb targets. B
 
 **4. Ridin’ the Storm Out** — Face 11 fliers and four bombable surface enemies. Bomb the three pink-ringed seals on the Drowned Coast. Each darkens the sea and opens an eye beneath the score. All three awaken the optional Abyssal Queen. Destroy both arms and attack her heart. Lightning silhouettes warn of Cloudbreaker and incoming patrols. Break the Escort’s shield with three shots and dodge the Dragoon’s spear on its return. Destroy the Storm Flagship’s guns and fire into the engine. Leave purple lanes before lightning strikes.
 
-**5. Self Control** — Select left once from Escape to fly over the Far Shore. Bomb the five types of royal defenses. Powder wagons damage nearby patrols. Release fire when the Rose Duelist raises her shield. Break a Millwing rotor to silence its escort or aim straight for the lion. Wait for the Pursuer’s lance sight to stop tracking before dodging. After the duel, watch the transport pass below.
+**5. Self Control** — Bomb the five types of royal defenses. Powder wagons damage nearby patrols. Release fire when the Rose Duelist raises her shield. Break a Millwing rotor to silence its escort or aim straight for the lion. Wait for the Pursuer’s lance sight to stop tracking before dodging. After the duel, watch the transport pass below.
 
-Run all EditMode tests in Window → General → Test Runner. They include simulated input and deterministic clears of all five chapters.
+**6. Screaming for Vengeance** — Select left once from Escape to raid the Chain Forge. Bomb fuse carts beside the nail batteries. Watch the Stamping Press throw sparks and shoot its blue lens between drops. Aim for the Forgemaster’s visor. Duck below his chain, avoid the glowing vents and watch for red arrows before the chain reverses.
+
+Run all EditMode tests in Window → General → Test Runner. They include simulated input and deterministic clears of all six chapters.
 
 ## Art
 
@@ -50,5 +52,7 @@ Early coastal concept sheets are in `03 Drowned Coast concepts`. In `Source/Coas
 In `Source/SideA/Stormline`, `Fleet.py` models and animates the five original storm patrols and `Pack.swift` packs their 16 poses for Unity. See `Captures/Side A/Stormline` for the animated lineup and gameplay videos.
 
 In `Source/SideA/FarShore`, `Court.py` models and animates the patrols, bosses and civilians. `Pack.swift` assembles the sprite sheets. `Estates.py` builds the districts and transport with original models and licensed Synty POLYGON meshes and textures from Pirates (harbor and buildings), Ancient Empire (gardens and palace) and Fantasy Village (carts and vines). Only flattened renders and the two AI-assisted comic panels ship. See `05 Self Control concepts` and `Captures/Side A/Self Control` for reference and gameplay.
+
+In `Source/SideB/ChainForge`, `Foundry.py`, `Cast.py` and `Attack.py` animate 16 enemies and two bosses using the AI-assisted three-view sheets in `06 Screaming for Vengeance concepts`. `Relief/Refinish.py` maps ImageGen paint onto the original `Works.py` and `Rigging.py` models and renders separate decks and machinery for parallax. Selected Synty POLYGON Dungeon Realms meshes use the project's Synty Store license. Only renders ship. See `Captures/Side B/Chain Forge/Relief` for gameplay.
 
 Replace `Assets/Resources/Art/Logo.png` to rebrand the title independently of the unlettered `Cover.png`. The app name is the Product Name in Player Settings.

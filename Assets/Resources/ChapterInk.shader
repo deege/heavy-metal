@@ -5,6 +5,7 @@ Shader "Wing Riot/Chapter ink"
         [PerRendererData] _MainTex ("Illustration", 2D) = "white" {}
         _Chapter ("Chapter", Float) = 1
         _Card ("Comic", Float) = 0
+        _Clock ("Forge time", Float) = 0
     }
     SubShader
     {
@@ -22,7 +23,7 @@ Shader "Wing Riot/Chapter ink"
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
             CBUFFER_START(UnityPerMaterial)
-                float _Chapter, _Card;
+                float _Chapter, _Card, _Clock;
             CBUFFER_END
             struct Varyings
             {
@@ -49,6 +50,7 @@ Shader "Wing Riot/Chapter ink"
                 if (_Chapter == 3) { dark = half3(16,43,42); mid = half3(66,118,106); high = half3(178,154,92); }
                 if (_Chapter == 4) { dark = half3(31,24,54); mid = half3(101,84,127); high = half3(185,166,216); }
                 if (_Chapter == 5) { dark = half3(85,54,71); mid = half3(201,131,134); high = half3(243,184,135); }
+                if (_Chapter == 6) { dark = half3(37,24,20); mid = half3(143,53,31); high = half3(255,120,30); }
                 half l = dot(rgb,half3(.29,.56,.15));
                 half3 ink = lerp(dark,mid,saturate((l-.13)/.30));
                 ink = lerp(ink,high,saturate((l-.43)/.38)) / 255;
@@ -71,6 +73,32 @@ Shader "Wing Riot/Chapter ink"
                     {
                         blend *= 1 - .7 * smoothstep(.03,.21,rgb.g-rgb.r);
                         rgb *= 1 - .23 * smoothstep(.09,.52,fwidth(l));
+                    }
+                }
+                if (_Chapter == 6)
+                {
+                    blend = .12;
+                    if (_Card < .5)
+                    {
+                        // Keep cooler iron around the quench canal. Scroll the liquid down its cast channels.
+                        float2 p = input.uv * float2(1280,1120);
+                        float y = p.y + _Clock * 86;
+                        float eddy = sin(y*.036 + p.x*.143) + cos(p.x*.041 - y*.079);
+                        float roll = sin(p.x*.20 + eddy) + sin(y*.125 + sin(p.x*.31)*2 + eddy);
+                        float streak = sin(y*.47 + roll*2 + p.x*.07);
+                        half molten = smoothstep(.8,.97,rgb.r) * (1-smoothstep(.32,.52,rgb.b));
+                        half heat = saturate(.46 + .21*roll + .18*streak);
+                        half3 fire = lerp(half3(.75,.14,.035),half3(1,.55,.09),heat);
+                        fire += smoothstep(.78,.96,heat)*half3(.14,.32,.35);
+                        // Trace the shadow side of the modeled relief, leaving the hot metal luminous.
+                        float2 stepUV = float2(.001,.0012);
+                        half4 rim = SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,input.uv+stepUV);
+                        half value = dot(LinearToSRGB(rim.rgb),half3(.29,.56,.15));
+                        half edge = max(abs(rim.a-tex.a),smoothstep(.09,.33,value-l));
+                        rgb *= 1 - .54*edge;
+                        float rail = 1 - smoothstep(54,96,abs(abs(p.x-640)-224));
+                        rgb = lerp(rgb,fire,.68*molten) * (.96 - .12*rail);
+                        blend = .07 * (1-smoothstep(.02,.15,rgb.g-rgb.r));
                     }
                 }
                 return half4(SRGBToLinear(lerp(rgb,ink,blend)),tex.a)*input.tint;

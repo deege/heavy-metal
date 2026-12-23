@@ -98,6 +98,44 @@ Shader "Wing Riot/Storm sea"
                 return SRGBToLinear(water/255);
             }
 
+            // The conveyor moves under the bridges even while the camera holds at the press or smith.
+            half3 ForgeRace(float x, float y, float t)
+            {
+                float2 belt = float2(saturate(x/288+.5),frac((y+t*74)/800));
+                half3 links = SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,belt).rgb;
+                // The chain vanishes into the dry tunnel and runs beneath the two outfall rollers.
+                if (y >= 5600 && y < 8000)
+                    return links * (.11 + .89*smoothstep(76,152,8000-y)) * (.34 + .66*smoothstep(20,95,y-5600));
+                if (y >= 10400) return links * (.34 + .66*smoothstep(20,95,y-10400));
+
+                // Broad ink planes with a thin crest. Water scrolls more slowly than the upper rail.
+                float2 p = float2(x - .23*_Tide.z, y - .52*_Tide.y + t*53);
+                float bend = Noise(p*float2(.012,.021)+float2(t*.1,0));
+                p.y += 23*bend + 11*sin(.021*p.x + .011*p.y);
+                float current = Noise(p*float2(.014,.078) + bend);
+                float ripple = Noise(p*float2(.029,.19) + current);
+                float v = .64*current + .21*bend + .15*ripple;
+                half3 water = lerp(half3(16,32,51),half3(26,51,73),smoothstep(.39,.43,v));
+                water = lerp(water,half3(45,72,99),smoothstep(.57,.59,v));
+                water += half3(33,41,49)*smoothstep(.69,.72,v);
+                water *= 1 - .48*smoothstep(96,147,abs(x));
+                // Tie the current to the fixed sill, independently of the moving wave texture.
+                float outlet = (y < 5600 ? 5600 : 10400) - y - 78;
+                bool atIntake = y >= 8000 && y < 8200;
+                float dist = atIntake ? y-8030 : outlet;
+                if (dist < 104)
+                {
+                    float jet = 1 - smoothstep(37,63,abs(abs(x)-58));
+                    float strength = atIntake ? .62 : jet;
+                    float wash = 1 - smoothstep(2,88,dist);
+                    float spray = Noise(float2(x*.08,dist*.15 + t*3) + bend);
+                    float foam = 1 - smoothstep(1,12,abs(dist-6+13*(spray-.5)));
+                    water *= .55 + .45*smoothstep(0,57,dist);
+                    water += half3(78,139,161)*strength*(wash*spray + .68*foam);
+                }
+                return SRGBToLinear(water/255);
+            }
+
             // Blender's red channel follows the two aqueduct arms, green covers the drops,
             // blue marks pools and cyan picks out the thin fountain jets.
             half4 Spillways(float2 uv, float t)
@@ -140,6 +178,7 @@ Shader "Wing Riot/Storm sea"
                     // Blackwater moves below the quays. Bridge shadows stay locked to the crossing.
                     float x = (uv.x-.5)*1280;
                     float y = uv.y*800 + _Tide.y;
+                    if (_Tide.w > 1.5) return half4(ForgeRace(x,y,t),1);
                     if (_Tide.w > .5) return half4(FarRiver(float2(x,y),t),1);
                     float2 current = float2(x-_Tide.z*.23, uv.y*800+_Tide.y*.77+t*16);
                     float eddy = Noise(current*float2(.013,.021)+float2(.13*t,0));

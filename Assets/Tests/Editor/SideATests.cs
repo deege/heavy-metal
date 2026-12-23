@@ -183,7 +183,7 @@ namespace WingRiot
         {
             var run = new Run();
             run.Update(0, true, false);
-            for (int chapter = 1; chapter <= 5; chapter++)
+            for (int chapter = 1; chapter <= Run.Titles.Length; chapter++)
             {
                 Assert.That(run.Page, Is.EqualTo(Page.Chapter));
                 run.Update(0, true, false);

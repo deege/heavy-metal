@@ -33,6 +33,7 @@ namespace WingRiot
                 art.Add(texture.name, SpriteFor(texture));
             LoadCoast();
             LoadCourt();
+            LoadForge();
             canvas = GridFrames(art["CanvasStrip"].texture, 4);
             villagers = GridFrames(art["FarmhandStrip"].texture, 4);
             courier = GridFrames(art["CourierStrip"].texture, 4);
@@ -337,7 +338,8 @@ namespace WingRiot
         {
             scenery.SetFloat(ChapterId, level.Chapter);
             canalClouds.SetFloat(ChapterId, level.Chapter);
-            if (level.Shore != null)
+            if (level.Forge != null) ForgeWorks(level);
+            else if (level.Shore != null)
             {
                 FarBank(level);
                 if (level.Shore.Revealed)
@@ -364,7 +366,8 @@ namespace WingRiot
             Draw(rider[level.Frame], level.RiderCenter + new Vector2(22, -42), 166, 120, new Color(0, 0, 0, .54f));
             foreach (var guard in level.Guards)
             {
-                if (level.Shore != null) DrawCourtGuard(guard, level);
+                if (level.Forge != null) DrawForgeGuard(guard);
+                else if (level.Shore != null) DrawCourtGuard(guard, level);
                 else if (guard.Choir) DrawChoir(guard);
                 else if (guard.Type is Machine.Kite or Machine.Wraith or Machine.Spinner or Machine.Wasp or Machine.Herald)
                     DrawGorgeFlier(guard);
@@ -379,7 +382,7 @@ namespace WingRiot
             Draw(rider[level.Frame], level.RiderCenter, 190, 168 * Flight.RiderScale,
                 level.Invulnerable > 0 && Sin(level.Time * 34) > 0 ? new Color(1, 1, 1, .45f) : Color.white);
             RenderFire(level);
-            if (level.Chapter == 1) Embers(level);
+            if (level.Chapter is 1 or 6) Embers(level);
             Draw(pivot, level.Saddle, 26, 26);
         }
 
