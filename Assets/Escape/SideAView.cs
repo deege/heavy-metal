@@ -175,8 +175,9 @@ namespace WingRiot
                 scale = .46f;
                 frame = machine.Frame(time, travelling);
             }
-            if (post is RoyalPost)
-                frame = post.Type == Machine.Rampart ? 0 : (int)(Repeat(-post.Countdown / BombRun.Post.Period * 4, 1) * 16) % 16;
+            if (post is RoyalPost shore && post.Type != Machine.Rampart)
+                frame = post.Type is Machine.Battery or Machine.Lobber ? shore.WeaponFrame(time, travelling)
+                    : (int)(Repeat(-post.Countdown / BombRun.Post.Period * 4, 1) * 16) % 16;
             if (post is CanalPost { Type: Machine.Sniper } sniper)
             {
                 scale = .51f;
@@ -189,7 +190,7 @@ namespace WingRiot
             if (post is RoyalPost { Type: Machine.Rampart } tower)
             {
                 // The bow tracks the same mark as the warning. Keep the stonework fixed.
-                var bow = fleet[Machine.Rampart][1];
+                var bow = fleet[Machine.Rampart][tower.WeaponFrame(time, travelling)];
                 float bearing = tower.BowAngle(time);
                 var aim = new Vector2(Sin(bearing * Deg2Rad), -Cos(bearing * Deg2Rad));
                 float recoil = 4 * Sin(PI * Clamp01((time - tower.FiredAt) / .18f));

@@ -124,7 +124,7 @@ namespace WingRiot
         {
             Vector2 offset = g.Type switch
             {
-                Riveter => new(.6f, frame < 24 ? -29 : -37),
+                Riveter => frame switch { 21 or 22 => new(.2f, -26), 23 => new(.3f, -31), _ => new(.6f, -37) },
                 TongHawk => new(barrel * (frame < 24 ? 3 : 11), -55),
                 Bellows => new(0, -12),
                 CinderImp => new(-31, frame < 24 ? 16 : 8),

@@ -241,11 +241,26 @@ namespace WingRiot
         internal float BowAngle(float time) =>
             LerpAngle(releaseAngle * Rad2Deg, Atan2(Aim.x, -Aim.y) * Rad2Deg, InverseLerp(.09f, .25f, time - FiredAt));
 
-        protected override void Fire(Flight f)
+        /// <summary>The bow uses cells 1–7 above its base. Mill and mortar use eight idle and eight attack poses.</summary>
+        internal int WeaponFrame(float time, bool travelling)
         {
+            float since = time - FiredAt;
+            bool drawing = travelling && Active && Countdown < .4f;
             if (Type == Rampart)
             {
-                FiredAt = f.Time;
+                if (since < .18f) return 5 + (int)(since / .06f);
+                return drawing ? 4 - (int)(Countdown * 10) : 1;
+            }
+            if (since < .2f) return 12 + (int)(since * 20);
+            if (drawing) return 11 - (int)(Countdown * 10);
+            return (int)(Repeat(travelling && Active ? -Countdown : time, .4f) * 20) % 8;
+        }
+
+        protected override void Fire(Flight f)
+        {
+            FiredAt = f.Time;
+            if (Type == Rampart)
+            {
                 releaseAngle = Atan2(Aim.x, -Aim.y);
                 f.Fan(Muzzle, releaseAngle, 1, .115f, 334, Ammo.Harpoon);
             }

@@ -26,7 +26,7 @@ namespace WingRiot
             foreach (var type in new[] { Scout, Falcon, Duelist, Arbalest, Priestess, Keeper, Scythe, Standard,
                          Griffin, Thorn, Twin, Wagon, Battery, Alchemist, Lobber, Pursuer })
                 fleet[type] = GridFrames(art[type + "Strip"].texture, 4);
-            fleet[Rampart] = GridFrames(art["RampartStrip"].texture, 2, 1);
+            fleet[Rampart] = GridFrames(art["RampartStrip"].texture, 4, 2);
             fleet[Millwing] = GridFrames(art["HullStrip"].texture, 4);
         }
 
