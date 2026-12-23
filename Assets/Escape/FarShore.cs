@@ -72,6 +72,33 @@ namespace WingRiot
         internal static Vector2 Double(Flight.Guard g) => new(-g.Position.x, g.Position.y);
         internal static bool Locks(Flight.Guard g) => g.Type is Falcon or Arbalest && g.Age >= 1 && g.Beat == 0;
 
+        /// <summary>The straight lance ends 202 pixels below the centre of the 448-pixel Blender frame.</summary>
+        internal static Vector2 LanceTip(Vector2 center, Vector2 forward, float height = 128) =>
+            center + forward * (height * 202 / 448);
+
+        const float VolleyPeriod = 1.63f;
+
+        internal static bool InHealingRange(Flight.Guard caster, Flight.Guard ally) =>
+            (ally.Position - caster.Muzzle).sqrMagnitude <= 350 * 350;
+
+        /// <summary>Match the raised hands to the heal and alternate the Twin's leading hand.
+        /// Counting back from the volley keeps the poses in sync during a Standard's rally.</summary>
+        internal static int CourtFrame(Flight.Guard g)
+        {
+            float phase = (g.Age - g.Next) / VolleyPeriod;
+            float frame = g.Type switch
+            {
+                Priestess => 8 + phase * 16,
+                Thorn => phase * 16,
+                Twin => 4 + g.Beat * 8 + phase * 24,
+                Griffin => 4 + phase * 32,
+                Duelist => (Repeat(g.Age, 3) - 1.375f) * (16f / 3),
+                Keeper => g.Age * 13,
+                _ => g.Age * 20
+            };
+            return RoundToInt(frame) & 15;
+        }
+
         /// <summary>Each banner hastens the next volley of nearby allies. Multiple banners do not stack.</summary>
         static bool Rally(Flight f, Flight.Guard g)
         {
@@ -113,12 +140,12 @@ namespace WingRiot
                 if (a < g.Next) return true;
             }
             g.Beat++;
-            g.Next = a + 1.63f;
+            g.Next = a + VolleyPeriod;
             Vector2 p = g.Muzzle;
             float aim = Atan2(f.Saddle.x - p.x, p.y - f.Saddle.y);
             if (g.Type == Falcon)
             {
-                f.Fan(p, Atan2(g.Dive.x, -g.Dive.y), 1, .46f, 183, Ammo.Ember);
+                f.Fan(p, Atan2(g.Dive.x, -g.Dive.y), 1, .46f, 183, Ammo.Ember, LanceTip(g.Position, g.Dive));
                 g.Next = 99;
             }
             else if (g.Type == Arbalest)
@@ -130,7 +157,7 @@ namespace WingRiot
             {
                 foreach (var ally in f.Guards)
                 {
-                    if (ally == g || ally.Health >= 6 || (ally.Position - p).sqrMagnitude > 350 * 350) continue;
+                    if (ally == g || ally.Health >= 6 || !InHealingRange(g, ally)) continue;
                     ally.Health = Min(6, ally.Health + 2);
                     f.Sparks.Add((ally.Position, f.Time, 34, Ammo.Blade));
                 }
@@ -155,10 +182,12 @@ namespace WingRiot
             }
             else if (g.Type == Thorn)
             {
+                // The center rose opens 146 pixels below the pivot on frame zero.
+                Vector2 bloom = g.Position + Vector2.down * (146f * 128 / 448);
                 for (int i = -4; i <= 4; i++)
                 {
                     if (i == side * 2 || i == side) continue;
-                    f.Fan(p + Vector2.right * (i * 49), 0, 0, 0, 104, Ammo.Saw, p);
+                    f.Fan(p + Vector2.right * (i * 49), 0, 0, 0, 104, Ammo.Saw, bloom);
                 }
             }
             else if (g.Type == Griffin)
@@ -176,8 +205,10 @@ namespace WingRiot
             }
             else if (g.Type == Twin)
             {
-                f.Fan(p, aim, 1, .28f, 175, Ammo.Pulse);
-                f.Fan(Double(g), -aim, 1, .28f, 175, Ammo.Pulse);
+                // The lower palm extends on frames 4 and 12. Mirror the socket as well as the pose.
+                var palm = g.Position + (g.Beat % 2 == 1 ? new Vector2(-32, -2) : new Vector2(36, 2));
+                f.Fan(p, aim, 1, .28f, 175, Ammo.Pulse, palm);
+                f.Fan(Double(g), -aim, 1, .28f, 175, Ammo.Pulse, new Vector2(-palm.x, palm.y));
             }
             return true;
         }

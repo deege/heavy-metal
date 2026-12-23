@@ -16,6 +16,7 @@ namespace WingRiot
         internal Vector2 Center => new(128 * Sin(Age * .62f), 615 + 365 * (1 - SmoothStep(0, 1, Age / 1.45f)));
         internal Vector2 Rotor(int side) => Center + Vector2.right * (side * 156);
         internal Vector2 Knight(int side) => Center + new Vector2(side * (254 + 68 * Cos(Age * 1.7f)), -113 + 93 * Sin(Age * 1.7f));
+        internal static float KnightAngle(int side) => -side * 21 * Deg2Rad;
         float Clock => Repeat(Age - 1.45f, 3.55f);
         float next = 1.5f;
         int pulse;
@@ -48,7 +49,11 @@ namespace WingRiot
                     for (int j = 0; j < 4; j++)
                         f.Fan(Rotor(side), j * PI / 2 + Age * side, 0, 0, 147, Ammo.Saw);
                 if (beat is 2 or 3 or 4 && (pulse / 6) % 2 == i)
-                    f.Fan(Knight(side), -side * (.36f + .12f * (beat - 2)), 0, 0, 325, Ammo.Lance);
+                {
+                    float angle = KnightAngle(side);
+                    Vector2 tip = FarShore.LanceTip(Knight(side), new Vector2(Sin(angle), -Cos(angle)), 130);
+                    f.Fan(Knight(side), -side * (.36f + .12f * (beat - 2)), 0, 0, 325, Ammo.Lance, tip);
+                }
             }
             next += beat switch { 0 => .56f, 5 => 1.87f, _ => .28f };
             pulse++;

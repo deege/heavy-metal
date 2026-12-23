@@ -7,6 +7,71 @@ namespace WingRiot
 {
     internal sealed class FarShoreTests
     {
+        /// <summary>Each quarter-resolution district must have a cell in the linear relief atlas.</summary>
+        [Test]
+        public void ReliefMatchesEstateGrid()
+        {
+            var atlas = Resources.Load<Texture2D>("Art/ShoreRelief");
+            Assert.That((atlas.width, atlas.height), Is.EqualTo((1280, 1160)));
+            Assert.That(atlas.isDataSRGB, Is.False);
+        }
+
+        /// <summary>The regular Falcon launches its fan at the point of the lance in the locked lane.</summary>
+        [TestCase(-1)]
+        [TestCase(1)]
+        public void FalconFiresFromLance(int side)
+        {
+            var f = new Flight(5);
+            var g = Flight.Guard.Spawn(Falcon, 150 * side);
+            g.Dive = new Vector2(-.6f * side, -.8f);
+            g.Age = 1.86f;
+            FarShore.Move(f, g);
+            Vector2 tip = g.Position + g.Dive * (202f * 128 / 448);
+            Assert.That(f.Muzzles[0].position, Is.EqualTo(tip));
+            Assert.That(f.Bullets.Count, Is.EqualTo(3));
+            foreach (var shot in f.Bullets)
+                Assert.That(shot.Origin, Is.EqualTo(tip));
+        }
+
+        /// <summary>Each thorn wall must start at the open rose on the flying bed.</summary>
+        [Test]
+        public void ThornWallStartsAtBloom()
+        {
+            var f = new Flight(5);
+            var witch = Flight.Guard.Spawn(Thorn, 150);
+            witch.Age = witch.Next;
+            Assert.That(FarShore.CourtFrame(witch), Is.Zero);
+            FarShore.Move(f, witch);
+            Assert.That(FarShore.CourtFrame(witch), Is.Zero);
+            Assert.That(f.Bullets.Count, Is.EqualTo(7));
+            Vector2 bloom = witch.Position + Vector2.down * (146f * 128 / 448);
+            Assert.That(f.Muzzles[0].position, Is.EqualTo(bloom));
+            foreach (var shot in f.Bullets)
+                Assert.That(Vector2.Distance(shot.Origin, bloom), Is.LessThan(.001f));
+        }
+
+        /// <summary>Check both sides of the reset of the attack countdown.</summary>
+        [Test]
+        public void CastingPosesFollowAbilities()
+        {
+            var f = new Flight(5);
+            var priestess = Flight.Guard.Spawn(Priestess, 100);
+            var twin = Flight.Guard.Spawn(Twin, 150);
+            foreach (int pose in new[] { 4, 12 })
+            {
+                priestess.Age = priestess.Next;
+                twin.Age = twin.Next;
+                Assert.That(FarShore.CourtFrame(twin), Is.EqualTo(pose));
+                FarShore.Move(f, priestess);
+                FarShore.Move(f, twin);
+                Assert.That(FarShore.CourtFrame(priestess), Is.EqualTo(8));
+                Assert.That(FarShore.CourtFrame(twin), Is.EqualTo(pose));
+                Vector2 hand = f.Muzzles[^2].position;
+                Assert.That(hand.x - twin.Position.x, Is.EqualTo(pose == 4 ? -32 : 36).Within(.001f));
+                Assert.That(f.Muzzles[^1].position, Is.EqualTo(new Vector2(-hand.x, hand.y)));
+            }
+        }
+
         /// <summary>Check that the spill masks register with the full plate, including its upper overlap.</summary>
         [Test]
         public void CurrentsAlignWithTheirDistricts()

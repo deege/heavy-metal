@@ -6,6 +6,8 @@ Shader "Wing Riot/Chapter ink"
         _Chapter ("Chapter", Float) = 1
         _Card ("Comic", Float) = 0
         _Clock ("Forge time", Float) = 0
+        [HideInInspector] _ShoreRelief ("District heights", 2D) = "black" {}
+        [HideInInspector] _ShoreView ("Camera, scroll, visibility", Vector) = (0,0,0,0)
     }
     SubShader
     {
@@ -22,7 +24,10 @@ Shader "Wing Riot/Chapter ink"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
+            TEXTURE2D(_ShoreRelief);
+            SAMPLER(sampler_ShoreRelief);
             CBUFFER_START(UnityPerMaterial)
+                float4 _ShoreView;
                 float _Chapter, _Card, _Clock;
             CBUFFER_END
             struct Varyings
@@ -30,6 +35,7 @@ Shader "Wing Riot/Chapter ink"
                 float4 position : SV_POSITION;
                 float2 uv : TEXCOORD0;
                 half4 tint : COLOR;
+                float3 district : TEXCOORD1;
             };
             Varyings Vert(float3 position : POSITION, float2 uv : TEXCOORD0, half4 tint : COLOR)
             {
@@ -37,12 +43,27 @@ Shader "Wing Riot/Chapter ink"
                 o.position = TransformObjectToHClip(position);
                 o.uv = uv;
                 o.tint = tint;
+                // The estate pivot is 140 units above the district centre. Derive its
+                // atlas cell from the world position so batched sprites share a material.
+                float y = TransformObjectToWorld(position).y;
+                float row = round((y - (uv.y - .5)*1160 - 140 + _ShoreView.z)/800);
+                o.district = float3(row - 4*floor(row/4),floor(row/4),y);
                 return o;
             }
 
             half4 Frag(Varyings input) : SV_Target
             {
-                half4 tex = SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,input.uv);
+                float2 uv = input.uv;
+                if (_Chapter == 5 && _Card < .5)
+                {
+                    float2 edge = min(uv,1-uv);
+                    float height = SAMPLE_TEXTURE2D(_ShoreRelief,sampler_ShoreRelief,(input.district.xy+uv)*.25).r;
+                    // Keep the central towpath and the outside seams stationary.
+                    height *= smoothstep(255,335,abs(uv.x-.5)*1280) * smoothstep(0,.05,min(edge.x,edge.y));
+                    float2 shift = .52*_ShoreView.xy - float2(0,input.district.z*.047);
+                    uv += shift * height / float2(1280,1160);
+                }
+                half4 tex = SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv);
                 half3 rgb = LinearToSRGB(tex.rgb);
                 // sRGB inks from CAMPAIGN.md. Keep the darkest brush lines and brightest paper.
                 half3 dark = half3(23,26,34), mid = half3(65,76,96), high = half3(232,163,74);

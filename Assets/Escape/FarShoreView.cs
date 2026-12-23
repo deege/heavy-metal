@@ -9,11 +9,15 @@ namespace WingRiot
         readonly Sprite[] estates = new Sprite[16];
         readonly Sprite[] currents = new Sprite[16];
         readonly Material spill = new(Resources.Load<Shader>("Coast"));
+        static readonly int ShoreViewId = Shader.PropertyToID("_ShoreView");
         readonly Sprite[] canvas, courier, villagers;
 
         void LoadCourt()
         {
             spill.EnableKeyword("COURT_FLOW");
+            var relief = art["ShoreRelief"].texture;
+            scenery.SetTexture("_ShoreRelief", relief);
+            canal.SetTexture("_ShoreRelief", relief);
             for (int i = 0; i < estates.Length; i++)
             {
                 estates[i] = art[$"Estate{i:D2}"];
@@ -32,14 +36,18 @@ namespace WingRiot
             System.Array.Clear(casters, 0, casters.Length);
             float t = f.Time, scroll = f.Ground.Scroll;
             var centre = new Vector2(0, 400);
+            float end = t - f.Shore.EscapeAt;
+            float visibility = 1 - SmoothStep(0, 1, end * .5f);
+            var view = new Vector4(f.Parallax.x, f.Parallax.y, scroll, visibility);
+            scenery.SetVector(ShoreViewId, view);
+            canal.SetVector(ShoreViewId, view);
             canal.SetVector(TideId, new Vector4(t, scroll, f.Parallax.x, 1));
             spill.SetVector(TideId, new Vector4(t, 0, 0, 0));
             Draw(beam, centre, 1280, 800, light: canal);
-            float end = t - f.Shore.EscapeAt;
             if (end < 2)
             {
                 int nearest = FloorToInt(scroll / 800);
-                var tint = new Color(.64f, .57f, .64f, 1 - SmoothStep(0, 1, end * .5f));
+                var tint = new Color(.64f, .57f, .64f, visibility);
                 for (int i = Min(15, nearest + 1); i >= Max(0, nearest - 1); i--)
                 {
                     float y = 400 + i * 800 - scroll;
@@ -63,13 +71,18 @@ namespace WingRiot
                         }
                 }
 
-                if (scroll > 6350 && scroll < 11100)
+                // A courier crosses the route above the roofs. Its shadow falls on the
+                // slower quay, separating the two planes even at the aqueduct stop.
+                if (scroll < 11800)
                 {
-                    var p = new Vector2(416 * Sin(t * .29f), Repeat(scroll * 1.19f, 1350) - 265);
-                    Draw(courier[(int)(t * 14) % 16], p + new Vector2(49, -62), 204, 179, new Color(0,0,0,.28f));
-                    Draw(courier[(int)(t * 14) % 16], p, 204, 179, tint, -18);
+                    float pass = (scroll * 1.48f + t * 37 + 520) / 2150;
+                    float side = FloorToInt(pass) % 2 == 0 ? -1 : 1;
+                    var p = new Vector2(side * (485 + 65 * Sin(t * .48f)), 1150 - Repeat(pass, 1) * 2150);
+                    var ship = courier[(int)(t * 14) % 16];
+                    Draw(ship, p + new Vector2(39, -92), 207, 181, new Color(0,0,0,.32f), side * 14);
+                    Draw(ship, p - f.Parallax * .85f, 252, 221, tint, side * 14);
                 }
-                canalClouds.SetVector(TideId, new Vector4(t, scroll * 1.36f, f.Parallax.x, 0));
+                canalClouds.SetVector(TideId, new Vector4(t, scroll * 1.68f, f.Parallax.x * 1.4f, f.Parallax.y));
                 Draw(beam, centre, 1280, 800, light: canalClouds);
                 foreach (RoyalPost site in f.Sites)
                 {
@@ -85,9 +98,9 @@ namespace WingRiot
                 for (int j = 0; j < 39; j++)
                 {
                     float speed = 1.46f + j % 5 * .14f;
-                    float x = Repeat(93 * j - t * 52 + 35 * Sin(t + j), 1300) - 650;
-                    float y = Repeat(227 * j - speed * scroll - t * 63, 832) - 16;
-                    Draw(beam, new Vector2(x, y), 3 + 3 * Sin(t * 4 + j), 11, new Color(1, .52f, .61f, .52f), j * 45 + t * 82);
+                    float x = Repeat(93 * j - t * 52 + 35 * Sin(t + j) - speed * f.Parallax.x, 1320) - 660;
+                    float y = Repeat(227 * j - speed * (scroll + f.Parallax.y) - t * 63, 844) - 22;
+                    Draw(beam, new Vector2(x, y), 3 + 3 * Sin(t * 4 + j), 7 * speed, new Color(1, .52f, .61f, .52f * visibility), j * 45 + t * 82);
                 }
             }
         }
@@ -116,22 +129,39 @@ namespace WingRiot
             }
         }
 
+        // Left and right sunstones in the five frames following a heal, in playfield units.
+        static readonly (Vector2 left, Vector2 right)[] Sunstones =
+        {
+            (new(-26, 43), new(24, 40)), (new(-30, 42), new(24, 38)),
+            (new(-35, 37), new(27, 33)), (new(-40, 29), new(31, 26)),
+            (new(-44, 19), new(35, 16))
+        };
+
         void DrawCourtGuard(Flight.Guard g, Flight level)
         {
             var p = g.Position;
-            var pose = Pose(g.Type, g.Age);
+            int frame = FarShore.CourtFrame(g);
+            var pose = fleet[g.Type][frame];
             float width = g.Type == Griffin ? 196 : 146;
             float height = g.Type == Griffin ? 129 : 128;
-            float tilt = g.Type == Falcon ? Atan2(g.Dive.x, -g.Dive.y) * Rad2Deg : 7 * Sin(g.Age * 3);
+            float tilt = g.Type == Falcon ? Atan2(g.Dive.x, -g.Dive.y) * Rad2Deg : 0;
             if (g.Type == Twin)
                 Draw(pose, FarShore.Double(g), -width, height, new Color(.64f,.86f,1,.61f), -tilt);
-            if (g.Type == Standard || g.Type == Priestess && g.Hit > 0)
+            bool healing = g.Type == Priestess && g.Beat > 0 && g.Hit > 0 && frame is >= 8 and <= 12;
+            if (g.Type == Standard || healing)
                 foreach (var ally in level.Guards)
                 {
-                    if (ally == g || (p - ally.Position).sqrMagnitude > 310 * 310) continue;
-                    var delta = ally.Position - p;
-                    var color = g.Type == Priestess ? Color.cyan : Alert;
-                    Draw(beam, p + delta * .5f, 2, delta.magnitude, color, -Atan2(delta.x, delta.y) * Rad2Deg);
+                    if (ally == g) continue;
+                    if (healing ? !FarShore.InHealingRange(g, ally) : (p - ally.Position).sqrMagnitude > 310 * 310) continue;
+                    var start = p;
+                    if (healing)
+                    {
+                        var hands = Sunstones[frame - 8];
+                        start += ally.Position.x < p.x ? hands.left : hands.right;
+                    }
+                    var delta = ally.Position - start;
+                    var color = healing ? Color.cyan : Alert;
+                    Draw(beam, start + delta * .5f, 2, delta.magnitude, color, -Atan2(delta.x, delta.y) * Rad2Deg);
                     Draw(halo, ally.Position, 103, 99, color);
                 }
             Draw(pose, p + new Vector2(15,-26), width, height, new Color(0,0,0,.38f), tilt);
@@ -141,7 +171,8 @@ namespace WingRiot
                 Draw(halo, p, 171, 171, new Color(.84f,.46f,.93f,.7f));
                 Draw(ring, p, 99, 93, new Color(1,.66f,.84f));
             }
-            if (FarShore.Locks(g)) MarkLane(p, p + g.Dive * 537, (1.85f - g.Age) / .85f);
+            if (FarShore.Locks(g))
+                MarkLane(g.Type == Falcon ? FarShore.LanceTip(p, g.Dive) : p, p + g.Dive * 537, (1.85f - g.Age) / .85f);
             if (g.Hit > 0)
             {
                 Draw(halo, p, 103, 103);
@@ -163,7 +194,7 @@ namespace WingRiot
                 }
                 Draw(canvas[(int)(ship.Age * 13) % 16], p, side * 166, 166);
                 Draw(ring, p, 122, 122, new Color(1,.63f,.21f,.55f));
-                Draw(Pose(Falcon, ship.Age), ship.Knight(side), 149, 130, angle: -side * 21);
+                Draw(Pose(Falcon, ship.Age), ship.Knight(side), 149, 130, angle: Squadron.KnightAngle(side) * Rad2Deg);
             }
         }
 

@@ -3,6 +3,8 @@ Shader "Wing Riot/Storm sea"
     Properties
     {
         [PerRendererData] _MainTex ("Shore", 2D) = "white" {}
+        [HideInInspector] _ShoreRelief ("District banks", 2D) = "black" {}
+        [HideInInspector] _ShoreView ("Camera, scroll, visibility", Vector) = (0,0,0,0)
         _Tide ("Time, scroll, shoals, storm", Vector) = (0,0,0,0)
         [HideInInspector] _Awakening ("Broken seals", Float) = 0
         [HideInInspector] _Chapter ("Chapter", Float) = 0
@@ -23,7 +25,10 @@ Shader "Wing Riot/Storm sea"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
+            TEXTURE2D(_ShoreRelief);
+            SAMPLER(sampler_ShoreRelief);
             CBUFFER_START(UnityPerMaterial)
+                float4 _ShoreView;
                 float4 _Tide;
                 float _Awakening;
                 float _Chapter;
@@ -73,29 +78,53 @@ Shader "Wing Riot/Storm sea"
                     + .07 * Noise(p * 6.3 - t * .11);
             }
 
-            // Coordinates are in pixels relative to the banks. Increasing sample Y carries
-            // crests toward the bottom of the screen even while the camera holds for a duel.
+            // The same 4x4 atlas drives the raised roofs and the water's contact with the quays.
+            // Adjacent tiles overlap by 360 world units. Outside each plate the shore falls away.
+            float2 Bank(float2 bank, float tile)
+            {
+                float2 uv = float2(.5 + bank.x/1280, (bank.y - tile*800 + 40)/1160);
+                float2 grid = float2(tile-4*floor(tile/4),floor(tile/4));
+                float mask = smoothstep(0,.014,min(uv.y,1-uv.y)) * step(0,tile) * step(tile,15);
+                return SAMPLE_TEXTURE2D(_ShoreRelief,sampler_ShoreRelief,
+                    (grid+clamp(uv,.002,.998))*.25).gb * mask;
+            }
+
             half3 FarRiver(float2 bank, float t)
             {
-                float coast = 1 - smoothstep(1950,2450,bank.y);
-                float2 p = bank + float2(0, 63*t);
-                float bend = Noise(p*float2(.015,.008) + float2(.08*t,0));
-                p.x += 25*(bend-.5);
-                p.y += 14*(Noise(p*.018)-.5);
-                float sheet = Noise(p*float2(.02,.042));
-                float ripple = Noise(p*float2(.036,.163) + float2(bend,sheet)*1.7);
-                float crest = .55*sheet + .45*ripple;
-                float sunset = 1-smoothstep(0,156,abs(bank.x+sin(bank.y*.007)*46+42*(bend-.5)));
-                half3 deep = lerp(half3(35,38,64),half3(24,48,65),coast);
-                half3 sky = lerp(half3(114,87,118),half3(65,135,143),coast);
-                half3 water = lerp(deep,sky,.46*bend+.54*crest);
-                water += half3(104,66,42)*sunset*smoothstep(.44,.87,crest);
-                // Break up the bright edge of each crest with short ripples across the current.
-                float capillary = Noise(float2(.048*p.x,.32*p.y+.027*p.x) + 2.3*ripple);
-                float froth = smoothstep(.58,.84,crest)*smoothstep(.36,.78,capillary);
-                float rim = smoothstep(.57,.77,ripple)*(1-smoothstep(.77,.94,ripple));
-                water += half3(51,45,35)*rim*sheet + half3(78,98,102)*froth;
-                return SRGBToLinear(water/255);
+                float tile = floor((bank.y+40)/800);
+                float2 shore = max(Bank(bank,tile),Bank(bank,tile-1))*_ShoreView.w;
+                float coast = 1-smoothstep(1810,2460,bank.y);
+                float2 view = _ShoreView.xy;
+                // Slow submerged shelves, broad current and a finer skin of moving ripples.
+                float2 bed = bank - float2(.62*view.x,.57*_ShoreView.z+.62*view.y);
+                float shoal = .7*Noise(bed*.011)+.3*Noise(bed*.025);
+                float2 p = bank - .21*view;
+                float2 flow = p + float2(0,35*t);
+                float swell = Noise(flow*float2(.012,.009));
+                float eddy = Noise((flow+float2(t*4,t*17))*float2(.018,.025)+swell);
+                p.x += 20*(swell-.5)+9*(eddy-.5);
+                p.y += 12*swell + 6*eddy + 1.8*sin(.043*p.x + .6*t);
+                float2 wave = float2(p.x,p.y+51*t);
+                float roll = Noise(wave*float2(.013,.063)+eddy);
+                float chop = Noise((wave+float2(-t*7,t*13))*float2(.031,.118)+roll);
+                float peak = .61*roll + .39*chop;
+                float crest = smoothstep(.59,.64,peak);
+                float bevel = crest*(1-smoothstep(.64,.7,peak));
+                float light = smoothstep(.4,.76,shoal*.6 + swell*.4);
+                half3 deep = lerp(half3(24,39,63),half3(14,49,66),coast);
+                half3 jade = lerp(half3(42,103,115),half3(32,123,127),coast);
+                half3 water = lerp(deep,jade,.13 + .36*light + .31*eddy + .19*crest);
+                water += half3(20,32,32)*bevel*smoothstep(.4,.61,chop);
+                // A broken peach reflection follows the horizon, independent of the current.
+                float x = bed.x+60*sin(bed.y*.005)+136*(chop-.5)+92*(roll-.5);
+                float sun = (1-smoothstep(0,135,abs(x)))*smoothstep(.4,.73,peak);
+                water += half3(141,81,56)*sun*sun;
+                water += half3(51,55,55)*smoothstep(.75,.83,peak);
+                float edge = shore.x + .079*(chop-.5);
+                water *= 1-.38*shore.y-.23*smoothstep(.62,1,edge);
+                float foam = smoothstep(.918,.992,edge) + .57*smoothstep(.82,.97,edge)*bevel;
+                water += half3(82,124,114)*foam*(.35+.65*eddy);
+                return SRGBToLinear(saturate(water/255));
             }
 
             // The conveyor moves under the bridges even while the camera holds at the press or smith.
@@ -152,8 +181,9 @@ Shader "Wing Riot/Storm sea"
                 float lace = Noise(flow*float2(.096,.074)+eddy);
                 float filaments = Noise(flow*float2(.36,.061)+strands);
                 float light = .36*strands+.28*eddy+.16*lace+.2*filaments;
+                light = .6*light+.22*smoothstep(.34,.42,light)+.18*smoothstep(.57,.63,light);
                 half3 color = lerp(half3(27,72,88),half3(123,186,198),light);
-                color += half3(44,45,53)*mask.g;
+                color += half3(33,39,43)*mask.g*filaments;
                 color += half3(103,94,81)*smoothstep(.54,.8,light);
                 if (mask.b > .1)
                 {
@@ -206,8 +236,9 @@ Shader "Wing Riot/Storm sea"
                     if (_Chapter == 5)
                     {
                         light = lerp(half3(.35,.18,.24), half3(.89,.56,.49), smoothstep(.57,.86,density));
-                        alpha *= .59;
-                        cloud *= .59;
+                        float wisp = smoothstep(.45,.79,density)*edge;
+                        cloud = .63*cloud+.19*wisp;
+                        alpha = cloud + shadow*(1-cloud);
                     }
                     return half4(light * cloud / max(.001,alpha), alpha);
                 #elif defined(CLOUDS)
