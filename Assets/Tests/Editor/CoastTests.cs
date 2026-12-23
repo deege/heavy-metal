@@ -6,6 +6,27 @@ namespace WingRiot
 {
     internal sealed class CoastTests : InputTestFixture
     {
+        /// <summary>Both visible volleys leave the same socket as the warning on the open-jaw pose.</summary>
+        [Test]
+        public void EelFiresFromOpenJaws()
+        {
+            var f = new Flight(4);
+            var eel = Flight.Guard.Spawn(Machine.Eel, 198);
+            for (int volley = 0; volley < 2; volley++)
+            {
+                eel.Age = eel.Next - Flight.Guard.EelPeriod / 4;
+                Assert.That(eel.EelFrame, Is.EqualTo(8));
+                eel.Age = eel.Next + Flight.Step * .5f;
+                DrownedCoast.Move(f, eel);
+                Assert.That(eel.EelFrame, Is.Zero);
+                var mouth = eel.Position + new Vector2(46, 28);
+                Assert.That(f.Muzzles[^1].position, Is.EqualTo(mouth));
+                Assert.That(f.Bullets.Count, Is.EqualTo(3));
+                foreach (var round in f.Bullets) Assert.That(round.Origin, Is.EqualTo(mouth));
+                f.Bullets.Clear();
+            }
+        }
+
         /// <summary>Check the last unsafe pixel and the first safe one for each projectile core.</summary>
         [TestCase(nameof(Ammo.Flare), 7)]
         [TestCase(nameof(Ammo.Harpoon), 9)]

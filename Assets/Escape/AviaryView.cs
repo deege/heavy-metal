@@ -113,8 +113,9 @@ namespace WingRiot
             {
                 if (layer == 1)
                 {
-                    int pose = duel.Pursuing ? ChainForge.AttackFrame(duel.Age, Repeat(2.54f - duel.Phase, 2.6f),
-                        Repeat(duel.Phase - 2.54f, 2.6f)) : (int)(duel.Age * 13) % 16;
+                    int pose = Aviary.Pose(duel.Age, .5f, 13,
+                        duel.Pursuing ? Repeat(2.54f - duel.Phase, 2.6f) : 10,
+                        duel.Pursuing ? Repeat(duel.Phase - 2.54f, 2.6f) : 10);
                     Draw(fleet[Jailer][pose], duel.Center, 435, 435);
                 }
                 for (int i = 0; i < 6; i++)

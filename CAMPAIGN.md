@@ -30,7 +30,7 @@ Increase what the player has to read. Give each new threat a distinct cue and le
 | 9. The Last in Line | Warden’s Keep | The Last Ward closes barricades against rear fire. Preview the next opening before the current one shuts. | The Chief Warden sends an armored bat through narrowing volleys. Shoot the harness to free it and open the mountain. |
 | 10. Bat Out of Hell | The Black Roost | The Counterweight Guardian fires through alternating shutters. Its defeat leaves the gate closing. | The Roost Gate combines aimed fire, rings and closing lanes. Each broken lock opens space and reveals another mechanism until the swarm escapes. |
 
-## Difficulty through the Aviary
+## Difficulty through the Temples
 
 Run `CampaignBalanceTests.MeasureRoute` in EditMode for a comparable flight through each chapter. The pilot holds fire, moves horizontally and skips bombs to keep the optional Queen out of the comparison. Each chapter starts with four lives.
 
@@ -43,8 +43,9 @@ Run `CampaignBalanceTests.MeasureRoute` in EditMode for a comparable flight thro
 | Self Control | Let the faster reflection pass before reversing | 40 | 1.21 s | 154 |
 | Screaming for Vengeance | Time the second wave and duck the reversing chain | 31 | 1.10 s | 146 |
 | Hammer to Fall | Follow the moving gap until the key forces a change | 28 | 1.08 s | 144 |
+| The Temples of Syrinx | Cross during the beam break and choose which core to silence | 42 | 1.20 s | 120 |
 
-These are offline simulation results. P95 shows the 95th percentile of visible hostile rounds. P10 shows the faster or narrower tenth of observations. Travel measures projectile age on downward crossings of y = 160 and excludes advance warnings. Opening measures the widest horizontal space near the saddle that stayed clear of bullets for half a second, in 1280 × 800 game units. It accounts for the saddle hitbox and excludes enemies, lightning, gates and chains. Use playtests to judge how readable the combined hazards feel.
+These are automated simulation results. P95 shows the 95th percentile of visible hostile rounds. P10 shows the faster or narrower tenth of observations. Travel measures projectile age on downward crossings of y = 160 and excludes advance warnings. Opening measures the widest horizontal space near the saddle that stayed clear of bullets for half a second, in 1280 × 800 game units. It accounts for the saddle hitbox and excludes enemies, lightning, beams, gates and chains. Use playtests to judge how readable the combined hazards feel.
 
 ## Original chapter palettes
 

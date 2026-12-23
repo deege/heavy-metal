@@ -35,6 +35,12 @@ namespace WingRiot
         internal virtual bool Intercept(Flight f, Vector2 p)
         {
             if (!Open || (p - Target).sqrMagnitude > 55 * 55) return false;
+            return TakeHit(f, p);
+        }
+
+        /// <summary>Resolve a confirmed weak-point hit, including the last plate of a multi-target boss.</summary>
+        protected bool TakeHit(Flight f, Vector2 p)
+        {
             Hit = .07f;
             f.Sparks.Add((p, f.Time, 38, Ammo.Blade));
             if (--Health > 0) return true;
@@ -55,9 +61,21 @@ namespace WingRiot
 
     internal sealed class DragonPass : Duel
     {
+        const float FirstFan = .82f, SecondFan = 1.73f;
         internal DragonPass(bool final) : base(final ? "BONE WYVERN" : "RIBCAGE RIDER", final, final ? 164 : 78) { }
         internal override Machine Debris => Machine.Whelp;
         internal float Phase => Repeat(Age, 4);
+        /// <summary>Open the jaw at both fans. Fit one stroke between them and four through the return.</summary>
+        internal int WyvernFrame
+        {
+            get
+            {
+                float elapsed = Repeat(Phase - FirstFan, 4);
+                const float interval = SecondFan - FirstFan;
+                float strokes = elapsed < interval ? elapsed / interval : 4 * (elapsed - interval) / (4 - interval);
+                return RoundToInt(strokes * 16) % 16;
+            }
+        }
         internal float Side => (int)(Age / 4) % 2 == 0 ? 1 : -1;
         internal override Vector2 Target => At(Age);
         internal Vector2 At(float time) => new(-(Final ? 254 : 392) * Cos(time * PI / 4),
@@ -86,12 +104,12 @@ namespace WingRiot
         protected override void Attack(Flight f)
         {
             if (Phase < .1f) { beat = 0; Sweep = false; }
-            if (beat == 0 && Phase >= .82f)
+            if (beat == 0 && Phase >= FirstFan)
             {
                 f.Fan(Target, Side * .43f, Final ? 5 : 3, .205f, 168, Ammo.Ember, accent: Ammo.Shell);
                 beat++;
             }
-            if (beat == 1 && Phase >= 1.73f)
+            if (beat == 1 && Phase >= SecondFan)
             {
                 Sweep = Final && Health <= Maximum / 2;
                 f.Fan(Target, -Side * .18f, Final ? 4 : 2, .26f, 178, Ammo.Harpoon);

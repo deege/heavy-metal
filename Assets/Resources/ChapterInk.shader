@@ -73,6 +73,7 @@ Shader "Wing Riot/Chapter ink"
                 if (_Chapter == 5) { dark = half3(85,54,71); mid = half3(201,131,134); high = half3(243,184,135); }
                 if (_Chapter == 6) { dark = half3(37,24,20); mid = half3(143,53,31); high = half3(255,120,30); }
                 if (_Chapter == 7) { dark = half3(27,38,30); mid = half3(82,99,68); high = half3(201,189,145); }
+                if (_Chapter == 8) { dark = half3(20,17,34); mid = half3(92,85,111); high = half3(235,220,185); }
                 half l = dot(rgb,half3(.29,.56,.15));
                 half3 ink = lerp(dark,mid,saturate((l-.13)/.30));
                 ink = lerp(ink,high,saturate((l-.43)/.38)) / 255;
@@ -101,6 +102,18 @@ Shader "Wing Riot/Chapter ink"
                 {
                     blend = _Card > .5 ? .09 : .38;
                     if (_Card < .5) rgb *= 1 - .21 * smoothstep(.08,.45,fwidth(l));
+                }
+                if (_Chapter == 8)
+                {
+                    // Pulses move through the green inlay. Preserve the ivory and black glass paint.
+                    half circuit = smoothstep(.13,.31,rgb.g - max(rgb.r,rgb.b));
+                    half pulse = pow(.5 + .5*cos(input.uv.y*25 - _Clock*3), 6);
+                    blend = _Card > .5 ? .11 : .24 * (1-circuit);
+                    if (_Card < .5)
+                    {
+                        rgb *= .77 - .17 * smoothstep(.08,.48,fwidth(l));
+                        rgb += half3(.16,.32,.02)*pulse*circuit;
+                    }
                 }
                 if (_Chapter == 6)
                 {

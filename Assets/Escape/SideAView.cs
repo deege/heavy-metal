@@ -16,7 +16,7 @@ namespace WingRiot
 
         void ChapterCard(int chapter)
         {
-            string card = chapter switch { 2 => "BoneChapter", 3 => "BellsChapter", 4 => "StormChapter", 5 => "ShoreChapter", 6 => "ForgeChapter", 7 => "AviaryChapter", _ => "Chapter" };
+            string card = chapter switch { 2 => "BoneChapter", 3 => "BellsChapter", 4 => "StormChapter", 5 => "ShoreChapter", 6 => "ForgeChapter", 7 => "AviaryChapter", 8 => "SyrinxChapter", _ => "Chapter" };
             comic.SetFloat(ChapterId, chapter);
             Draw(art[card], new Vector2(0, 400), 1280, 800, light: chapter == 1 ? null : comic);
         }
@@ -144,6 +144,13 @@ namespace WingRiot
             var p = post.Position;
             float angle = 0;
             float scale = post is CanalPost ? .43f : RoyalPost.Scale;
+            if (post is TemplePost temple)
+            {
+                scale = 126f / 256;
+                frame = Aviary.Pose(time, Aviary.Phase(temple.Type, temple.World.y), 12,
+                    post.Active && travelling ? post.Countdown : 10, time - temple.FiredAt);
+                if (temple.Type == Machine.Deacon) angle = Atan2(temple.Heading.x, -temple.Heading.y) * Rad2Deg;
+            }
             if (post is RailPost rail)
             {
                 scale = 130f / 256;
@@ -193,6 +200,7 @@ namespace WingRiot
             float t = post.Countdown / BombRun.Post.Warning;
             if (post is ForgePost { Type: Machine.WinchGuard or Machine.Ladle } forge)
                 MarkLane(post.Muzzle, forge.Mark, t);
+            if (post is TemplePost { Type: Machine.Deacon } deacon) MarkLane(deacon.Muzzle, deacon.Muzzle + deacon.Heading * 497, t);
             if (post is RailPost { Aimed: true } aimed) MarkLane(post.Muzzle, aimed.Mark, t);
             if (post is ForgePost { Type: Machine.RailRam })
                 MarkLane(post.Muzzle, new Vector2(post.Position.x, 50), t);
@@ -316,9 +324,11 @@ namespace WingRiot
                     }
                 }
                 float width = dragon.Final ? 575 : 387;
-                var image = (dragon.Final ? wyvern : knight)[(int)(dragon.Age * 21) % 16];
-                var center = p + Vector2.up * (width * .095f);
+                var image = dragon.Final ? wyvern[dragon.WyvernFrame] : knight[(int)(dragon.Age * 21) % 16];
                 float tilt = dragon.Side * 9 * Sin(dragon.Phase * PI / 4);
+                // Bank about the Wyvern's open mouth so the fire stays on the volley origin.
+                var axis = dragon.Final ? new Vector2(-Sin(tilt * Deg2Rad), Cos(tilt * Deg2Rad)) : Vector2.up;
+                var center = p + axis * (width * .095f);
                 Draw(image, center + new Vector2(16, -28), width, width * 260 / 480, new Color(0, 0, 0, .58f), tilt);
                 Draw(image, center, width, width * 260 / 480, null, tilt);
             }
@@ -336,6 +346,12 @@ namespace WingRiot
                     if (countdown <= 0 && countdown > -.48f)
                         Draw(ring, tower, 54 - countdown * 453, 54 - countdown * 453, new Color(1,.69f,.33f,1 + countdown * 2));
                 }
+            }
+            else if (duel is Sentinel sentinel) DrawSentinel(sentinel);
+            else if (duel is ThreeCores cores)
+            {
+                DrawCores(cores);
+                return;
             }
             else if (duel is MarshalDuel marshal) DrawMarshal(marshal);
             else if (duel is Jailbreak jail) DrawJailer(jail);

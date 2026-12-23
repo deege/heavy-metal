@@ -269,7 +269,7 @@ namespace WingRiot
         public void RetryAviary()
         {
             var run = new Run();
-            run.Select(-1);
+            run.Select(6);
             run.Update(0, true, false);
             run.Update(0, true, false);
             for (int i = 0; i < 180 * 120 && run.Level.Life > 0; i++) run.Level.Tick(Vector2.zero, false);

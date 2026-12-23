@@ -6,6 +6,24 @@ namespace WingRiot
 {
     internal sealed class SideATests
     {
+        /// <summary>The Wyvern reaches the open-jaw frame at both fans on either pass.</summary>
+        [Test]
+        public void WyvernBitesOnEachVolley()
+        {
+            var f = new Flight(2);
+            var boss = new DragonPass(true);
+            int volleys = 0;
+            while (boss.Age < 8)
+            {
+                boss.Tick(f);
+                if (f.Bullets.Count == 0) continue;
+                Assert.That(boss.WyvernFrame, Is.Zero);
+                volleys++;
+                f.Bullets.Clear();
+            }
+            Assert.That(volleys, Is.EqualTo(4));
+        }
+
         /// <summary>Both stone fliers replace the floating bells. Each cache must stay on a dock or bridge.</summary>
         [Test]
         public void CanalRouteHasGargoylesAndGroundedCaches()

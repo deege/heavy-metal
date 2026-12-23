@@ -165,8 +165,8 @@ namespace WingRiot
             }
             else
             {
-                f.Fan(p + Vector2.up * 40, aim, 1, .32f, 198, Ammo.Pulse, accent: Ammo.Tempest);
-                g.Next += 1.73f;
+                f.Fan(p, aim, 1, .32f, 198, Ammo.Pulse, accent: Ammo.Tempest);
+                g.Next += Flight.Guard.EelPeriod;
             }
             return true;
         }

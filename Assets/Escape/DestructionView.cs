@@ -121,7 +121,8 @@ namespace WingRiot
                     or Machine.Watchman or Machine.Brazier or Machine.Capstan or Machine.Basilisk or Machine.Sniper
                     or Machine.Rampart or Machine.Alchemist or Machine.Wagon or Machine.Battery or Machine.Lobber
                     or Machine.RailRam or Machine.Ladle or Machine.NailBattery or Machine.WinchGuard or Machine.Sluice or Machine.FuseCart
-                    or Machine.RailPair or Machine.VineBow or Machine.RedEngine or Machine.Marksman or Machine.PowderTrain;
+                    or Machine.RailPair or Machine.VineBow or Machine.RedEngine or Machine.Marksman or Machine.PowderTrain
+                    or Machine.GateRam or Machine.Deacon or Machine.ForkTower or Machine.HymnMortar or Machine.MirrorCrab or Machine.RelayShrine;
                 Vector2 center = depot ? level.Ground.OnScreen(position) : position;
                 if (type is Machine.Depot or Machine.Wagon or Machine.FuseCart or Machine.PowderTrain && age < .36f)
                 {
@@ -129,7 +130,8 @@ namespace WingRiot
                     float diameter = 2 * BombRun.KegRadius * (1 - (1 - t) * (1 - t));
                     Draw(ring, center, diameter, diameter, new Color(1, .63f, .22f, 1 - t * t));
                 }
-                float scale = type is Machine.Gatekeeper or Machine.Leviathan or Machine.Queen or Machine.Sanctum or Machine.StampingPress or Machine.Forgemaster or Machine.RailMarshal or Machine.Jailer ? 1.85f : type == Machine.Sentry ? 1.5f : depot ? 1.2f : 1;
+                float scale = type is Machine.Gatekeeper or Machine.Leviathan or Machine.Queen or Machine.Sanctum or Machine.StampingPress or Machine.Forgemaster or Machine.RailMarshal or Machine.Jailer
+                    or Machine.TempleSentinel or Machine.BeamCore or Machine.RingCore or Machine.BurstCore ? 1.85f : type == Machine.Sentry ? 1.5f : depot ? 1.2f : 1;
                 float seed = born * 13 + position.x * .31f;
                 if (!depot && age < .42f)
                     Illuminate(center, Ammo.Bomb, (180 + age * 128) * scale, Pow(1 - age / .42f, 2));
@@ -159,6 +161,11 @@ namespace WingRiot
 
                 var parts = Fragments[type switch
                 {
+                    Machine.GlassSwift or Machine.VeilRay or Machine.PrismWasp or Machine.ChoirAngel => Machine.Gargoyle,
+                    Machine.HighCantor or Machine.ChimeKnight or Machine.Seer => Machine.Siren,
+                    Machine.InkSquid or Machine.HaloHound or Machine.PipeViper => Machine.Harrier,
+                    Machine.GateRam or Machine.Deacon or Machine.ForkTower or Machine.HymnMortar or Machine.MirrorCrab or Machine.RelayShrine => Machine.Tower,
+                    Machine.TempleSentinel or Machine.BeamCore or Machine.RingCore or Machine.BurstCore => Machine.Drone,
                     Machine.Kestrel or Machine.Falconer or Machine.RavenLord or Machine.MaskOwl or Machine.Magpie => Machine.Gargoyle,
                     Machine.Emerald or Machine.Lunary or Machine.Stinger or Machine.Briar => Machine.Harrier,
                     Machine.BoltSkiff or Machine.Balloon or Machine.PowderTrain => Machine.Skiff,

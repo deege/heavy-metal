@@ -31,6 +31,10 @@ namespace WingRiot
                 float travel = (dragon.Target.y - level.Tip.y) / 840;
                 aim = dragon.Sweep ? -dragon.Side * 290 : dragon.At(dragon.Age + travel).x - Flight.Blade.x;
             }
+            // Wait near the middle while the lens passes the left target, then return in the break.
+            if (level.Duel is ThreeCores { Beam: var beam } && aim < -200 &&
+                (beam.Warning || beam.Live || beam.Crossing) && beam.End.x < 0)
+                aim = -65;
             var storm = level.Coast?.Boss;
             bool avoid = storm != null && (storm.Warning || storm.Lightning);
             if (avoid) aim = storm.StrikeX > 0 ? -124 : 124;
@@ -46,7 +50,7 @@ namespace WingRiot
                 foreach (var guard in level.Guards)
                 {
                     if (guard.Surface) continue;
-                    var speed = guard.Type is Machine.Gargoyle or Machine.Lancer ? guard.Dive * 465 :
+                    var speed = level.Temple != null ? guard.Velocity : guard.Type is Machine.Gargoyle or Machine.Lancer ? guard.Dive * 465 :
                         Vector2.down * (guard.Type == Machine.Drone ? 158 : 124);
                     cost += Risk(guard.Position - level.Saddle, speed - velocity, 62);
                 }

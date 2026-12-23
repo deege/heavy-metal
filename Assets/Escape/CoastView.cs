@@ -94,7 +94,7 @@ namespace WingRiot
             var frames = fleet[type];
             float fps = type switch
             {
-                Lancer => 24, Siren => 21, Thunder => 26, Eel => 18, Queen => 16, _ => 20
+                Lancer => 24, Siren => 21, Thunder => 26, Queen => 16, _ => 20
             };
             return frames[(int)(t * fps) % frames.Length];
         }
@@ -242,6 +242,7 @@ namespace WingRiot
             Sprite image = g.Type switch
             {
                 Archer => ArcherPose(g.Next - g.Age),
+                Eel => fleet[Eel][g.EelFrame],
                 Crusher => fleet[Crusher][RoundToInt(Repeat((g.Age - g.Next) / Flight.Guard.ClawPeriod, 1) * 32) % 16],
                 _ => Pose(g.Type, phase)
             };

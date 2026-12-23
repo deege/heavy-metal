@@ -16,7 +16,11 @@ namespace WingRiot
 
         static Color Hue(Ammo ammo) => ammo switch
         {
-            Ammo.Quill or Ammo.Sting or Ammo.Key => new Color(1, .75f, .04f),
+            Ammo.Splinter or Ammo.InkNova or Ammo.Thunder => new Color(1, .04f, .5f),
+            Ammo.Veil or Ammo.Eye => new Color(.74f, .17f, 1),
+            Ammo.Barb or Ammo.Halo or Ammo.Fang => new Color(.72f, 1, .07f),
+            Ammo.Censer => new Color(1,.25f,.04f),
+            Ammo.Tone or Ammo.Diapason or Ammo.SunCross or Ammo.Quill or Ammo.Sting or Ammo.Key => new Color(1, .75f, .04f),
             Ammo.Spinner or Ammo.Crescent => new Color(.73f, .21f, 1),
             Ammo.Seed or Ammo.Thorn or Ammo.Pincer or Ammo.Sickle => new Color(1, .04f, .43f),
             Ammo.Fork or Ammo.Mine or Ammo.Rivet => new Color(1, .32f, .03f),
@@ -37,6 +41,8 @@ namespace WingRiot
         {
             var aviary = GridFrames(art["AviaryRounds"].texture, 4, 3);
             for (int i = 0; i < aviary.Length; i++) rounds[Ammo.Quill + i] = aviary[i];
+            var temple = GridFrames(art["SyrinxRounds"].texture, 4, 3);
+            for (int i = 0; i < temple.Length; i++) rounds[Ammo.Splinter + i] = temple[i];
             rounds[Ammo.Ember] = orb;
             rounds[Ammo.Pearl] = Paint(192, (x, y, r) =>
             {
@@ -229,7 +235,7 @@ namespace WingRiot
                 Color color = Hue(ammo);
                 color.a = .7f;
                 float d = bullet.Radius * 2;
-                if (level.Forge != null || level.Aviary != null) ForgeTrail(bullet, direction, level.Time);
+                if (level.Chapter >= 6) ForgeTrail(bullet, direction, level.Time);
                 else Draw(trail, p - velocity * .078f, d + 3, 22 + d, color, direction + 180);
                 if (ammo is Ammo.Shell or Ammo.Tempest or Ammo.Pearl or Ammo.Mine or Ammo.Seed)
                 {
@@ -255,13 +261,16 @@ namespace WingRiot
                 }
                 float size = ammo switch
                 {
+                    Ammo.Splinter or Ammo.Barb => 32, Ammo.Fang or Ammo.Veil or Ammo.Thunder => 37,
+                    Ammo.Tone => 28, Ammo.SunCross or Ammo.Diapason => 41, Ammo.Eye or Ammo.Halo => 43,
+                    Ammo.InkNova or Ammo.Censer => 54,
                     Ammo.Quill or Ammo.Key or Ammo.Fork => 40, Ammo.Sting => 30, Ammo.Thorn => 31,
                     Ammo.Sickle or Ammo.Crescent => 46, Ammo.Spinner or Ammo.Pincer or Ammo.Rivet => 36,
                     Ammo.Seed or Ammo.Mine => 54,
                     Ammo.Saw => 38, Ammo.Lance => 26, Ammo.Pulse => 28, Ammo.Shell => 42,
                     Ammo.Tempest => 50, Ammo.Pearl => 94, _ => 19
                 };
-                bool spins = ammo is Ammo.Saw or Ammo.Tempest or Ammo.Pearl or Ammo.Sickle or Ammo.Spinner or Ammo.Mine or Ammo.Seed;
+                bool spins = ammo is Ammo.InkNova or Ammo.Halo or Ammo.SunCross or Ammo.Censer or Ammo.Saw or Ammo.Tempest or Ammo.Pearl or Ammo.Sickle or Ammo.Spinner or Ammo.Mine or Ammo.Seed;
                 Draw(rounds[ammo], p, size, size, null, spins ? level.Time * 265 : direction);
             }
         }

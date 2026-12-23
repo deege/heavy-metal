@@ -1,6 +1,6 @@
 # Wing Riot
 
-Wing Riot is a vertical 2D bullet hell. The first seven chapters are playable in [campaign order](CAMPAIGN.md). Each targets 4:30–5:30 of flight before optional encounters.
+Wing Riot is a vertical 2D bullet hell. The first eight chapters are playable in [campaign order](CAMPAIGN.md). Each targets 4:30–5:30 of flight before optional encounters.
 
 ## Created
 - Created on 2026-12-20 12:04:04 -0700.
@@ -35,11 +35,13 @@ Dodge with the circled star behind the rider. Gold brackets mark bomb targets. B
 
 **5. Self Control** — Bomb the five types of royal defenses. Powder wagons damage nearby patrols. Release fire when the Rose Duelist raises her shield. Break a Millwing rotor to silence its escort or aim straight for the lion. Wait for the Pursuer’s lance sight to stop tracking before dodging. After the duel, watch the transport pass below.
 
-**6. Screaming for Vengeance** — Select left twice from Escape to raid the Chain Forge. Bomb fuse carts beside the nail batteries. Watch the Stamping Press throw sparks and shoot its blue lens between drops. Aim for the Forgemaster’s visor. Duck below his chain, avoid the glowing vents and watch for red arrows before the chain reverses.
+**6. Screaming for Vengeance** — Select left three times from Escape to raid the Chain Forge. Bomb fuse carts beside the nail batteries. Watch the Stamping Press throw sparks and shoot its blue lens between drops. Aim for the Forgemaster’s visor. Duck below his chain, avoid the glowing vents and watch for red arrows before the chain reverses.
 
-**7. Hammer to Fall** — Select left once from Escape. Dodge the marked dives and bomb the powder trains beside the Twin Batteries. Each battery locks both barrels on your last marked position. Move when the sight stops tracking. Follow the Rail Marshal’s narrowing gap and shoot the locomotive lens. Beyond the Marshal, let the skiff’s spear split around you. Watch for a gap in the Dryad’s falling thorns. At the Cage Lifts, wait for the second battery round before returning to the mark. Hit the Jailer’s chest lock while the cage guns rotate. Leave the key’s marked lane to free the first six bats.
+**7. Hammer to Fall** — Select left twice from Escape. Dodge the marked dives and bomb the powder trains beside the Twin Batteries. Each battery locks both barrels on your last marked position. Move when the sight stops tracking. Follow the Rail Marshal’s narrowing gap and shoot the locomotive lens. Beyond the Marshal, let the skiff’s spear split around you. Watch for a gap in the Dryad’s falling thorns. At the Cage Lifts, wait for the second battery round before returning to the mark. Hit the Jailer’s chest lock while the cage guns rotate. Leave the key’s marked lane to free the first six bats.
 
-Run all EditMode tests in Window → General → Test Runner. They include simulated input and deterministic clears of all seven chapters.
+**8. The Temples of Syrinx** — Select left once from Escape. Bomb six types of temple defenses. Watch for halos returning off the walls, ink splitting into rings and the Oracle’s eyes taking a second aim. Cross during the break in the Temple Sentinel’s green beam. In the Inner Sanctum, destroy the three masks in any order. The left controls the beam, the centre the expanding rings and the right the aimed bursts. The surviving cores speed up.
+
+Run all EditMode tests in Window → General → Test Runner. They include simulated input and deterministic clears of all eight chapters.
 
 ## Art
 
@@ -65,6 +67,8 @@ In `Source/SideA/FarShore`, `Court.py` and `Pursuer.py` animate the cast. `Estat
 
 In `Source/SideB/ChainForge`, `Foundry.py`, `Cast.py` and `Attack.py` animate 16 enemies and two bosses using the AI-assisted three-view sheets in `06 Screaming for Vengeance concepts`. `Relief/Refinish.py` maps ImageGen paint onto the original `Works.py` and `Rigging.py` models and renders separate decks and machinery for parallax. Selected Synty POLYGON Dungeon Realms meshes use the project's Synty Store license. Only renders ship. See `Captures/Side B/Chain Forge/Relief` for gameplay.
 
-In `Source/SideB/Aviary`, Blender scripts `Flock.py`, `Outfit.py` and `Canopy.py` animate painted relief meshes and their articulated weapons and render the rail forest. `Ordnance.py` renders the twelve projectile designs in `AviaryRounds.png`. The AI-assisted three-view studies, paint atlas and chapter card live in `07 Hammer to Fall concepts`. Rail, chain and cage meshes from POLYGON Dungeon Realms and Dungeon use the project’s Synty Store licenses. Only rendered images ship. See `Captures/Side B/Aviary/Redress` for the lineup and gameplay.
+In `Source/SideB/Aviary`, Blender scripts `Mechanisms.py`, `Joints.py` and `Outfit.py` animate jointed, painted parts. `Canopy.py` renders the rail forest. `Ordnance.py` renders the twelve projectile designs in `AviaryRounds.png`. The AI-assisted three-view studies, paint atlas and chapter card live in `07 Hammer to Fall concepts`. Rail, chain and cage meshes from POLYGON Dungeon Realms and Dungeon use the project’s Synty Store licenses. Only rendered images ship. See `Captures/Side B/Aviary/Articulation` for the animated lineup.
+
+In `Source/SideB/Syrinx`, `Mechanisms.py` and `Joints.py` animate jointed, painted parts using the five AI-assisted three-view sheets in `08 The Temples of Syrinx concepts/Model references`. `Canticle.py` renders twelve projectiles. `Precincts.py` applies original paint to the galleries and selected Synty Store assets from POLYGON Ancient Egypt and Dungeon. Only rendered art enters Unity. See `Captures/Side B/Syrinx/Articulation` for the animated lineup.
 
 Replace `Assets/Resources/Art/Logo.png` to rebrand the title independently of the unlettered `Cover.png`. The app name is the Product Name in Player Settings.
