@@ -36,6 +36,7 @@ namespace WingRiot
             LoadCoast();
             LoadCourt();
             LoadForge();
+            LoadAviary();
             canvas = GridFrames(art["CanvasStrip"].texture, 4);
             villagers = GridFrames(art["FarmhandStrip"].texture, 4);
             courier = GridFrames(art["CourierStrip"].texture, 4);
@@ -349,7 +350,8 @@ namespace WingRiot
         {
             scenery.SetFloat(ChapterId, level.Chapter);
             canalClouds.SetFloat(ChapterId, level.Chapter);
-            if (level.Forge != null) ForgeWorks(level);
+            if (level.Aviary != null) DrawAviary(level);
+            else if (level.Forge != null) ForgeWorks(level);
             else if (level.Shore != null)
             {
                 FarBank(level);
@@ -374,10 +376,12 @@ namespace WingRiot
             }
             LightWeaponFire(level);
             DrawWrecks(level);
+            if (level.Aviary?.Released > 0) ReleaseBats(level);
             Draw(rider[level.Frame], level.RiderCenter + new Vector2(22, -42), 166, 120, new Color(0, 0, 0, .54f));
             foreach (var guard in level.Guards)
             {
-                if (level.Forge != null) DrawForgeGuard(guard);
+                if (level.Aviary != null) DrawFlock(guard);
+                else if (level.Forge != null) DrawForgeGuard(guard);
                 else if (level.Shore != null) DrawCourtGuard(guard, level);
                 else if (guard.Choir) DrawChoir(guard);
                 else if (guard.Type is Machine.Kite or Machine.Wraith or Machine.Spinner or Machine.Wasp or Machine.Herald)

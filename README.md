@@ -1,6 +1,6 @@
 # Wing Riot
 
-Wing Riot is a vertical 2D bullet hell. The first six chapters are playable in [campaign order](CAMPAIGN.md). Each targets 4:30–5:30 of flight before optional encounters.
+Wing Riot is a vertical 2D bullet hell. The first seven chapters are playable in [campaign order](CAMPAIGN.md). Each targets 4:30–5:30 of flight before optional encounters.
 
 ## Created
 - Created on 2026-12-20 12:04:04 -0700.
@@ -8,7 +8,7 @@ Wing Riot is a vertical 2D bullet hell. The first six chapters are playable in [
 
 ## Getting Started
 
-Open this folder in Unity **6000.7.0f1**, load `Assets/Scenes/Escape.unity` and press Play. Use a 16:10 Game view (1280×800 recommended). Select a chapter with Left/Right, the D-pad or the left stick. Confirm to start or skip the chapter. Confirm after a clear to advance. Chapter 6 returns to the menu. Retry restarts the current flight immediately.
+Open this folder in Unity **6000.7.0f1**, load `Assets/Scenes/Escape.unity` and press Play. Use a 16:10 Game view (1280×800 recommended). Select a chapter with Left/Right, the D-pad or the left stick. Confirm to start or skip the chapter. Confirm after a clear to advance. Chapter 7 returns to the menu. Retry restarts the current flight immediately.
 
 With the editor closed, run `Tools/build-mac.sh` to keep the two latest successful Mac builds at `Builds/Wing Riot.app` and `Builds/Previous/Wing Riot.app`.
 
@@ -35,9 +35,11 @@ Dodge with the circled star behind the rider. Gold brackets mark bomb targets. B
 
 **5. Self Control** — Bomb the five types of royal defenses. Powder wagons damage nearby patrols. Release fire when the Rose Duelist raises her shield. Break a Millwing rotor to silence its escort or aim straight for the lion. Wait for the Pursuer’s lance sight to stop tracking before dodging. After the duel, watch the transport pass below.
 
-**6. Screaming for Vengeance** — Select left once from Escape to raid the Chain Forge. Bomb fuse carts beside the nail batteries. Watch the Stamping Press throw sparks and shoot its blue lens between drops. Aim for the Forgemaster’s visor. Duck below his chain, avoid the glowing vents and watch for red arrows before the chain reverses.
+**6. Screaming for Vengeance** — Select left twice from Escape to raid the Chain Forge. Bomb fuse carts beside the nail batteries. Watch the Stamping Press throw sparks and shoot its blue lens between drops. Aim for the Forgemaster’s visor. Duck below his chain, avoid the glowing vents and watch for red arrows before the chain reverses.
 
-Run all EditMode tests in Window → General → Test Runner. They include simulated input and deterministic clears of all six chapters.
+**7. Hammer to Fall** — Select left once from Escape. Dodge the marked dives and bomb the powder trains beside the Twin Batteries. Each battery locks both barrels on your last marked position. Move when the sight stops tracking. Follow the Rail Marshal’s narrowing gap and shoot the locomotive lens. Beyond the Marshal, let the skiff’s spear split around you. Watch for a gap in the Dryad’s falling thorns. At the Cage Lifts, wait for the second battery round before returning to the mark. Hit the Jailer’s chest lock while the cage guns rotate. Leave the key’s marked lane to free the first six bats.
+
+Run all EditMode tests in Window → General → Test Runner. They include simulated input and deterministic clears of all seven chapters.
 
 ## Art
 
@@ -62,5 +64,7 @@ In `Source/SideA/Stormline`, `Fleet.py` builds the five storm patrols. In its `P
 In `Source/SideA/FarShore`, `Court.py` and `Pursuer.py` animate the cast. `Estates.py` builds the districts and transport with original models and licensed Synty POLYGON assets from Pirates, Ancient Empire and Fantasy Village. In `Painted`, `RoseCourt.py` and `Fresco.py` apply details from the project’s AI-assisted concept art to the original rigs and scenery. Masque.py animates the guards. Depth.py and Elevation.swift bake the riverbanks and rooftop heights for parallax. Only rendered assets and the two AI-assisted comic panels ship. See `01 Early concepts/Far Shore` for three-view studies and `Captures/Side A/Self Control/Painted/Mounts` for the lineup and gameplay.
 
 In `Source/SideB/ChainForge`, `Foundry.py`, `Cast.py` and `Attack.py` animate 16 enemies and two bosses using the AI-assisted three-view sheets in `06 Screaming for Vengeance concepts`. `Relief/Refinish.py` maps ImageGen paint onto the original `Works.py` and `Rigging.py` models and renders separate decks and machinery for parallax. Selected Synty POLYGON Dungeon Realms meshes use the project's Synty Store license. Only renders ship. See `Captures/Side B/Chain Forge/Relief` for gameplay.
+
+In `Source/SideB/Aviary`, Blender scripts `Flock.py`, `Outfit.py` and `Canopy.py` animate painted relief meshes and their articulated weapons and render the rail forest. `Ordnance.py` renders the twelve projectile designs in `AviaryRounds.png`. The AI-assisted three-view studies, paint atlas and chapter card live in `07 Hammer to Fall concepts`. Rail, chain and cage meshes from POLYGON Dungeon Realms and Dungeon use the project’s Synty Store licenses. Only rendered images ship. See `Captures/Side B/Aviary/Redress` for the lineup and gameplay.
 
 Replace `Assets/Resources/Art/Logo.png` to rebrand the title independently of the unlettered `Cover.png`. The app name is the Product Name in Player Settings.

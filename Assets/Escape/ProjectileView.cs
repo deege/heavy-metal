@@ -16,6 +16,10 @@ namespace WingRiot
 
         static Color Hue(Ammo ammo) => ammo switch
         {
+            Ammo.Quill or Ammo.Sting or Ammo.Key => new Color(1, .75f, .04f),
+            Ammo.Spinner or Ammo.Crescent => new Color(.73f, .21f, 1),
+            Ammo.Seed or Ammo.Thorn or Ammo.Pincer or Ammo.Sickle => new Color(1, .04f, .43f),
+            Ammo.Fork or Ammo.Mine or Ammo.Rivet => new Color(1, .32f, .03f),
             Ammo.Blade => new Color(.02f, .92f, 1),
             Ammo.Bomb => new Color(1, .46f, .04f),
             Ammo.Saw => new Color(.95f, .20f, 1),
@@ -31,6 +35,8 @@ namespace WingRiot
         /// <summary>Keep bright cores distinct from the trail and the outer decorative rings.</summary>
         void PaintRounds()
         {
+            var aviary = GridFrames(art["AviaryRounds"].texture, 4, 3);
+            for (int i = 0; i < aviary.Length; i++) rounds[Ammo.Quill + i] = aviary[i];
             rounds[Ammo.Ember] = orb;
             rounds[Ammo.Pearl] = Paint(192, (x, y, r) =>
             {
@@ -103,7 +109,7 @@ namespace WingRiot
         void Muzzle(Vector2 p, Ammo ammo, float age)
         {
             float fade = 1 - Clamp01(age);
-            float size = (ammo is Ammo.Shell or Ammo.Tempest or Ammo.Pearl ? 113 : ammo == Ammo.Flare ? 79 : 53) * (.45f + .55f * fade);
+            float size = (ammo is Ammo.Shell or Ammo.Tempest or Ammo.Pearl or Ammo.Mine or Ammo.Seed ? 113 : ammo == Ammo.Flare ? 79 : 53) * (.45f + .55f * fade);
             Color color = Hue(ammo);
             color.a = fade;
             Draw(halo, p, size * 1.7f, size * 1.7f, color);
@@ -223,9 +229,9 @@ namespace WingRiot
                 Color color = Hue(ammo);
                 color.a = .7f;
                 float d = bullet.Radius * 2;
-                if (level.Forge != null) ForgeTrail(bullet, direction, level.Time);
+                if (level.Forge != null || level.Aviary != null) ForgeTrail(bullet, direction, level.Time);
                 else Draw(trail, p - velocity * .078f, d + 3, 22 + d, color, direction + 180);
-                if (ammo is Ammo.Shell or Ammo.Tempest or Ammo.Pearl)
+                if (ammo is Ammo.Shell or Ammo.Tempest or Ammo.Pearl or Ammo.Mine or Ammo.Seed)
                 {
                     color.a = .56f;
                     Draw(halo, p, d * 2.45f, d * 2.45f, color);
@@ -244,15 +250,19 @@ namespace WingRiot
                 if (ammo == Ammo.Harpoon)
                 {
                     // The shaft trails the point, which sits directly over the collision disk.
-                    Draw(rounds[ammo], p - velocity.normalized * (level.Forge == null ? 15 : 24), 32, 56, null, direction);
+                    Draw(rounds[ammo], p - velocity.normalized * (level.Forge == null && level.Aviary == null ? 15 : 24), 32, 56, null, direction);
                     continue;
                 }
                 float size = ammo switch
                 {
+                    Ammo.Quill or Ammo.Key or Ammo.Fork => 40, Ammo.Sting => 30, Ammo.Thorn => 31,
+                    Ammo.Sickle or Ammo.Crescent => 46, Ammo.Spinner or Ammo.Pincer or Ammo.Rivet => 36,
+                    Ammo.Seed or Ammo.Mine => 54,
                     Ammo.Saw => 38, Ammo.Lance => 26, Ammo.Pulse => 28, Ammo.Shell => 42,
                     Ammo.Tempest => 50, Ammo.Pearl => 94, _ => 19
                 };
-                Draw(rounds[ammo], p, size, size, null, ammo is Ammo.Saw or Ammo.Tempest or Ammo.Pearl ? level.Time * 265 : direction);
+                bool spins = ammo is Ammo.Saw or Ammo.Tempest or Ammo.Pearl or Ammo.Sickle or Ammo.Spinner or Ammo.Mine or Ammo.Seed;
+                Draw(rounds[ammo], p, size, size, null, spins ? level.Time * 265 : direction);
             }
         }
 

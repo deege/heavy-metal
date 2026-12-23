@@ -173,10 +173,10 @@ namespace WingRiot
             Box(1060, 21, 199, 80, Ink);
             Label(1159, 43, 15, "S C O R E", Amber);
             Label(1159, 72, 28, level.Score.ToString("D6"), Paper);
-            if (level.Forge != null)
+            if (level.Forge != null || level.Aviary != null)
             {
                 Box(1060, 104, 199, 38, Ink);
-                Label(1159, 123, 15, ChainForge.District(level.Ground.Scroll), Amber);
+                Label(1159, 123, 15, level.Aviary != null ? Aviary.District(level.Ground.Scroll) : ChainForge.District(level.Ground.Scroll), Amber);
             }
             if (level.Shore != null)
             {

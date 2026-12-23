@@ -224,7 +224,7 @@ namespace WingRiot
         public void RetryRaid()
         {
             var run = new Run();
-            run.Select(-1);
+            run.Select(5);
             run.Update(0, true, false);
             Assert.That(run.Page, Is.EqualTo(Page.Chapter));
             run.Update(0, true, false);

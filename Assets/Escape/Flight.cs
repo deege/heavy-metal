@@ -15,16 +15,19 @@ namespace WingRiot
         Scout, Falcon, Duelist, Arbalest, Priestess, Keeper, Scythe, Standard, Griffin, Thorn, Twin,
         Rampart, Wagon, Battery, Alchemist, Lobber, Millwing, Pursuer,
         Riveter, TongHawk, Bellows, CinderImp, SlagRay, ChainHarrier, Leech, QuenchWitch, SparkWheel, AshReaver,
-        RailRam, Ladle, NailBattery, WinchGuard, Sluice, FuseCart, StampingPress, Forgemaster }
-    internal enum Ammo { Blade, Bomb, Ember, Saw, Lance, Pulse, Flare, Shell, Harpoon, Tempest, Pearl }
+        RailRam, Ladle, NailBattery, WinchGuard, Sluice, FuseCart, StampingPress, Forgemaster,
+        Kestrel, Emerald, BoltSkiff, Lunary, Falconer, Magpie, Stinger, Balloon, RavenLord, Briar, MaskOwl,
+        RailPair, VineBow, RedEngine, Marksman, PowderTrain, RailMarshal, Jailer, CageGun, ReleasedBat }
+    internal enum Ammo { Blade, Bomb, Ember, Saw, Lance, Pulse, Flare, Shell, Harpoon, Tempest, Pearl,
+        Quill, Pincer, Fork, Sting, Spinner, Crescent, Seed, Thorn, Mine, Sickle, Rivet, Key }
 
     internal sealed class Run
     {
         internal Page Page { get; private set; }
         internal Flight Level { get; private set; }
         internal int Chapter { get; private set; } = 1;
-        internal static readonly string[] Titles = { "ESCAPE", "BAD TO THE BONE", "HELL’S BELLS", "RIDIN’ THE STORM OUT", "SELF CONTROL", "SCREAMING FOR VENGEANCE" };
-        internal static readonly string[] Endings = { "GATE BROKEN", "WYVERN SLAIN", "ALARM SOUNDED", "STORM BROKEN", "THE FAR SHORE", "CHAINS BROKEN" };
+        internal static readonly string[] Titles = { "ESCAPE", "BAD TO THE BONE", "HELL’S BELLS", "RIDIN’ THE STORM OUT", "SELF CONTROL", "SCREAMING FOR VENGEANCE", "HAMMER TO FALL" };
+        internal static readonly string[] Endings = { "GATE BROKEN", "WYVERN SLAIN", "ALARM SOUNDED", "STORM BROKEN", "THE FAR SHORE", "CHAINS BROKEN", "BATS FREED" };
         internal bool Last => Chapter == Titles.Length;
         internal string Title => $"0{Chapter}   {Titles[Chapter - 1]}";
         float chapterTime;
@@ -88,13 +91,15 @@ namespace WingRiot
         internal readonly Highlands Land;
         internal readonly FarShore Shore;
         internal readonly ChainForge Forge;
-        internal BombRun.Depot[] Sites => Forge?.Sites ?? Shore?.Sites ?? Land?.Sites;
+        internal readonly Aviary Aviary;
+        internal BombRun.Depot[] Sites => Aviary?.Sites ?? Forge?.Sites ?? Shore?.Sites ?? Land?.Sites;
         internal Duel Duel;
         internal int Toll;
 
         internal Flight(int chapter = 1)
         {
             Chapter = chapter;
+            if (chapter == 7) Aviary = new Aviary();
             if (chapter == 6) Forge = new ChainForge();
             if (chapter == 5) Shore = new FarShore();
             if (chapter == 4) Coast = new DrownedCoast();
@@ -104,7 +109,7 @@ namespace WingRiot
         internal readonly List<Guard> Guards = new();
         internal readonly List<Vector2> Shots = new();
         internal readonly List<Bullet> Bullets = new();
-        internal float MuzzleLifetime => Forge == null ? .13f : .19f;
+        internal float MuzzleLifetime => Forge == null && Aviary == null ? .13f : .19f;
         internal readonly List<(Vector2 position, float born, Ammo ammo)> Muzzles = new();
         internal readonly List<(Vector2 position, float born, float size, Ammo ammo)> Sparks = new();
         internal const float WreckLifetime = 1.1f;
@@ -131,6 +136,10 @@ namespace WingRiot
             // Only the inked core is solid. Sparks, serrations and trails are harmless.
             internal float Radius => Style switch
             {
+                Ammo.Seed or Ammo.Mine => 15,
+                Ammo.Spinner or Ammo.Sickle or Ammo.Crescent => 10,
+                Ammo.Pincer or Ammo.Fork or Ammo.Key => 9,
+                Ammo.Rivet => 12,
                 Ammo.Shell => 17,
                 Ammo.Tempest => 20,
                 Ammo.Pearl => 32,
@@ -365,6 +374,11 @@ namespace WingRiot
             while (Sparks.Count > 0 && Time - Sparks[0].born > .32f) Sparks.RemoveAt(0);
             while (Wrecks.Count > 0 && Time - Wrecks[0].born >= WreckLifetime) Wrecks.RemoveAt(0);
             if (Cleared) return;
+            if (Aviary?.Released > 0)
+            {
+                Cleared = Time - Aviary.Released >= 4.2f;
+                return;
+            }
             if (Shore?.Revealed == true)
             {
                 Cleared = Time - Shore.EscapeAt >= 9;
@@ -377,6 +391,7 @@ namespace WingRiot
             Parallax = Vector2.Lerp(Parallax, new Vector2(Saddle.x, Saddle.y - 124) * .075f, Step * 5);
             bank = Abs(move.x) < .25f ? 0 : move.x > 0 ? 16 : 8;
             if (Duel != null) Duel.Tick(this);
+            else if (Aviary != null) Aviary.Advance(this, ++routeTicks, TickRate);
             else if (Forge != null) Forge.Advance(this, ++routeTicks, TickRate);
             else if (Shore != null) Shore.Advance(this, ++routeTicks, TickRate);
             else if (Land != null) Land.Advance(this, ++routeTicks, TickRate);
@@ -390,7 +405,7 @@ namespace WingRiot
             Ground.Tick(this, routeTicks * Step, bomb);
             MoveGuards();
             MoveShots();
-            if (Cleared || Shore?.Revealed == true) return;
+            if (Cleared || Aviary?.Released > 0 || Shore?.Revealed == true) return;
             if (fire && reload <= 0)
             {
                 Shots.Add(Tip);
@@ -404,14 +419,15 @@ namespace WingRiot
                 Vector2 position = bullet.Position;
                 if (Touches(position, bullet.Radius))
                 {
-                    Sparks.Add((position, Time, (Forge == null ? 16 : 32) + bullet.Radius * 1.6f, bullet.Style));
+                    Sparks.Add((position, Time, (Forge == null && Aviary == null ? 16 : 32) + bullet.Radius * 1.6f, bullet.Style));
                     Damage();
                     Bullets.RemoveAt(i);
                 }
                 else if (bullet.Fuse > 0 && (bullet.Fuse -= Step) <= 0)
                 {
                     Bullets.RemoveAt(i);
-                    BellTowers.Burst(this, position, bullet.Style);
+                    if (Aviary != null) Aviary.Burst(this, bullet);
+                    else BellTowers.Burst(this, position, bullet.Style);
                 }
                 else if (position.y < -Max(15, bullet.Radius) || Abs(position.x) > HalfWidth + Max(15, bullet.Radius) || position.y > 820)
                     Bullets.RemoveAt(i);
@@ -452,6 +468,11 @@ namespace WingRiot
             {
                 Guard guard = Guards[i];
                 float age = guard.Age += Step;
+                if (Aviary != null)
+                {
+                    if (!WingRiot.Aviary.Move(this, guard)) Guards.RemoveAt(i);
+                    continue;
+                }
                 if (Forge != null)
                 {
                     if (!ChainForge.Move(this, guard)) Guards.RemoveAt(i);
@@ -594,7 +615,7 @@ namespace WingRiot
                 else if (Duel != null && Duel.Intercept(this, p) || Coast?.Boss != null && Coast.Boss.Intercept(this, p))
                 {
                     Shots.RemoveAt(i);
-                    if (Cleared || Shore?.Revealed == true)
+                    if (Cleared || Aviary?.Released > 0 || Shore?.Revealed == true)
                     {
                         Shots.Clear();
                         return;

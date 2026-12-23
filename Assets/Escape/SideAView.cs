@@ -16,7 +16,7 @@ namespace WingRiot
 
         void ChapterCard(int chapter)
         {
-            string card = chapter switch { 2 => "BoneChapter", 3 => "BellsChapter", 4 => "StormChapter", 5 => "ShoreChapter", 6 => "ForgeChapter", _ => "Chapter" };
+            string card = chapter switch { 2 => "BoneChapter", 3 => "BellsChapter", 4 => "StormChapter", 5 => "ShoreChapter", 6 => "ForgeChapter", 7 => "AviaryChapter", _ => "Chapter" };
             comic.SetFloat(ChapterId, chapter);
             Draw(art[card], new Vector2(0, 400), 1280, 800, light: chapter == 1 ? null : comic);
         }
@@ -144,6 +144,17 @@ namespace WingRiot
             var p = post.Position;
             float angle = 0;
             float scale = post is CanalPost ? .43f : .27f;
+            if (post is RailPost rail)
+            {
+                scale = 130f / 256;
+                frame = rail.Frame(time, travelling);
+                if (rail.Type == Machine.RailPair)
+                {
+                    Draw(art["RailBed"], p + new Vector2(6, -9), 130, 130, new Color(0,0,0,.66f));
+                    Draw(art["RailBed"], p, 130, 130);
+                }
+                if (rail.Aimed) angle = Atan2(rail.Heading.x, -rail.Heading.y) * Rad2Deg;
+            }
             if (post is ForgePost machine)
             {
                 scale = .46f;
@@ -166,16 +177,27 @@ namespace WingRiot
                 Draw(halo, fuse, 48, 48, Alert);
                 Draw(flash, fuse, 18 + 6 * Sin(time * 28), 13, angle: time * 247);
             }
-            if (post.Type is Machine.Wagon or Machine.FuseCart || !travelling || !post.Active || post.Countdown >= BombRun.Post.Warning) return;
+            if (post.Type is Machine.Wagon or Machine.FuseCart or Machine.PowderTrain || !travelling || !post.Active || post.Countdown >= BombRun.Post.Warning) return;
             float t = post.Countdown / BombRun.Post.Warning;
             if (post is ForgePost { Type: Machine.WinchGuard or Machine.Ladle } forge)
                 MarkLane(post.Muzzle, forge.Mark, t);
+            if (post is RailPost { Aimed: true } aimed) MarkLane(post.Muzzle, aimed.Mark, t);
             if (post is ForgePost { Type: Machine.RailRam })
                 MarkLane(post.Muzzle, new Vector2(post.Position.x, 50), t);
             if (post is RoyalPost royal && post.Type != Machine.Battery)
                 MarkLane(post.Muzzle, royal.Mark, t);
             if (post is CanalPost { Type: Machine.Watchman or Machine.Sniper } watch)
                 MarkLane(post.Muzzle, watch.Mark, t);
+            if (post is RailPost { Type: Machine.RailPair } battery)
+            {
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    var tip = battery.Barrel(side);
+                    Draw(halo, tip, 54, 54, new Color(1, .26f, .12f, 1 - t));
+                    Draw(ring, tip, 11 + t * 17, 11 + t * 17, Alert);
+                }
+                return;
+            }
             Draw(halo, post.Muzzle, 85, 85, new Color(1, .26f, .12f, 1 - t));
             Draw(ring, post.Muzzle, 21 + t * 46, 21 + t * 46, Alert);
         }
@@ -303,6 +325,8 @@ namespace WingRiot
                         Draw(ring, tower, 54 - countdown * 453, 54 - countdown * 453, new Color(1,.69f,.33f,1 + countdown * 2));
                 }
             }
+            else if (duel is MarshalDuel marshal) DrawMarshal(marshal);
+            else if (duel is Jailbreak jail) DrawJailer(jail);
             else if (duel is Press press) DrawPress(press);
             else if (duel is Smith smith) DrawSmith(smith);
             else if (duel is Squadron squadron) DrawMillwing(squadron);
