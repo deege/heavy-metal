@@ -6,22 +6,41 @@ namespace WingRiot
 {
     internal sealed class SideATests
     {
-        /// <summary>The Wyvern reaches the open-jaw frame at both fans on either pass.</summary>
-        [Test]
-        public void WyvernBitesOnEachVolley()
+        /// <summary>The Rider and Wyvern reach the open-jaw frame at both fans on either pass.</summary>
+        [TestCase(false)]
+        [TestCase(true)]
+        public void DragonsBiteOnEachVolley(bool final)
         {
             var f = new Flight(2);
-            var boss = new DragonPass(true);
+            var boss = new DragonPass(final);
             int volleys = 0;
             while (boss.Age < 8)
             {
                 boss.Tick(f);
                 if (f.Bullets.Count == 0) continue;
-                Assert.That(boss.WyvernFrame, Is.Zero);
+                Assert.That(boss.BiteFrame, Is.Zero);
                 volleys++;
                 f.Bullets.Clear();
             }
             Assert.That(volleys, Is.EqualTo(4));
+        }
+
+        /// <summary>Check the entrance shot and the repeat volley against the displayed wing pose.</summary>
+        [Test]
+        public void GlasswingOpensAllFourPanesWhenFiring()
+        {
+            var f = new Flight(3);
+            var guard = Flight.Guard.Spawn(Machine.Glasswing, 170);
+            while (guard.Age < 4)
+            {
+                guard.Age += Flight.Step;
+                BellTowers.Move(f, guard);
+                if (f.Bullets.Count == 0) continue;
+                Assert.That(f.Bullets.Count, Is.EqualTo(4));
+                Assert.That(BellTowers.Pose(guard), Is.Zero);
+                f.Bullets.Clear();
+            }
+            Assert.That(guard.Beat, Is.EqualTo(2));
         }
 
         /// <summary>Both stone fliers replace the floating bells. Each cache must stay on a dock or bridge.</summary>

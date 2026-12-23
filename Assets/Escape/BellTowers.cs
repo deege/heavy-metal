@@ -52,10 +52,18 @@ namespace WingRiot
     internal static class BellTowers
     {
         internal const float Rush = 2.16f;
-        internal static int Pose(Flight.Guard g) => (int)(g.Age * (g.Type switch
+        const float GlasswingPeriod = 2.14f;
+
+        /// <summary>Glasswing opens all four panes on the volley, with three wing strokes between shots.</summary>
+        internal static int Pose(Flight.Guard g)
         {
-            Rook => 29, Glasswing => 23, Censer => 10, Binder => 13, Chimera => g.Age < Rush ? 17 : 33, _ => 16
-        })) % 16;
+            if (g.Type == Glasswing)
+                return (int)(Repeat((g.Age - g.Next) * 3 / GlasswingPeriod, 1) * 16) % 16;
+            return (int)(g.Age * (g.Type switch
+            {
+                Rook => 29, Censer => 10, Binder => 13, Chimera => g.Age < Rush ? 17 : 33, _ => 16
+            })) % 16;
+        }
 
         internal static void Launch(Flight f, Flight.Bullet shot)
         {
@@ -182,7 +190,7 @@ namespace WingRiot
                     f.Fan(p + new Vector2(u * 38, 12), -u * .31f, 0, 0, 201, Ammo.Flare);
                     f.Fan(p + new Vector2(u * 28, -14), -u * .097f, 0, 0, 166, Ammo.Pulse);
                 }
-                g.Next += 2.14f;
+                g.Next += GlasswingPeriod;
             }
         }
     }

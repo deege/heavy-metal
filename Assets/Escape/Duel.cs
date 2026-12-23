@@ -66,7 +66,7 @@ namespace WingRiot
         internal override Machine Debris => Machine.Whelp;
         internal float Phase => Repeat(Age, 4);
         /// <summary>Open the jaw at both fans. Fit one stroke between them and four through the return.</summary>
-        internal int WyvernFrame
+        internal int BiteFrame
         {
             get
             {

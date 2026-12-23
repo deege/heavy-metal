@@ -137,10 +137,18 @@ namespace WingRiot
             }
         }
 
+        /// <summary>Play the first three recoil frames in 0.2 seconds and use the rest of the cycle to reload.</summary>
+        static int RecoilFrame(float countdown)
+        {
+            float elapsed = Repeat(-countdown, BombRun.Post.Period);
+            return RoundToInt(elapsed < .2f ? 15 * elapsed :
+                3 + 13 * (elapsed - .2f) / (BombRun.Post.Period - .2f)) % 16;
+        }
+
         /// <summary>Frame zero is the release pose. The hollow ring contracts during the final windup.</summary>
         void DrawPost(BombRun.Post post, bool travelling, float time = 0)
         {
-            int frame = RoundToInt(Repeat(-post.Countdown / BombRun.Post.Period, 1) * 16) % 16;
+            int frame = post is GorgePost or CanalPost ? RecoilFrame(post.Countdown) : 0;
             var p = post.Position;
             float angle = 0;
             float scale = post is CanalPost ? .43f : RoyalPost.Scale;
@@ -324,10 +332,10 @@ namespace WingRiot
                     }
                 }
                 float width = dragon.Final ? 575 : 387;
-                var image = dragon.Final ? wyvern[dragon.WyvernFrame] : knight[(int)(dragon.Age * 21) % 16];
+                var image = (dragon.Final ? wyvern : knight)[dragon.BiteFrame];
                 float tilt = dragon.Side * 9 * Sin(dragon.Phase * PI / 4);
-                // Bank about the Wyvern's open mouth so the fire stays on the volley origin.
-                var axis = dragon.Final ? new Vector2(-Sin(tilt * Deg2Rad), Cos(tilt * Deg2Rad)) : Vector2.up;
+                // Both dragons bank around the mouth so the fire stays on the volley origin.
+                var axis = new Vector2(-Sin(tilt * Deg2Rad), Cos(tilt * Deg2Rad));
                 var center = p + axis * (width * .095f);
                 Draw(image, center + new Vector2(16, -28), width, width * 260 / 480, new Color(0, 0, 0, .58f), tilt);
                 Draw(image, center, width, width * 260 / 480, null, tilt);
