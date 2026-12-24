@@ -18,6 +18,15 @@ namespace WingRiot
 
         internal ControlsMenu(string saved) => Map = FlightBindings.Read(saved);
 
+        internal void Show()
+        {
+            Row = 0;
+            Feedback = null;
+            Open = true;
+        }
+
+        internal void Close() => Listening = Open = false;
+
         /// <summary>Consume opening, capture and closing frames so none can start or end a flight.</summary>
         internal bool Handle(Run run, Keyboard keys, Gamepad pad)
         {
@@ -32,9 +41,7 @@ namespace WingRiot
             {
                 if (!flight && run.Page != Page.Cover) return false;
                 if (!tab && !(flight ? start : pad?.buttonNorth.wasPressedThisFrame == true)) return false;
-                Row = 0;
-                Feedback = null;
-                Open = true;
+                Show();
                 return true;
             }
 

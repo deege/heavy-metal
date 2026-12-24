@@ -40,6 +40,7 @@ namespace WingRiot
         internal string Title => $"{Chapter:D2}   {Titles[Chapter - 1]}";
         internal Difficulty Mode { get; private set; }
         float chapterTime;
+        int carriedPower;
 
         internal void SelectDifficulty(int direction)
         {
@@ -60,6 +61,7 @@ namespace WingRiot
             }
             else if ((Page == Page.Cover || Page == Page.Clear) && confirm)
             {
+                carriedPower = Page == Page.Clear ? Level.Power : 0;
                 if (Page == Page.Clear) Chapter++;
                 Level = null;
                 Page = Page.Chapter;
@@ -69,7 +71,8 @@ namespace WingRiot
                      (Page == Page.Lost && confirm))
             {
                 Page = Page.Flight;
-                Level = new Flight(Chapter, Mode);
+                Level = new Flight(Chapter, Mode, carriedPower);
+                carriedPower = 0;
             }
             else if (Page == Page.Flight)
             {
@@ -126,10 +129,11 @@ namespace WingRiot
             Guards.Add(guard);
         }
 
-        internal Flight(int chapter = 1, Difficulty mode = Difficulty.Normal)
+        internal Flight(int chapter = 1, Difficulty mode = Difficulty.Normal, int startingPower = 0)
         {
             Chapter = chapter;
             Mode = mode;
+            Power = startingPower;
             if (chapter == 10) Cavern = new Roost();
             if (chapter == 9) Fortress = new Keep();
             if (chapter == 8) Temple = new Syrinx();
@@ -153,9 +157,19 @@ namespace WingRiot
         internal const int MaxPower = 5;
         internal int Power { get; private set; }
         internal Vector2? Gem { get; private set; }
-        internal float PoweredAt { get; private set; } = -10;
+        internal float PowerChangedAt { get; private set; } = -10;
+        internal bool PowerDropped { get; private set; }
         int kills, reload, swordBeat;
         float nextDrop;
+
+        /// <summary>Start the new pattern on its spread and leave shots already in flight untouched.</summary>
+        void ChangePower(int delta)
+        {
+            Power += delta;
+            swordBeat = 0;
+            PowerChangedAt = Time;
+            PowerDropped = delta < 0;
+        }
 
         /// <summary>Only the saddle attracts gems. The last few pixels are forgiving during a dodge.</summary>
         void Collect()
@@ -164,9 +178,7 @@ namespace WingRiot
             Vector2 delta = Saddle - p;
             if (delta.sqrMagnitude < 32 * 32)
             {
-                Power++;
-                swordBeat = 0;
-                PoweredAt = Time;
+                ChangePower(1);
                 Sparks.Add((p, Time, 44, Ammo.Blade));
                 Gem = null;
                 return;
@@ -527,6 +539,7 @@ namespace WingRiot
         {
             if (Invulnerable > 0 || Cleared) return;
             Life--;
+            if (Power > 0) ChangePower(-1);
             Invulnerable = 1.55f;
             Sparks.Add((Saddle, Time, 56, Ammo.Ember));
         }

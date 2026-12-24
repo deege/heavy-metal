@@ -24,7 +24,7 @@ namespace WingRiot
         }
 #endif
 
-        internal Controls(Keyboard keys, Gamepad pad, FlightBindings map = null)
+        internal Controls(Keyboard keys, Gamepad pad, FlightBindings map = null, TouchControls touch = null)
         {
             map ??= new FlightBindings();
             Move = pad?.leftStick.ReadValue() ?? Vector2.zero;
@@ -43,6 +43,14 @@ namespace WingRiot
             Confirm = keys?.enterKey.wasPressedThisFrame == true || keys?.spaceKey.wasPressedThisFrame == true ||
                 pad?.buttonSouth.wasPressedThisFrame == true || pad?.startButton.wasPressedThisFrame == true;
             Back = keys?.escapeKey.wasPressedThisFrame == true;
+            if (touch != null)
+            {
+                Move += touch.Move;
+                Fire |= touch.Fire;
+                Bomb |= touch.Bomb;
+                Confirm |= touch.Confirm;
+                Back |= touch.Back;
+            }
         }
     }
 }

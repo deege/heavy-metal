@@ -57,7 +57,7 @@ namespace WingRiot
     /// another's warning and the rider can target any live mask at any time.</summary>
     internal sealed class ThreeCores : Duel
     {
-        internal const int Armor = 578;
+        internal const int Armor = 540;
         internal readonly int[] Plates = { Armor, Armor, Armor };
         internal readonly TempleBeam Beam = new();
         internal Vector2 Mark { get; private set; }

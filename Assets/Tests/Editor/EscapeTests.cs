@@ -13,6 +13,85 @@ namespace WingRiot
 {
     internal sealed class EscapeTests : InputTestFixture
     {
+        /// <summary>Simulates steering, a second thumb bombing, and pausing on a wide landscape display.</summary>
+        [Test]
+        public void TouchSteersAndBombsIndependently()
+        {
+            var screen = InputSystem.AddDevice<Touchscreen>();
+            var run = new Run();
+            run.Update(0, true, false);
+            run.Update(0, true, false);
+            var menu = new ControlsMenu("");
+            var touch = new TouchControls();
+            var view = new Rect(366, 0, 2064, 1290);
+            var safe = new Rect(177, 63, 2442, 1227);
+            Vector2 Pixel(Vector2 point) => new(view.x + point.x * view.width / 1280, view.yMax - point.y * view.height / 800);
+            void Read() => touch.Read(screen, view, safe, run, menu);
+
+            BeginTouch(1, new Vector2(350, 400));
+            Read();
+            Assert.That(touch.Fire && touch.Move == Vector2.zero);
+            MoveTouch(1, new Vector2(350, 600));
+            Read();
+            Assert.That(touch.Move, Is.EqualTo(Vector2.up));
+            Assert.That(Pixel(touch.BombButton.max).x, Is.LessThan(safe.xMax));
+            Assert.That(Pixel(touch.BombButton.min).x, Is.GreaterThanOrEqualTo(view.xMax));
+            var bomb = Pixel(touch.BombButton.center);
+            BeginTouch(2, bomb);
+            Read();
+            var input = new Controls(null, null, menu.Map, touch);
+            Assert.That(input.Fire && input.Bomb && input.Move == Vector2.up);
+            EndTouch(2, bomb);
+            Read();
+            Assert.That(touch.Fire && !touch.Bomb);
+            BeginTouch(3, Pixel(touch.Pause.center));
+            Read();
+            Assert.That(menu.Open && !touch.Fire);
+            EndTouch(3, Pixel(touch.Pause.center));
+            BeginTouch(4, Pixel(TouchControls.Resume.center));
+            Read();
+            Assert.That(!menu.Open && !touch.Fire);
+            InputSystem.Update();
+            Read();
+            Assert.That(!touch.Fire);
+        }
+
+        /// <summary>Checks title selection, card skip, retry and return without a keyboard or controller.</summary>
+        [Test]
+        public void TouchNavigatesCampaignAndRetries()
+        {
+            var screen = InputSystem.AddDevice<Touchscreen>();
+            var run = new Run();
+            var menu = new ControlsMenu("");
+            var touch = new TouchControls();
+            var area = new Rect(0, 0, 1280, 800);
+            void Tap(Vector2 point)
+            {
+                var pixel = new Vector2(point.x, 800 - point.y);
+                BeginTouch(1, pixel);
+                touch.Read(screen, area, area, run, menu);
+                if (!menu.Open) run.Update(0, touch.Confirm, touch.Back);
+                EndTouch(1, pixel);
+                touch.Read(screen, area, area, run, menu);
+            }
+
+            Tap(TouchControls.Chapter.center + Vector2.right * 80);
+            Tap(TouchControls.Mode.center - Vector2.right * 80);
+            Assert.That(run.Chapter, Is.EqualTo(2));
+            Assert.That(run.Mode, Is.EqualTo(Difficulty.Easy));
+            Tap(TouchControls.Start.center);
+            Assert.That(run.Page, Is.EqualTo(Page.Chapter));
+            Tap(new Vector2(500, 300));
+            Assert.That(run.Page, Is.EqualTo(Page.Flight));
+            run.Level.Life = 0;
+            run.Update(0, false, false);
+            Tap(TouchControls.Continue.center);
+            Assert.That(run.Page, Is.EqualTo(Page.Flight));
+            Tap(touch.Pause.center);
+            Tap(TouchControls.Exit.center);
+            Assert.That(run.Page, Is.EqualTo(Page.Cover));
+        }
+
         /// <summary>Exercises keyboard bindings through the Input System.</summary>
         [Test]
         public void KeyboardMovesFiresAndNavigates()

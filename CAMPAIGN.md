@@ -43,13 +43,15 @@ The main shot always travels straight from the sword tip. Each upgrade opens wit
 | 5 | Twin Wing | 5 | Two fixed pairs at ±14° and ±32° | 203 | 13.3 |
 | 6 | Crown | 7 | Three pairs alternate between ±12°/25°/38° and ±18°/31°/44° | 224 | 15.0 |
 
-A winged green gem advances the sword one stage. Every second eligible patrol kill drops one. Kills below y = 100, while a gem is falling or within 18 seconds of a drop do not count. The gem drifts toward the rider and pulls in within 105 units of the saddle. Hits preserve power. A new flight starts at Blade.
+A winged green gem advances the sword one stage. Every second eligible patrol kill drops one. Kills below y = 100, while a gem is falling or within 18 seconds of a drop do not count. The gem drifts toward the rider and pulls in within 105 units of the saddle.
+
+Losing a life drops the sword one stage, down to Blade. Hits during invulnerability cost nothing. Continuing after a clear carries the remaining stage into the next chapter. A retry or a start from the main menu begins at Blade.
 
 ## Difficulty through the Black Roost
 
 Easy leaves breaks in patrols, Normal uses the full formations and Hard adds reinforcements. Seals stay available in every mode. Bosses change volley spacing, shot counts and overlapping waves. The selected difficulty carries through retries and chapter changes.
 
-Run `CampaignBalanceTests.CampaignPressureAndBossPacing` in EditMode to repeat the comparison. The pilot starts each chapter with four lives, holds fire, collects gems by contact and skips bombs. The three scores below are for patrols only. Boss columns show mean visible hostile shots on Normal and average fight length across all three modes.
+Run `CampaignBalanceTests.CampaignPressureAndBossPacing` in EditMode to repeat the comparison. For consistent comparisons, the pilot starts each chapter independently with four lives and Blade, holds fire, collects gems by contact and skips bombs. The three scores below are for patrols only. Boss columns show mean visible hostile shots on Normal and average fight length across all three modes.
 
 | Level | Easy | Normal | Hard | Mid / final shots | Mid / final seconds |
 |---:|---:|---:|---:|---:|---:|
@@ -57,14 +59,14 @@ Run `CampaignBalanceTests.CampaignPressureAndBossPacing` in EditMode to repeat t
 | 2 | 35.9 | 48.0 | 59.0 | 11.2 / 20.4 | 89.9 / 180.4 |
 | 3 | 38.4 | 51.4 | 64.9 | 15.1 / 32.3 | 91.1 / 177.5 |
 | 4 | 40.5 | 54.3 | 69.2 | 24.4 / 40.6 | 94.5 / 180.4 |
-| 5 | 44.0 | 59.7 | 74.2 | 26.8 / 46.8 | 92.3 / 179.2 |
+| 5 | 44.0 | 60.2 | 74.2 | 26.6 / 46.6 | 95.6 / 178.8 |
 | 6 | 48.2 | 64.7 | 81.7 | 35.4 / 53.5 | 86.7 / 179.0 |
-| 7 | 51.6 | 73.2 | 89.5 | 38.0 / 75.3 | 84.3 / 185.5 |
-| 8 | 54.6 | 74.3 | 92.1 | 46.2 / 84.6 | 97.4 / 180.2 |
-| 9 | 64.9 | 80.5 | 95.1 | 58.8 / 109.0 | 94.7 / 185.9 |
-| 10 | 78.5 | 96.3 | 104.8 | 79.6 / 165.6 | 85.5 / 179.1 |
+| 7 | 51.6 | 73.2 | 89.4 | 38.0 / 75.3 | 87.0 / 185.5 |
+| 8 | 54.6 | 74.3 | 92.1 | 46.2 / 83.9 | 97.4 / 186.6 |
+| 9 | 64.2 | 81.1 | 95.8 | 58.6 / 109.1 | 88.0 / 186.6 |
+| 10 | 78.7 | 96.3 | 106.6 | 79.6 / 165.6 | 85.5 / 180.1 |
 
-Across 30 simulated clears, mid-bosses averaged 90.6 seconds and final bosses 180.8 seconds. Individual encounters ranged from 67.5 to 112.3 seconds and 169.1 to 199.0 seconds respectively. The optional Queen is measured separately by `CoastTests.ClearCoast`.
+Across 30 simulated clears, mid-bosses averaged 90.5 seconds and final bosses 181.6 seconds. Individual encounters ranged from 67.5 to 112.3 seconds and 168.8 to 201.6 seconds respectively. The optional Queen is measured separately by `CoastTests.ClearCoast`.
 
 ### Reading the pressure score
 
@@ -87,11 +89,11 @@ The test requires increasing combined pressure and checks both boss densities in
 | Bad to the Bone | Follow the opening between drifting pairs | 18 | 1.39 s | 185 |
 | Hell’s Bells | Read the answer to each volley before crossing | 29 | 1.23 s | 182 |
 | Ridin’ the Storm Out | Leave the lightning lane during a broadside | 25 | 1.29 s | 140 |
-| Self Control | Let the faster reflection pass before reversing | 33 | 1.40 s | 170 |
+| Self Control | Let the faster reflection pass before reversing | 33 | 1.39 s | 168 |
 | Screaming for Vengeance | Time the second wave and duck the reversing chain | 31 | 1.07 s | 156 |
 | Hammer to Fall | Follow the moving gap until the key forces a change | 34 | 0.96 s | 139 |
 | The Temples of Syrinx | Cross during the beam break and choose which core to silence | 35 | 1.24 s | 117 |
-| The Last in Line | Plan the next crossing under rear fire and leave the marked dive lane | 36 | 1.12 s | 116 |
+| The Last in Line | Plan the next crossing under rear fire and leave the marked dive lane | 35 | 1.15 s | 116 |
 | Bat Out of Hell | Follow the jaws, leave the aimed lane and slip between the rings | 53 | 1.17 s | 120 |
 
 ## Original chapter palettes

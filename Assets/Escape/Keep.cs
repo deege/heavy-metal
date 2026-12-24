@@ -221,7 +221,7 @@ namespace WingRiot
             }
             else if (Type == IronHound)
             {
-                for (int d = -1; d <= 1; d += 2) f.Fan(p, a + d * .24f, 1, .115f, 248, Ammo.Fang);
+                for (int d = -1; d <= 1; d += 2) f.Fan(p, a + d * .26f, 1, .115f, 248, Ammo.Fang);
             }
             else if (Type == CoilMine)
                 f.Launch(new Flight.Bullet(p, new Vector2(-Sign(p.x) * 125, -69), Ammo.Mine) { Fuse = .91f });

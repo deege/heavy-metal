@@ -96,7 +96,7 @@ namespace WingRiot
             Assert.That(opening, Is.GreaterThanOrEqualTo(chapter < 3 ? 155f : 115f));
         }
 
-        /// <summary>Check selection, death and advancement without carrying chapter power forward.</summary>
+        /// <summary>Difficulty persists through retries and chapter changes.</summary>
         [Test]
         public void DifficultyFollowsTheRun()
         {
@@ -174,9 +174,75 @@ namespace WingRiot
                 DefeatPair(f, f.Saddle);
                 Assert.That(f.Gem, Is.Null);
             }
+            Assert.That(f.Power, Is.EqualTo(5));
+        }
+
+        /// <summary>Only a hit that costs a life can remove a stage. A later gem restores it.</summary>
+        [Test]
+        public void DamageDropsOneStageAndRespectsInvulnerability()
+        {
+            var f = PoweredFlight(6);
+            f.Damage();
             f.Damage();
             Assert.That(f.Life, Is.EqualTo(3));
+            Assert.That(f.Power, Is.EqualTo(4));
+            Assert.That(f.PowerDropped, Is.True);
+            f.Tick(Vector2.zero, true);
+            Assert.That(f.Shots.Count, Is.EqualTo(5));
+            f.Time += 19;
+            DefeatPair(f, f.Saddle);
+            f.Tick(Vector2.zero, false);
             Assert.That(f.Power, Is.EqualTo(5));
+            Assert.That(f.PowerDropped, Is.False);
+
+            var blade = new Flight();
+            blade.Damage();
+            Assert.That(blade.Power, Is.Zero);
+            Assert.That(blade.PowerDropped, Is.False);
+        }
+
+        /// <summary>Only a direct continuation carries the surviving stage through the chapter card.</summary>
+        [TestCase(true)]
+        [TestCase(false)]
+        public void RemainingPowerCarriesOnce(bool skipCard)
+        {
+            var run = new Run();
+            run.Update(0, true, false);
+            run.Update(0, true, false);
+            var f = run.Level;
+            for (int i = 0; i < 2; i++)
+            {
+                f.Time += 19;
+                DefeatPair(f, f.Saddle);
+                f.Tick(Vector2.zero, false);
+            }
+            f.Damage();
+            f.Wrecks.Clear();
+            f.Cleared = true;
+            run.Update(0, false, false);
+            run.Update(0, true, false);
+            Assert.That(run.Page, Is.EqualTo(Page.Chapter));
+            run.Update(skipCard ? 0 : 9, skipCard, false);
+            Assert.That(run.Level.Chapter, Is.EqualTo(2));
+            Assert.That(run.Level.Life, Is.EqualTo(4));
+            Assert.That(run.Level.Power, Is.EqualTo(1));
+
+            if (skipCard)
+            {
+                run.Level.Life = 0;
+                run.Update(0, false, false);
+            }
+            else
+            {
+                run.Level.Cleared = true;
+                run.Update(0, false, false);
+                run.Update(0, true, false);
+                run.Update(0, false, true);
+                run.Update(0, true, false);
+            }
+            run.Update(0, true, false);
+            Assert.That(run.Page, Is.EqualTo(Page.Flight));
+            Assert.That(run.Level.Power, Is.Zero);
         }
 
         static Flight PoweredFlight(int stage)

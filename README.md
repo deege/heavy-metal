@@ -12,6 +12,8 @@ Open this folder in Unity **6000.7.0f1**, load `Assets/Scenes/Escape.unity` and 
 
 With the editor closed, run `Tools/build-mac.sh` to keep the two latest successful Mac builds at `Builds/Wing Riot.app` and `Builds/Previous/Wing Riot.app`.
 
+On iPhone, turn to landscape. Tap either side of the chapter and difficulty rows to change them. Tap Start, then tap anywhere to skip the comic. Hold a thumb down to fire and drag it like a stick to steer. Tap Bomb with another finger for ground attacks. Pause lets you resume or end the flight.
+
 | Action | Keyboard | Gamepad |
 | --- | --- | --- |
 | Move | WASD or arrows | Left stick or D-pad |
@@ -23,7 +25,7 @@ With the editor closed, run `Tools/build-mac.sh` to keep the two latest successf
 
 Controller X starts unassigned. In Controls, select a row with up/down, press Enter or A, then press the new key or button. Conflicting bindings swap and changes save locally. Esc or Start cancels or closes. Arrows, left stick and menu shortcuts stay available. Use Restore Defaults to reset.
 
-Collect the green winged gems to upgrade the sword from Blade to Crown in five steps. From Fork onward, every third shot adds short-range shards. Fly closer to land more hits. The HUD shows the current shot and stage. Hits preserve power. Each new chapter or retry starts at Blade and keeps the selected difficulty.
+Collect the green winged gems to upgrade the sword from Blade to Crown in five steps. From Fork onward, every third shot adds short-range shards. Fly closer to land more hits. The HUD shows the current shot and stage. Each damaging hit costs one stage, down to Blade. Continue after a clear to keep your remaining power. Retrying or starting from the menu resets the sword to Blade.
 
 Dodge with the circled star behind the rider. Gold brackets mark bomb targets. Bomb skull-marked powder kegs for 250 points. Time the blast to catch nearby fliers, ground defenders and bridge guards. Guards award 100 points each. When a guard's lantern flares, sidestep or bomb the guard before it fires. You can keep firing while bombing.
 
