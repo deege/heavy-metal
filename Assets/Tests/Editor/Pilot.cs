@@ -38,6 +38,8 @@ namespace WingRiot
             if (level.Duel is LastWardDuel ward && ward.Phase > 2.53f) aim = ward.NextGap;
             if (level.Duel is WardenDuel warden && (warden.Marking || warden.Diving))
                 aim = warden.Lane < 0 ? warden.Lane + 175 : warden.Lane - 175;
+            if (level.Duel is ShutterDuel shutter && shutter.Row > 78 && shutter.Phase > .86f)
+                aim = Mathf.Clamp(aim, shutter.Gap - 64, shutter.Gap + 64);
             var storm = level.Coast?.Boss;
             bool avoid = storm != null && (storm.Warning || storm.Lightning);
             if (avoid) aim = storm.StrikeX > 0 ? -124 : 124;
@@ -53,7 +55,7 @@ namespace WingRiot
                 foreach (var guard in level.Guards)
                 {
                     if (guard.Surface) continue;
-                    var speed = level.Temple != null || level.Fortress != null ? guard.Velocity : guard.Type is Machine.Gargoyle or Machine.Lancer ? guard.Dive * 465 :
+                    var speed = level.Temple != null || level.Fortress != null || level.Cavern != null ? guard.Velocity : guard.Type is Machine.Gargoyle or Machine.Lancer ? guard.Dive * 465 :
                         Vector2.down * (guard.Type == Machine.Drone ? 158 : 124);
                     cost += Risk(guard.Position - level.Saddle, speed - velocity, 62);
                 }

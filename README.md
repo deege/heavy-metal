@@ -1,6 +1,6 @@
 # Wing Riot
 
-Wing Riot is a vertical 2D bullet hell. The first nine chapters are playable in [campaign order](CAMPAIGN.md). Each targets 4:30–5:30 of flight before optional encounters.
+Wing Riot is a vertical 2D bullet hell. All ten chapters are playable in [campaign order](CAMPAIGN.md). Each targets 4:30–5:30 of flight before optional encounters.
 
 ## Created
 - Created on 2026-12-20 12:04:04 -0700.
@@ -8,7 +8,7 @@ Wing Riot is a vertical 2D bullet hell. The first nine chapters are playable in 
 
 ## Getting Started
 
-Open this folder in Unity **6000.7.0f1**, load `Assets/Scenes/Escape.unity` and press Play. Use a 16:10 Game view (1280×800 recommended). Select a chapter with Left/Right, the D-pad or the left stick. Confirm to start or skip the chapter. Confirm after a clear to advance. Chapter 9 returns to the menu. Retry restarts the current flight immediately.
+Open this folder in Unity **6000.7.0f1**, load `Assets/Scenes/Escape.unity` and press Play. Use a 16:10 Game view (1280×800 recommended). Select a chapter with Left/Right, the D-pad or the left stick. Confirm to start or skip the chapter. Confirm after a clear to advance. Chapter 10 returns to the menu. Retry restarts the current flight immediately.
 
 With the editor closed, run `Tools/build-mac.sh` to keep the two latest successful Mac builds at `Builds/Wing Riot.app` and `Builds/Previous/Wing Riot.app`.
 
@@ -35,15 +35,17 @@ Dodge with the circled star behind the rider. Gold brackets mark bomb targets. B
 
 **5. Self Control** — Bomb the five types of royal defenses. Powder wagons damage nearby patrols. Release fire when the Rose Duelist raises her shield. Break a Millwing rotor to silence its escort or aim straight for the lion. Wait for the Pursuer’s lance sight to stop tracking before dodging. After the duel, watch the transport pass below.
 
-**6. Screaming for Vengeance** — Select left four times from Escape to raid the Chain Forge. Bomb fuse carts beside the nail batteries. Watch the Stamping Press throw sparks and shoot its blue lens between drops. Aim for the Forgemaster’s visor. Duck below his chain, avoid the glowing vents and watch for red arrows before the chain reverses.
+**6. Screaming for Vengeance** — Select left five times from Escape to raid the Chain Forge. Bomb fuse carts beside the nail batteries. Watch the Stamping Press throw sparks and shoot its blue lens between drops. Aim for the Forgemaster’s visor. Duck below his chain, avoid the glowing vents and watch for red arrows before the chain reverses.
 
-**7. Hammer to Fall** — Select left three times from Escape. Dodge the marked dives and bomb the powder trains beside the Twin Batteries. Each battery locks both barrels on your last marked position. Move when the sight stops tracking. Follow the Rail Marshal’s narrowing gap and shoot the locomotive lens. Beyond the Marshal, let the skiff’s spear split around you. Watch for a gap in the Dryad’s falling thorns. At the Cage Lifts, wait for the second battery round before returning to the mark. Hit the Jailer’s chest lock while the cage guns rotate. Leave the key’s marked lane to free the first six bats.
+**7. Hammer to Fall** — Select left four times from Escape. Dodge the marked dives and bomb the powder trains beside the Twin Batteries. Each battery locks both barrels on your last marked position. Move when the sight stops tracking. Follow the Rail Marshal’s narrowing gap and shoot the locomotive lens. Beyond the Marshal, let the skiff’s spear split around you. Watch for a gap in the Dryad’s falling thorns. At the Cage Lifts, wait for the second battery round before returning to the mark. Hit the Jailer’s chest lock while the cage guns rotate. Leave the key’s marked lane to free the first six bats.
 
-**8. The Temples of Syrinx** — Select left twice from Escape. Bomb six types of temple defenses. Watch for halos returning off the walls, ink splitting into rings and the Oracle’s eyes taking a second aim. Cross during the break in the Temple Sentinel’s green beam. In the Inner Sanctum, destroy the three masks in any order. The left controls the beam, the centre the expanding rings and the right the aimed bursts. The surviving cores speed up.
+**8. The Temples of Syrinx** — Select left three times from Escape. Bomb six types of temple defenses. Watch for halos returning off the walls, ink splitting into rings and the Oracle’s eyes taking a second aim. Cross during the break in the Temple Sentinel’s green beam. In the Inner Sanctum, destroy the three masks in any order. The left controls the beam, the centre the expanding rings and the right the aimed bursts. The surviving cores speed up.
 
-**9. The Last in Line** — Select left once from Escape. Bomb the defenses along the walls. At the Last Ward, follow the opening between the teeth and watch the pale brackets for the next gap. Move out of the Chief Warden’s marked dive lane. Break the two harness locks in either order to free the bat and open the mountain.
+**9. The Last in Line** — Select left twice from Escape. Bomb the defenses along the walls. At the Last Ward, follow the opening between the teeth and watch the pale brackets for the next gap. Move out of the Chief Warden’s marked dive lane. Break the two harness locks in either order to free the bat and open the mountain.
 
-Run all EditMode tests in Window → General → Test Runner. They include simulated input and deterministic clears of all nine chapters.
+**10. Bat Out of Hell** — Select left once from Escape. Bomb the six types of ledge defenses. Follow the pale brackets through the Counterweight Guardian’s shutters and shoot its winch. At the Roost Gate, break the glowing locks from left to right, then hit the crown. Follow the gaps in the reversing spiral. Dodge the fast shots in the side volleys, then leave the marked lane before the harpoons fire. The right lock adds scythes that curl against the spiral.
+
+Run all EditMode tests in Window → General → Test Runner. They include simulated input and deterministic clears of all ten chapters.
 
 ## Art
 
@@ -76,3 +78,5 @@ In `Source/SideB/Syrinx`, `Mechanisms.py` and `Joints.py` animate jointed, paint
 In `Source/SideB/Keep`, `Mechanisms.py` and `Joints.py` use the AI-assisted front, overhead and side sheets in `09 The Last in Line concepts/Model references`. `FlightBones.py` rigs the same bat for the mounted and freed takes. `Precincts.py` applies painted materials to original masonry and selected Synty Store POLYGON Dark Fortress models. Only rendered sprites enter Unity. See `Captures/Side B/Keep` for the flight comparison, lineup and gameplay frames.
 
 Replace `Assets/Resources/Art/Logo.png` to rebrand the title independently of the unlettered `Cover.png`. The app name is the Product Name in Player Settings.
+
+In `Source/SideB/Roost`, `Mechanisms.py` and `Joints.py` animate the 16 enemies and both bosses from the five AI-assisted three-view sheets in `10 Bat Out of Hell concepts/Model references`. `06.png` is the revised Cave Cantor portrait. `Flock.py` renders the Noctule rig from behind, and `Viaduct.py` builds the foreground towers for the sunrise. `Quarry.py` textures the shaft and machinery using original geometry and selected Synty Store POLYGON Dungeon, Dungeon Realms and Dark Fortress meshes. Only the rendered artwork goes into Unity.

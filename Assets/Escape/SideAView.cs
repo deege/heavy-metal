@@ -16,7 +16,7 @@ namespace WingRiot
 
         void ChapterCard(int chapter)
         {
-            string card = chapter switch { 2 => "BoneChapter", 3 => "BellsChapter", 4 => "StormChapter", 5 => "ShoreChapter", 6 => "ForgeChapter", 7 => "AviaryChapter", 8 => "SyrinxChapter", 9 => "KeepChapter", _ => "Chapter" };
+            string card = chapter switch { 2 => "BoneChapter", 3 => "BellsChapter", 4 => "StormChapter", 5 => "ShoreChapter", 6 => "ForgeChapter", 7 => "AviaryChapter", 8 => "SyrinxChapter", 9 => "KeepChapter", 10 => "RoostChapter", _ => "Chapter" };
             comic.SetFloat(ChapterId, chapter);
             Draw(art[card], new Vector2(0, 400), 1280, 800, light: chapter == 1 ? null : comic);
         }
@@ -152,6 +152,13 @@ namespace WingRiot
             var p = post.Position;
             float angle = 0;
             float scale = post is CanalPost ? .43f : RoyalPost.Scale;
+            if (post is RoostPost sentry)
+            {
+                scale = 134f / 256;
+                frame = Aviary.Pose(time, Aviary.Phase(post.Type, post.World.y), 17,
+                    post.Active && travelling ? post.Countdown : 10, time - sentry.FiredAt);
+                if (sentry.Aimed) angle = Atan2(sentry.Heading.x, -sentry.Heading.y) * Rad2Deg;
+            }
             if (post is KeepPost defense)
             {
                 scale = 126f / 256;
@@ -216,6 +223,7 @@ namespace WingRiot
             float t = post.Countdown / BombRun.Post.Warning;
             if (post is ForgePost { Type: Machine.WinchGuard or Machine.Ladle } forge)
                 MarkLane(post.Muzzle, forge.Mark, t);
+            if (post is RoostPost { Aimed: true } nozzle) MarkLane(nozzle.Muzzle, nozzle.Muzzle + nozzle.Heading * 535, t);
             if (post is KeepPost { Aimed: true } gun) MarkLane(gun.Muzzle, gun.Muzzle + gun.Heading * 530, t);
             if (post is TemplePost { Type: Machine.Deacon } deacon) MarkLane(deacon.Muzzle, deacon.Muzzle + deacon.Heading * 497, t);
             if (post is RailPost { Aimed: true } aimed) MarkLane(post.Muzzle, aimed.Mark, t);
@@ -363,6 +371,12 @@ namespace WingRiot
                     if (countdown <= 0 && countdown > -.48f)
                         Draw(ring, tower, 54 - countdown * 453, 54 - countdown * 453, new Color(1,.69f,.33f,1 + countdown * 2));
                 }
+            }
+            else if (duel is CounterweightDuel lift) DrawCounterweight(lift);
+            else if (duel is RoostGateDuel gate)
+            {
+                DrawRoostGate(gate);
+                return;
             }
             else if (duel is LastWardDuel ward) DrawWard(ward);
             else if (duel is WardenDuel warden)

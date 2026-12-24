@@ -91,7 +91,7 @@ namespace WingRiot
             else if (run.Page == Page.Cover)
             {
                 Label(207, 509, 16, "LEFT  /  RIGHT     SELECT LEVEL", Amber);
-                Banner(207, 575, 386, "<  " + run.Title + "  >", run.Chapter is 6 or 8 or 9 ? 17 : run.Chapter == 4 ? 21 : 24);
+                Banner(207, 575, 386, "<  " + run.Title + "  >", run.Chapter is 6 or 8 or 9 or 10 ? 17 : run.Chapter == 4 ? 21 : 24);
                 Label(196, 648, 19, confirm + "    START", Paper);
                 Label(196, 687, 17, (pad ? "TAB  /  Y" : "TAB") + "    CONTROLS", Amber);
                 var map = controls.Map;
@@ -103,7 +103,10 @@ namespace WingRiot
                 Box(1008, 727, 258, 54, Ink);
                 Label(1137, 754, 18, confirm + "    SKIP", Paper);
             }
-            else if (run.Page == Page.Flight) Hud(run.Level);
+            else if (run.Page == Page.Flight)
+            {
+                if (!(run.Level.Cavern?.Released > 0)) Hud(run.Level);
+            }
             else
             {
                 bool clear = run.Page == Page.Clear;
@@ -168,7 +171,7 @@ namespace WingRiot
         {
             if (level.Shore?.Revealed == true) return;
             Box(21, 21, 199, 80, Ink);
-            Label(120, 45, run.Chapter is 6 or 8 or 9 ? 10 : run.Chapter == 4 ? 12 : 15, run.Title, Paper);
+            Label(120, 45, run.Chapter is 6 or 8 or 9 or 10 ? 10 : run.Chapter == 4 ? 12 : 15, run.Title, Paper);
             for (int i = 0; i < 4; ++i) Box(38 + 43 * i, 69, 36, 13, i < level.Life ? Red : Color.gray);
             Box(1060, 21, 199, 80, Ink);
             Label(1159, 43, 15, "S C O R E", Amber);
@@ -177,7 +180,8 @@ namespace WingRiot
             {
                 Box(1060, 104, 199, 38, Ink);
                 float scroll = level.Ground.Scroll;
-                string district = level.Fortress != null ? Keep.District(scroll) :
+                string district = level.Cavern != null ? Roost.District(scroll) :
+                    level.Fortress != null ? Keep.District(scroll) :
                     level.Temple != null ? Syrinx.District(scroll) :
                     level.Aviary != null ? Aviary.District(scroll) : ChainForge.District(scroll);
                 Label(1159, 123, 15, district, Amber);
@@ -210,7 +214,7 @@ namespace WingRiot
             if (level.Duel is Duel duel)
             {
                 Box(398, 4, 484, 43, Ink);
-                Label(553, 20, 19, duel.Name, Paper);
+                Label(553, 20, duel is CounterweightDuel ? 15 : 19, duel.Name, Paper);
                 Box(415, 34, 450, 7, Color.black);
                 Box(415, 34, 450f * duel.Health / duel.Maximum, 7, Red);
                 Label(796, 20, 16, duel.Cue, Amber);

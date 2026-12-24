@@ -145,10 +145,10 @@ namespace WingRiot
 
         /// <summary>Exercise terminal loss, direct retry, an armed clear and the chapter boundary.</summary>
         [Test]
-        public void RetrySkipsCardAndRescueReturnsToCover()
+        public void RetrySkipsCardAndRescueOpensTheRoost()
         {
             var run = new Run();
-            run.Select(-1);
+            run.Select(-2);
             run.Update(0, true, false);
             Assert.That(run.Chapter, Is.EqualTo(9));
             Assert.That(run.Page, Is.EqualTo(Page.Chapter));
@@ -172,7 +172,8 @@ namespace WingRiot
             run.Update(0, false, false);
             Assert.That(run.Page, Is.EqualTo(Page.Clear));
             run.Update(0, true, false);
-            Assert.That(run.Page, Is.EqualTo(Page.Cover));
+            Assert.That(run.Page, Is.EqualTo(Page.Chapter));
+            Assert.That(run.Chapter, Is.EqualTo(10));
         }
     }
 }

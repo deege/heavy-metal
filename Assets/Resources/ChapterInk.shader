@@ -6,6 +6,8 @@ Shader "Wing Riot/Chapter ink"
         _Chapter ("Chapter", Float) = 1
         _Card ("Comic", Float) = 0
         _Clock ("Forge time", Float) = 0
+        [HideInInspector] _Dawn ("Flight toward the sun", Float) = -1
+        [HideInInspector] _Falls ("Roost waterfalls", Float) = 0
         [HideInInspector] _ShoreRelief ("District heights", 2D) = "black" {}
         [HideInInspector] _ShoreView ("Camera, scroll, visibility", Vector) = (0,0,0,0)
     }
@@ -28,7 +30,7 @@ Shader "Wing Riot/Chapter ink"
             SAMPLER(sampler_ShoreRelief);
             CBUFFER_START(UnityPerMaterial)
                 float4 _ShoreView;
-                float _Chapter, _Card, _Clock;
+                float _Chapter, _Card, _Clock, _Falls, _Dawn;
             CBUFFER_END
             struct Varyings
             {
@@ -54,6 +56,24 @@ Shader "Wing Riot/Chapter ink"
             half4 Frag(Varyings input) : SV_Target
             {
                 float2 uv = input.uv;
+                if (_Dawn >= 0)
+                {
+                    // Sample each plane at a constant scale. Blend only across the haze
+                    // and the two banks of cloud, keeping the peak silhouettes rigid.
+                    float2 horizon = float2(.5,.486);
+                    float2 local = uv - horizon;
+                    float2 sk = horizon + local * .665;
+                    float2 peaks = horizon + local / (1 + _Dawn * .115);
+                    float2 spans = horizon + local / (1 + _Dawn * .54);
+                    float2 cloud = float2(.5,.24) + (uv - float2(.5,.24)) / (1 + _Dawn * .9);
+                    half4 sky = SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,sk);
+                    half4 land = SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,peaks);
+                    half4 bridges = SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,spans);
+                    half4 puffs = SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,cloud);
+                    land = lerp(land,sky,smoothstep(.034,.078,local.y));
+                    land = lerp(land,bridges,1-smoothstep(.291,.357,spans.y));
+                    return lerp(land,puffs,1-smoothstep(.067,.142,spans.y)) * input.tint;
+                }
                 if (_Chapter == 5 && _Card < .5)
                 {
                     float2 edge = min(uv,1-uv);
@@ -74,6 +94,7 @@ Shader "Wing Riot/Chapter ink"
                 if (_Chapter == 6) { dark = half3(37,24,20); mid = half3(143,53,31); high = half3(255,120,30); }
                 if (_Chapter == 7) { dark = half3(27,38,30); mid = half3(82,99,68); high = half3(201,189,145); }
                 if (_Chapter == 8) { dark = half3(20,17,34); mid = half3(92,85,111); high = half3(235,220,185); }
+                if (_Chapter == 10) { dark = half3(16,21,44); mid = half3(41,60,104); high = half3(216,223,235); }
                 if (_Chapter == 9) { dark = half3(33,18,31); mid = half3(130,30,65); high = half3(167,168,185); }
                 half l = dot(rgb,half3(.29,.56,.15));
                 half3 ink = lerp(dark,mid,saturate((l-.13)/.30));
@@ -103,6 +124,23 @@ Shader "Wing Riot/Chapter ink"
                 {
                     blend = _Card > .5 ? .09 : .38;
                     if (_Card < .5) rgb *= 1 - .21 * smoothstep(.08,.45,fwidth(l));
+                }
+                if (_Chapter == 10)
+                {
+                    blend = _Card > .5 ? .08 : .26;
+                    if (_Card < .5)
+                    {
+                        half ice = smoothstep(.38,.73,rgb.g) * smoothstep(.06,.22,rgb.b-rgb.r);
+                        half glint = pow(.5+.5*cos(input.uv.y*28 + _Clock*3 + sin(input.uv.x*31)), 7);
+                        rgb = rgb * .82 + half3(.13,.32,.43) * ice * glint;
+                        if (_Falls > .5)
+                        {
+                            // Blend overlapping waterfall tiles and streak only the falling water.
+                            tex.a *= smoothstep(0,.18,uv.y);
+                            half falls = sin(uv.y * 81 + _Clock * 6 + sin(uv.x * 387));
+                            rgb += ice * (.11 + .11 * falls);
+                        }
+                    }
                 }
                 if (_Chapter == 9)
                 {

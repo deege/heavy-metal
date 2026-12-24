@@ -19,6 +19,7 @@ namespace WingRiot
         [TestCase(7)]
         [TestCase(8)]
         [TestCase(9)]
+        [TestCase(10)]
         public void MeasureRoute(int chapter)
         {
             var f = new Flight(chapter);

@@ -21,7 +21,9 @@ namespace WingRiot
         GlassSwift, HighCantor, PrismWasp, VeilRay, ChimeKnight, InkSquid, HaloHound, Seer, PipeViper, ChoirAngel,
         GateRam, Deacon, ForkTower, HymnMortar, MirrorCrab, RelayShrine, TempleSentinel, BeamCore, RingCore, BurstCore,
         Shrike, RedKite, Gaoler, Needle, Huntsman, Widow, Switchback, PikeGuard, WardHerald, Headsman,
-        RearGuard, Harpoon, Locksmith, IronHound, CoilMine, Redoubt, LastWard, ChiefWarden, Unbound }
+        RearGuard, Harpoon, Locksmith, IronHound, CoilMine, Redoubt, LastWard, ChiefWarden, Unbound,
+        Blindspot, RivetJack, CrystalWasp, CaveCantor, Ripsaw, Undertow, FuseSisters, NeedleRain, Eclipse, SkyPick,
+        Boreworm, Floodgate, Splicer, CrystalBed, ChainDog, PipeOrgan, Counterweight, RoostGate }
     internal enum Ammo { Blade, Bomb, Ember, Saw, Lance, Pulse, Flare, Shell, Harpoon, Tempest, Pearl,
         Quill, Pincer, Fork, Sting, Spinner, Crescent, Seed, Thorn, Mine, Sickle, Rivet, Key,
         Splinter, Tone, Barb, Veil, Diapason, InkNova, Halo, Eye, Fang, SunCross, Censer, Thunder }
@@ -31,10 +33,10 @@ namespace WingRiot
         internal Page Page { get; private set; }
         internal Flight Level { get; private set; }
         internal int Chapter { get; private set; } = 1;
-        internal static readonly string[] Titles = { "ESCAPE", "BAD TO THE BONE", "HELL’S BELLS", "RIDIN’ THE STORM OUT", "SELF CONTROL", "SCREAMING FOR VENGEANCE", "HAMMER TO FALL", "THE TEMPLES OF SYRINX", "THE LAST IN LINE" };
-        internal static readonly string[] Endings = { "GATE BROKEN", "WYVERN SLAIN", "ALARM SOUNDED", "STORM BROKEN", "THE FAR SHORE", "CHAINS BROKEN", "BATS FREED", "CHOIR SILENCED", "THE WAY OPENS" };
+        internal static readonly string[] Titles = { "ESCAPE", "BAD TO THE BONE", "HELL’S BELLS", "RIDIN’ THE STORM OUT", "SELF CONTROL", "SCREAMING FOR VENGEANCE", "HAMMER TO FALL", "THE TEMPLES OF SYRINX", "THE LAST IN LINE", "BAT OUT OF HELL" };
+        internal static readonly string[] Endings = { "GATE BROKEN", "WYVERN SLAIN", "ALARM SOUNDED", "STORM BROKEN", "THE FAR SHORE", "CHAINS BROKEN", "BATS FREED", "CHOIR SILENCED", "THE WAY OPENS", "THE SKY IS FREE" };
         internal bool Last => Chapter == Titles.Length;
-        internal string Title => $"0{Chapter}   {Titles[Chapter - 1]}";
+        internal string Title => $"{Chapter:D2}   {Titles[Chapter - 1]}";
         float chapterTime;
 
         internal void Select(int direction)
@@ -101,13 +103,15 @@ namespace WingRiot
         internal readonly Aviary Aviary;
         internal readonly Syrinx Temple;
         internal readonly Keep Fortress;
-        internal BombRun.Depot[] Sites => Fortress?.Sites ?? Temple?.Sites ?? Aviary?.Sites ?? Forge?.Sites ?? Shore?.Sites ?? Land?.Sites;
+        internal readonly Roost Cavern;
+        internal BombRun.Depot[] Sites => Cavern?.Sites ?? Fortress?.Sites ?? Temple?.Sites ?? Aviary?.Sites ?? Forge?.Sites ?? Shore?.Sites ?? Land?.Sites;
         internal Duel Duel;
         internal int Toll;
 
         internal Flight(int chapter = 1)
         {
             Chapter = chapter;
+            if (chapter == 10) Cavern = new Roost();
             if (chapter == 9) Fortress = new Keep();
             if (chapter == 8) Temple = new Syrinx();
             if (chapter == 7) Aviary = new Aviary();
@@ -394,6 +398,12 @@ namespace WingRiot
             while (Sparks.Count > 0 && Time - Sparks[0].born > .32f) Sparks.RemoveAt(0);
             while (Wrecks.Count > 0 && Time - Wrecks[0].born >= WreckLifetime) Wrecks.RemoveAt(0);
             if (Cleared) return;
+            if (Cavern?.Released > 0)
+            {
+                bank = 0;
+                Cleared = Time - Cavern.Released >= Roost.Daybreak;
+                return;
+            }
             if (Fortress?.Released > 0)
             {
                 Cleared = Time - Fortress.Released >= 3.9f;
@@ -416,6 +426,7 @@ namespace WingRiot
             Parallax = Vector2.Lerp(Parallax, new Vector2(Saddle.x, Saddle.y - 124) * .075f, Step * 5);
             bank = Abs(move.x) < .25f ? 0 : move.x > 0 ? 2 : 1;
             if (Duel != null) Duel.Tick(this);
+            else if (Cavern != null) Cavern.Advance(this, ++routeTicks, TickRate);
             else if (Fortress != null) Fortress.Advance(this, ++routeTicks, TickRate);
             else if (Temple != null) Temple.Advance(this, ++routeTicks, TickRate);
             else if (Aviary != null) Aviary.Advance(this, ++routeTicks, TickRate);
@@ -432,7 +443,7 @@ namespace WingRiot
             Ground.Tick(this, routeTicks * Step, bomb);
             MoveGuards();
             MoveShots();
-            if (Cleared || Fortress?.Released > 0 || Aviary?.Released > 0 || Shore?.Revealed == true) return;
+            if (Cleared || Cavern?.Released > 0 || Fortress?.Released > 0 || Aviary?.Released > 0 || Shore?.Revealed == true) return;
             if (fire && reload <= 0)
             {
                 Shots.Add(Tip);
@@ -453,7 +464,8 @@ namespace WingRiot
                 else if (bullet.Fuse > 0 && (bullet.Fuse -= Step) <= 0)
                 {
                     Bullets.RemoveAt(i);
-                    if (Fortress != null) Keep.Burst(this, bullet);
+                    if (Cavern != null) Roost.Burst(this, bullet);
+                    else if (Fortress != null) Keep.Burst(this, bullet);
                     else if (Temple != null) Syrinx.Burst(this, bullet);
                     else if (Aviary != null) Aviary.Burst(this, bullet);
                     else BellTowers.Burst(this, position, bullet.Style);
@@ -497,6 +509,11 @@ namespace WingRiot
             {
                 Guard guard = Guards[i];
                 float age = guard.Age += Step;
+                if (Cavern != null)
+                {
+                    if (!Roost.Move(this, guard)) Guards.RemoveAt(i);
+                    continue;
+                }
                 if (Fortress != null)
                 {
                     if (!Keep.Move(this, guard)) Guards.RemoveAt(i);
@@ -666,7 +683,7 @@ namespace WingRiot
                 else if (Duel != null && Duel.Intercept(this, p) || Coast?.Boss != null && Coast.Boss.Intercept(this, p))
                 {
                     Shots.RemoveAt(i);
-                    if (Cleared || Fortress?.Released > 0 || Aviary?.Released > 0 || Shore?.Revealed == true)
+                    if (Cleared || Cavern?.Released > 0 || Fortress?.Released > 0 || Aviary?.Released > 0 || Shore?.Revealed == true)
                     {
                         Shots.Clear();
                         return;
@@ -698,7 +715,12 @@ namespace WingRiot
                     foreach (Guard guard in Guards)
                     {
                         if (guard.Surface || guard.InCloud) continue;
-                        if (guard.Shield > 0 && StormFlight.Blocks(guard, p))
+                        if (guard.Type == Eclipse && Roost.Parry(this, guard, p))
+                        {
+                            Shots.RemoveAt(i);
+                            break;
+                        }
+                        if (guard.Type == Escort && guard.Shield > 0 && StormFlight.Blocks(guard, p))
                         {
                             Shots.RemoveAt(i);
                             Sparks.Add((p, Time, --guard.Shield == 0 ? 73 : 31, Ammo.Blade));

@@ -28,9 +28,9 @@ Increase what the player has to read. Give each new threat a distinct cue and le
 | 7. Hammer to Fall | The Aviary | Rail Marshal slides gun platforms in opposite directions, moving the gap. | After three single volleys, opposite cages fire together. At half health the Jailer also marks the rider with his key. Defeat frees the first bats. |
 | 8. The Temples of Syrinx | Sci-fi temples | Temple Sentinel sweeps a beam across an expanding ring. | The Three Cores sweep, emit rings and aim bursts. Destroy them in any order. Surviving cores accelerate and lost attacks stay gone. |
 | 9. The Last in Line | Warden’s Keep | The Last Ward closes barricades against rear fire. Preview the next opening before the current one shuts. | The Chief Warden sends an armored bat through narrowing volleys. Break both harness locks in either order to free it and open the mountain. |
-| 10. Bat Out of Hell | The Black Roost | The Counterweight Guardian fires through alternating shutters. Its defeat leaves the gate closing. | The Roost Gate combines aimed fire, rings and closing lanes. Each broken lock opens space and reveals another mechanism until the swarm escapes. |
+| 10. Bat Out of Hell | The Black Roost | The Counterweight Guardian fires through alternating shutters. Its defeat leaves the gate closing. | The Roost Gate reverses a spiral between shutter drops while twin pipe batteries rake the sides. Breaking the left lock adds aimed bursts. Breaking the right adds curling scythes. Shatter the crown to free the swarm. |
 
-## Difficulty through the Keep
+## Difficulty through the Black Roost
 
 Run `CampaignBalanceTests.MeasureRoute` in EditMode for a comparable flight through each chapter. The pilot holds fire, moves horizontally and skips bombs to keep the optional Queen out of the comparison. Each chapter starts with four lives.
 
@@ -45,6 +45,7 @@ Run `CampaignBalanceTests.MeasureRoute` in EditMode for a comparable flight thro
 | Hammer to Fall | Follow the moving gap until the key forces a change | 28 | 1.08 s | 144 |
 | The Temples of Syrinx | Cross during the beam break and choose which core to silence | 42 | 1.20 s | 120 |
 | The Last in Line | Plan the next crossing under rear fire and leave the marked dive lane | 37 | 1.15 s | 127 |
+| Bat Out of Hell | Follow the jaws, leave the aimed lane and slip between the rings | 173 | 1.16 s | 117 |
 
 These are automated simulation results. P95 shows the 95th percentile of visible hostile rounds. P10 shows the faster or narrower tenth of observations. Travel measures projectile age on downward crossings of y = 160 and excludes advance warnings. Opening measures the widest horizontal space near the saddle that stayed clear of bullets for half a second, in 1280 × 800 game units. It accounts for the saddle hitbox and excludes enemies, lightning, beams, gates and chains. Use playtests to judge how readable the combined hazards feel.
 
