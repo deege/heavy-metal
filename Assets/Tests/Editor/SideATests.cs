@@ -151,7 +151,7 @@ namespace WingRiot
                 Assert.That(Vector2.Angle(f.Bullets[0].Velocity, mark - lockedMuzzle), Is.LessThan(.1f));
             }
 
-            f.Shots.Add(post.Position);
+            f.Shots.Add(new Flight.SwordShot(post.Position));
             f.Tick(Vector2.zero, false, true);
             Assert.That(f.Ground.Target, Is.SameAs(post));
             Assert.That(f.Shots, Is.Not.Empty);

@@ -32,16 +32,18 @@ Increase what the player has to read. Give each new threat a distinct cue and le
 
 ## Sword power
 
-| Stage | Shot | Silhouette | Shots per second |
-|---:|---|---|---:|
-| 1 | Blade | Cyan diamond with a white core | 9.2 |
-| 2 | Fork | Two points joined at the tail | 10.0 |
-| 3 | Trident | Central blade flanked by two shorter points | 10.9 |
-| 4 | Wing | Swept cyan barbs below the trident | 12.0 |
-| 5 | Twin Wing | Second pair of violet barbs | 13.3 |
-| 6 | Crown | Gold outer points and a white star | 15.0 |
+The main shot always travels straight from the sword tip. Each upgrade opens with a spread, followed by two single shots. Holding fire repeats that three-shot cycle. Every shard travels independently, deals one hit and fades at its range limit. Moving closer lets more shards reach the same target.
 
-Each shot travels straight from the sword tip and hits once. A winged green gem advances the sword one stage. Every second eligible patrol kill drops one. Kills below y = 100, while a gem is falling or within 18 seconds of a drop do not count. The gem drifts toward the rider and pulls in within 105 units of the saddle. Hits preserve power. A new flight starts at Blade.
+| Stage | Shot | Spread count including center | Side pattern | Shard range | Center shots/s |
+|---:|---|---:|---|---:|---:|
+| 1 | Blade | 1 | Straight diamond | — | 9.2 |
+| 2 | Fork | 2 | One shard alternates left and right at 14° | 140 | 10.0 |
+| 3 | Trident | 3 | Fixed pair at ±16° | 161 | 10.9 |
+| 4 | Wing | 4 | Pair sweeps from ±12° to ±33° and back, with one alternating outer shard at 46° | 182 | 12.0 |
+| 5 | Twin Wing | 5 | Two fixed pairs at ±14° and ±32° | 203 | 13.3 |
+| 6 | Crown | 7 | Three pairs alternate between ±12°/25°/38° and ±18°/31°/44° | 224 | 15.0 |
+
+A winged green gem advances the sword one stage. Every second eligible patrol kill drops one. Kills below y = 100, while a gem is falling or within 18 seconds of a drop do not count. The gem drifts toward the rider and pulls in within 105 units of the saddle. Hits preserve power. A new flight starts at Blade.
 
 ## Difficulty through the Black Roost
 
@@ -51,18 +53,18 @@ Run `CampaignBalanceTests.CampaignPressureAndBossPacing` in EditMode to repeat t
 
 | Level | Easy | Normal | Hard | Mid / final shots | Mid / final seconds |
 |---:|---:|---:|---:|---:|---:|
-| 1 | 21.3 | 28.0 | 43.2 | 7.2 / 12.2 | 91.7 / 183.1 |
-| 2 | 37.4 | 49.2 | 60.7 | 11.2 / 20.4 | 89.8 / 179.2 |
-| 3 | 40.1 | 53.8 | 68.9 | 15.1 / 32.3 | 91.1 / 178.6 |
-| 4 | 42.9 | 56.3 | 70.1 | 24.4 / 42.5 | 86.6 / 174.0 |
-| 5 | 44.8 | 59.2 | 73.5 | 27.3 / 47.1 | 88.6 / 174.7 |
-| 6 | 48.3 | 66.0 | 83.0 | 35.4 / 53.5 | 89.9 / 179.1 |
-| 7 | 55.5 | 77.5 | 90.7 | 37.8 / 75.3 | 87.0 / 177.3 |
-| 8 | 55.9 | 80.0 | 98.0 | 45.9 / 84.6 | 94.2 / 188.5 |
-| 9 | 65.6 | 82.5 | 103.7 | 58.8 / 109.3 | 90.8 / 184.8 |
-| 10 | 79.2 | 93.6 | 108.7 | 79.6 / 163.0 | 90.5 / 179.5 |
+| 1 | 21.3 | 27.0 | 43.7 | 7.2 / 12.2 | 89.6 / 181.1 |
+| 2 | 35.9 | 48.0 | 59.0 | 11.2 / 20.4 | 89.9 / 180.4 |
+| 3 | 38.4 | 51.4 | 64.9 | 15.1 / 32.3 | 91.1 / 177.5 |
+| 4 | 40.5 | 54.3 | 69.2 | 24.4 / 40.6 | 94.5 / 180.4 |
+| 5 | 44.0 | 59.7 | 74.2 | 26.8 / 46.8 | 92.3 / 179.2 |
+| 6 | 48.2 | 64.7 | 81.7 | 35.4 / 53.5 | 86.7 / 179.0 |
+| 7 | 51.6 | 73.2 | 89.5 | 38.0 / 75.3 | 84.3 / 185.5 |
+| 8 | 54.6 | 74.3 | 92.1 | 46.2 / 84.6 | 97.4 / 180.2 |
+| 9 | 64.9 | 80.5 | 95.1 | 58.8 / 109.0 | 94.7 / 185.9 |
+| 10 | 78.5 | 96.3 | 104.8 | 79.6 / 165.6 | 85.5 / 179.1 |
 
-Across 30 simulated clears, mid-bosses averaged 90.0 seconds and final bosses 179.9 seconds. Individual encounters ranged from 67.6 to 112.3 seconds and 167.6 to 209.6 seconds respectively. The optional Queen is measured separately by `CoastTests.ClearCoast`.
+Across 30 simulated clears, mid-bosses averaged 90.6 seconds and final bosses 180.8 seconds. Individual encounters ranged from 67.5 to 112.3 seconds and 169.1 to 199.0 seconds respectively. The optional Queen is measured separately by `CoastTests.ClearCoast`.
 
 ### Reading the pressure score
 
@@ -81,16 +83,16 @@ The test requires increasing combined pressure and checks both boss densities in
 
 | Chapter | What to learn | Visible shots P95 | Travel P10 | Opening P10 |
 |---|---|---:|---:|---:|
-| Escape | Move when the beam stops and return through the gate | 13 | 1.76 s | 201 |
-| Bad to the Bone | Follow the opening between drifting pairs | 18 | 1.37 s | 186 |
-| Hell’s Bells | Read the answer to each volley before crossing | 29 | 1.22 s | 180 |
-| Ridin’ the Storm Out | Leave the lightning lane during a broadside | 26 | 1.29 s | 140 |
-| Self Control | Let the faster reflection pass before reversing | 35 | 1.37 s | 173 |
-| Screaming for Vengeance | Time the second wave and duck the reversing chain | 31 | 1.03 s | 156 |
-| Hammer to Fall | Follow the moving gap until the key forces a change | 38 | 0.94 s | 131 |
-| The Temples of Syrinx | Cross during the beam break and choose which core to silence | 39 | 1.21 s | 120 |
-| The Last in Line | Plan the next crossing under rear fire and leave the marked dive lane | 39 | 1.12 s | 120 |
-| Bat Out of Hell | Follow the jaws, leave the aimed lane and slip between the rings | 49 | 1.16 s | 118 |
+| Escape | Move when the beam stops and return through the gate | 14 | 1.76 s | 199 |
+| Bad to the Bone | Follow the opening between drifting pairs | 18 | 1.39 s | 185 |
+| Hell’s Bells | Read the answer to each volley before crossing | 29 | 1.23 s | 182 |
+| Ridin’ the Storm Out | Leave the lightning lane during a broadside | 25 | 1.29 s | 140 |
+| Self Control | Let the faster reflection pass before reversing | 33 | 1.40 s | 170 |
+| Screaming for Vengeance | Time the second wave and duck the reversing chain | 31 | 1.07 s | 156 |
+| Hammer to Fall | Follow the moving gap until the key forces a change | 34 | 0.96 s | 139 |
+| The Temples of Syrinx | Cross during the beam break and choose which core to silence | 35 | 1.24 s | 117 |
+| The Last in Line | Plan the next crossing under rear fire and leave the marked dive lane | 36 | 1.12 s | 116 |
+| Bat Out of Hell | Follow the jaws, leave the aimed lane and slip between the rings | 53 | 1.17 s | 120 |
 
 ## Original chapter palettes
 

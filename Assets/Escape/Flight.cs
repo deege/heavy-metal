@@ -141,7 +141,7 @@ namespace WingRiot
         }
         internal readonly BombRun Ground = new();
         internal readonly List<Guard> Guards = new();
-        internal readonly List<Vector2> Shots = new();
+        internal readonly List<SwordShot> Shots = new();
         internal readonly List<Bullet> Bullets = new();
         internal float MuzzleLifetime => Chapter < 6 ? .13f : .19f;
         internal readonly List<(Vector2 position, float born, Ammo ammo)> Muzzles = new();
@@ -154,7 +154,7 @@ namespace WingRiot
         internal int Power { get; private set; }
         internal Vector2? Gem { get; private set; }
         internal float PoweredAt { get; private set; } = -10;
-        int kills, reload;
+        int kills, reload, swordBeat;
         float nextDrop;
 
         /// <summary>Only the saddle attracts gems. The last few pixels are forgiving during a dodge.</summary>
@@ -165,6 +165,7 @@ namespace WingRiot
             if (delta.sqrMagnitude < 32 * 32)
             {
                 Power++;
+                swordBeat = 0;
                 PoweredAt = Time;
                 Sparks.Add((p, Time, 44, Ammo.Blade));
                 Gem = null;
@@ -489,7 +490,7 @@ namespace WingRiot
             if (Cleared || Cavern?.Released > 0 || Fortress?.Released > 0 || Aviary?.Released > 0 || Shore?.Revealed == true) return;
             if (fire && reload <= 0)
             {
-                Shots.Add(Tip);
+                FireSword();
                 Flash = .058f;
                 reload = 13 - Power;
             }
@@ -702,12 +703,77 @@ namespace WingRiot
             Guards.Remove(guard);
         }
 
+        internal struct SwordShot
+        {
+            internal float ShardRange => 140 + (Power - 1) * 21;
+            internal Vector2 Position;
+            internal readonly Vector2 Direction;
+            internal readonly float Angle;
+            internal float Travel;
+            internal readonly int Power;
+            internal bool IsShard => Angle != 0;
+
+            internal SwordShot(Vector2 origin, int power = 0, float angle = 0)
+            {
+                Position = origin;
+                Power = power;
+                Angle = angle;
+                Travel = 0;
+                Direction = new Vector2(Sin(angle * Deg2Rad), Cos(angle * Deg2Rad));
+            }
+        }
+
+        /// <summary>Every third pulse adds short-range shards, starting on the first shot after an upgrade.</summary>
+        void FireSword()
+        {
+            Shots.Add(new SwordShot(Tip, Power));
+            int index = swordBeat++;
+            if (Power == 0 || index % 3 != 0) return;
+            int beat = index / 3;
+            if (Power == 1)
+            {
+                Shots.Add(new SwordShot(Tip, Power, beat % 2 == 0 ? -14 : 14));
+                return;
+            }
+
+            void Pair(float angle)
+            {
+                Shots.Add(new SwordShot(Tip, Power, -angle));
+                Shots.Add(new SwordShot(Tip, Power, angle));
+            }
+
+            if (Power == 2) Pair(16);
+            else if (Power == 3)
+            {
+                Pair(12 + 7 * PingPong(beat, 3));
+                Shots.Add(new SwordShot(Tip, Power, beat % 2 == 0 ? -46 : 46));
+            }
+            else if (Power == 4)
+            {
+                Pair(14);
+                Pair(32);
+            }
+            else
+            {
+                float turn = beat % 2 == 0 ? 0 : 6;
+                Pair(12 + turn);
+                Pair(25 + turn);
+                Pair(38 + turn);
+            }
+        }
+
         void MoveShots()
         {
             for (int i = Shots.Count - 1; i >= 0; --i)
             {
-                Vector2 p = Shots[i] += Vector2.up * (840 * Step);
-                if (p.y > 820) Shots.RemoveAt(i);
+                var shot = Shots[i];
+                const float distance = 840 * Step;
+                shot.Position += shot.Direction * distance;
+                shot.Travel += distance;
+                Shots[i] = shot;
+                var p = shot.Position;
+                if (p.y > 820 || Abs(p.x) > HalfWidth + 24 || shot.IsShard && shot.Travel > shot.ShardRange)
+                    Shots.RemoveAt(i);
                 else if (Duel != null && Duel.Intercept(this, p) || Coast?.Boss != null && Coast.Boss.Intercept(this, p))
                 {
                     Shots.RemoveAt(i);

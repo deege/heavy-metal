@@ -180,13 +180,13 @@ namespace WingRiot
             f.Guards.Add(rose);
             rose.Age = 1.3f;
             FarShore.Move(f, rose);
-            f.Shots.Add(rose.Position);
+            f.Shots.Add(new Flight.SwordShot(rose.Position));
             f.Tick(Vector2.zero, false);
             Assert.That(rose.Health, Is.EqualTo(8));
             Assert.That(f.Bullets[0].Style, Is.EqualTo(Ammo.Pulse));
             rose.Age = 2.1f;
             FarShore.Move(f, rose);
-            f.Shots.Add(rose.Position);
+            f.Shots.Add(new Flight.SwordShot(rose.Position));
             f.Tick(Vector2.zero, false);
             Assert.That(rose.Health, Is.EqualTo(7));
         }

@@ -490,7 +490,7 @@ namespace WingRiot
                     Assert.That(level.Frame % Flight.WingbeatFrames, Is.EqualTo(i));
                     frames[level.Frame] = true;
                     Assert.That(level.Saddle, Is.EqualTo(level.RiderCenter + Vector2.down * 25));
-                    Assert.That(level.Shots[0], Is.EqualTo(level.RiderCenter + new Vector2(8, 72) * (190f / 232)));
+                    Assert.That(level.Shots[0].Position, Is.EqualTo(level.RiderCenter + new Vector2(8, 72) * (190f / 232)));
                     level.Bullets.Add(new Flight.Bullet(level.RiderCenter, Vector2.zero, Ammo.Ember));
                     level.Bullets.Add(new Flight.Bullet(level.Saddle + Vector2.right * 50, Vector2.zero, Ammo.Ember));
                     level.Tick(Vector2.zero, false);
@@ -608,11 +608,11 @@ namespace WingRiot
         {
             var level = new Flight();
             level.Guards.Add(new Flight.Guard { Type = Machine.Skiff, Age = 1, Health = 2, Next = 10 });
-            level.Shots.Add(new Vector2(49, 720));
+            level.Shots.Add(new Flight.SwordShot(new Vector2(49, 720)));
             level.Tick(Vector2.zero, false);
             Assert.That(level.Wrecks, Is.Empty);
             var center = level.Guards[0].Position;
-            level.Shots.Add(center);
+            level.Shots.Add(new Flight.SwordShot(center));
             level.Tick(Vector2.zero, false);
             Assert.That(level.Wrecks.Count, Is.EqualTo(1));
             Assert.That(level.Wrecks[0].type, Is.EqualTo(Machine.Skiff));
@@ -632,7 +632,7 @@ namespace WingRiot
             run.Update(0, true, false);
             var level = run.Level;
             level.Boss = new Searchlights(true) { Clock = 3.25f, Health = 1 };
-            level.Shots.Add(level.Boss.Center);
+            level.Shots.Add(new Flight.SwordShot(level.Boss.Center));
             level.Tick(Vector2.zero, true);
             run.Update(0, false, false);
             Assert.That(run.Page, Is.EqualTo(Page.Flight));

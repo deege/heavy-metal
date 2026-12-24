@@ -123,7 +123,7 @@ namespace WingRiot
 
     internal sealed class Bells : Duel
     {
-        internal Bells(bool final) : base(final ? "CATHEDRAL GUARDIAN" : "TWIN GARGOYLES", final, final ? 2260 : 774) { }
+        internal Bells(bool final) : base(final ? "CATHEDRAL GUARDIAN" : "TWIN GARGOYLES", final, final ? 2640 : 774) { }
         internal override Machine Debris => Machine.Chorister;
         internal const float Entrance = 2.6f, TollAt = 3.48f, EchoAt = 4.37f;
         internal float Clock => Final ? Max(0, Age - Entrance) : Age;

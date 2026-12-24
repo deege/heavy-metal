@@ -127,7 +127,7 @@ namespace WingRiot
             DrownedCoast.Move(f, g);
             f.Guards.Add(g);
             f.Saddle.x = g.Position.x;
-            f.Shots.Add(g.Position);
+            f.Shots.Add(new Flight.SwordShot(g.Position));
             f.Tick(Vector2.zero, false, true);
             Assert.That(f.Ground.Target, Is.SameAs(g));
             Assert.That(g.Health, Is.EqualTo(2));

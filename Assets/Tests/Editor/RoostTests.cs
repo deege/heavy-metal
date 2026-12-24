@@ -88,8 +88,8 @@ namespace WingRiot
             eclipse.Shield = 1;
             f.Guards.Add(eclipse);
             Roost.Move(f, eclipse);
-            f.Shots.Add(eclipse.Position + Vector2.down * 75);
-            f.Shots.Add(eclipse.Position + Vector2.down * 90);
+            f.Shots.Add(new Flight.SwordShot(eclipse.Position + Vector2.down * 75));
+            f.Shots.Add(new Flight.SwordShot(eclipse.Position + Vector2.down * 90));
             for (int i = 0; i < 65; i++) f.Tick(Vector2.zero, false);
             Assert.That(eclipse.Health, Is.EqualTo(7));
             Assert.That(f.Bullets.FindAll(b => b.Style == Ammo.SunCross).Count, Is.EqualTo(1));

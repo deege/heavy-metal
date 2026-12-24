@@ -63,7 +63,7 @@ namespace WingRiot
     /// <summary>Read the spiral first, then commit to a dodge when the lance stops tracking.</summary>
     internal sealed class Pursuit : Duel
     {
-        internal Pursuit() : base("THE PURSUER", true, 1655) { }
+        internal Pursuit() : base("THE PURSUER", true, 1910) { }
         internal override Machine Debris => Griffin;
         internal override bool Open => Age >= 1.7f;
         internal override Vector2 Target => new(220 * Sin(Age * .56f),

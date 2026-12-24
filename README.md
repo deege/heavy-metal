@@ -23,7 +23,7 @@ With the editor closed, run `Tools/build-mac.sh` to keep the two latest successf
 
 Controller X starts unassigned. In Controls, select a row with up/down, press Enter or A, then press the new key or button. Conflicting bindings swap and changes save locally. Esc or Start cancels or closes. Arrows, left stick and menu shortcuts stay available. Use Restore Defaults to reset.
 
-Collect the green winged gems to upgrade the sword from Blade to Crown in five steps. The HUD shows the current shot and stage. Hits preserve power. Each new chapter or retry starts at Blade and keeps the selected difficulty.
+Collect the green winged gems to upgrade the sword from Blade to Crown in five steps. From Fork onward, every third shot adds short-range shards. Fly closer to land more hits. The HUD shows the current shot and stage. Hits preserve power. Each new chapter or retry starts at Blade and keeps the selected difficulty.
 
 Dodge with the circled star behind the rider. Gold brackets mark bomb targets. Bomb skull-marked powder kegs for 250 points. Time the blast to catch nearby fliers, ground defenders and bridge guards. Guards award 100 points each. When a guard's lantern flares, sidestep or bomb the guard before it fires. You can keep firing while bombing.
 

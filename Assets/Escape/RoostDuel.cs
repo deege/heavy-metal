@@ -59,7 +59,7 @@ namespace WingRiot
     /// <summary>Each broken lock retracts the iris one stop and uncovers another source of fire.</summary>
     internal sealed class RoostGateDuel : ShutterDuel
     {
-        internal const int Armor = 484;
+        internal const int Armor = 525;
         internal int Broken => (Maximum - Health) / Armor;
         internal override Machine Debris => Machine.RoostGate;
         internal override string Cue => Broken switch { 0 => "BREAK THE LEFT LOCK", 1 => "BREAK THE RIGHT LOCK", _ => "BREAK THE CROWN" };

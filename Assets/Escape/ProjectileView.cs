@@ -139,7 +139,8 @@ namespace WingRiot
         void LightWeaponFire(Flight level)
         {
             combatLight.SetVectorArray(CastersId, casters);
-            foreach (var shot in level.Shots) Illuminate(shot, Ammo.Blade, 112, .68f);
+            foreach (var shot in level.Shots)
+                Illuminate(shot.Position, Ammo.Blade, shot.IsShard ? 55 : 112, shot.IsShard ? .23f : .68f);
             if (level.Flash > 0) Illuminate(level.Tip, Ammo.Blade, 105, .42f * level.Flash / .058f);
             var ground = level.Ground;
             if (ground.Remaining > 0)
@@ -275,13 +276,26 @@ namespace WingRiot
                 Draw(halo, gemPosition, 86 + 10 * beat, 86 + 10 * beat, new Color(.05f, 1, .51f));
                 Draw(gem, gemPosition, 52, 42 + 3 * beat);
             }
-            foreach (var shot in level.Shots)
+            foreach (var round in level.Shots)
             {
+                var shot = round.Position;
+                if (round.IsShard)
+                {
+                    if (round.Travel == 0) continue;
+                    // Fade the shorter rays at their range limit. Leave a single flash at the sword tip.
+                    float alpha = SmoothStep(.32f, 1, (round.ShardRange - round.Travel) / 50);
+                    float length = Min(46, round.Travel);
+                    Draw(halo, shot, 32, 54, new Color(.08f, .53f, 1, .62f * alpha), -round.Angle);
+                    Draw(trail, shot - round.Direction * (length * .5f), 12, length,
+                        new Color(.14f, .86f, 1, alpha), -round.Angle);
+                    Draw(blades[0], shot, 15, 28, new Color(1, 1, 1, alpha), -round.Angle);
+                    continue;
+                }
                 float pulse = Sin(level.Time * 22 + shot.y * .05f);
                 Draw(halo, shot, 58 + pulse * 6, 92, new Color(0, .65f, 1, .83f));
                 Draw(trail, shot - Vector2.up * 30, 24, 67, Color.cyan);
                 Draw(shard, shot - Vector2.up * 25, 4, 44, new Color(.52f, 1, 1));
-                Draw(blades[level.Power], shot, 22 + level.Power * 5 + pulse * 2, 43 + pulse * 3);
+                Draw(blades[round.Power], shot, 22 + round.Power * 5 + pulse * 2, 43 + pulse * 3);
                 Draw(flash, shot + Vector2.up * 3, 16 + pulse * 4, 12);
             }
             if (level.Flash > 0) Muzzle(level.Tip, Ammo.Blade, 1 - level.Flash / .058f);

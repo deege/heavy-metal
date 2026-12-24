@@ -123,7 +123,7 @@ namespace WingRiot
             var f = new Flight(2);
             var post = new GorgePost(System.Enum.Parse<Machine>(name), 0, 450) { Countdown = Flight.Step };
             f.Land.Sites[0] = post;
-            f.Shots.Add(new Vector2(0, 440));
+            f.Shots.Add(new Flight.SwordShot(new Vector2(0, 440)));
             f.Saddle = new Vector2(0, 285);
             f.Tick(Vector2.zero, false, true);
             Assert.That(f.Shots.Count, Is.EqualTo(1));

@@ -33,7 +33,7 @@ namespace WingRiot
             var f = new Flight(4) { Saddle = new Vector2(475, 60) };
             var jet = Flight.Guard.Spawn(Updraft, 475);
             f.Guards.Add(jet);
-            f.Shots.Add(f.Saddle);
+            f.Shots.Add(new Flight.SwordShot(f.Saddle));
             for (int i = 0; i < 100; i++) f.Tick(Vector2.zero, false);
             Assert.That(jet.InCloud, Is.True);
             Assert.That(jet.Health, Is.EqualTo(4));
@@ -61,7 +61,7 @@ namespace WingRiot
             StormFlight.Move(f, ship);
             for (int i = 0; i < 4; i++)
             {
-                f.Shots.Add(ship.Position + new Vector2(67, -StormFlight.ShieldDepth(67) - 7));
+                f.Shots.Add(new Flight.SwordShot(ship.Position + new Vector2(67, -StormFlight.ShieldDepth(67) - 7)));
                 f.Tick(Vector2.zero, false);
             }
             Assert.That(f.Shots.Count, Is.EqualTo(1));

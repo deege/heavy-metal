@@ -149,11 +149,22 @@ namespace WingRiot
             {
                 Assert.That(f.Power, Is.EqualTo(stage - 1));
                 f.Tick(Vector2.right, true);
-                Assert.That(f.Shots[0], Is.EqualTo(f.Tip));
+                int count = stage == 6 ? 7 : stage;
+                Assert.That(f.Shots.Count, Is.EqualTo(count));
+                Assert.That(f.Shots[0].Direction, Is.EqualTo(Vector2.up));
+                var lanes = new HashSet<float>();
+                foreach (var shot in f.Shots)
+                {
+                    Assert.That(shot.Position, Is.EqualTo(f.Tip));
+                    Assert.That(shot.Power, Is.EqualTo(f.Power));
+                    Assert.That(shot.Direction.y, Is.Positive);
+                    Assert.That(lanes.Add(shot.Angle), Is.True, "Overlapping lanes");
+                }
                 for (int i = 1; i < 14 - stage; i++) f.Tick(Vector2.zero, true);
-                Assert.That(f.Shots.Count, Is.EqualTo(1));
+                Assert.That(f.Shots.Count, Is.EqualTo(count));
                 f.Tick(Vector2.left, true);
-                Assert.That(f.Shots[1], Is.EqualTo(f.Tip));
+                Assert.That(f.Shots.Count, Is.EqualTo(count + 1));
+                Assert.That(f.Shots[count].Position, Is.EqualTo(f.Tip));
                 f.Shots.Clear();
                 for (int i = 0; i < 13; i++) f.Tick(Vector2.zero, false);
                 f.Time += 19;
@@ -166,6 +177,56 @@ namespace WingRiot
             f.Damage();
             Assert.That(f.Life, Is.EqualTo(3));
             Assert.That(f.Power, Is.EqualTo(5));
+        }
+
+        static Flight PoweredFlight(int stage)
+        {
+            var f = new Flight();
+            for (int i = 1; i < stage; i++)
+            {
+                f.Time += 19;
+                DefeatPair(f, f.Saddle);
+                f.Tick(Vector2.zero, false);
+            }
+            return f;
+        }
+
+        /// <summary>Track two volleys across a bank, including the two single shots in between.</summary>
+        [TestCase(2, -14, 14)]
+        [TestCase(3, -16, -16)]
+        [TestCase(4, -12, -19)]
+        [TestCase(5, -14, -14)]
+        [TestCase(6, -12, -18)]
+        public void SwordPatternRepeatsOnThirdPulse(int stage, int first, int next)
+        {
+            var f = PoweredFlight(stage);
+            f.Tick(Vector2.zero, true);
+            var shard = f.Shots[1];
+            Assert.That(shard.Angle, Is.EqualTo(first));
+            f.Tick(Vector2.right, true);
+            Assert.That(f.Shots[1].Position, Is.EqualTo(shard.Position + shard.Direction * 7));
+            for (int i = 2; i < 3 * (14 - stage); i++) f.Tick(Vector2.zero, true);
+            Assert.That(f.Shots.FindAll(s => !s.IsShard).Count, Is.EqualTo(3));
+            f.Tick(Vector2.left, true);
+            int start = f.Shots.FindLastIndex(s => !s.IsShard);
+            Assert.That(f.Shots[start + 1].Angle, Is.EqualTo(next));
+            Assert.That(f.Shots[start + 1].Position, Is.EqualTo(f.Tip));
+            if (stage == 4) Assert.That(f.Shots[^1].Angle, Is.EqualTo(46));
+        }
+
+        /// <summary>Only the outer ray of Wing reaches this flanking tower. A straight shot keeps flying.</summary>
+        [Test]
+        public void ShardsDamageTargetsAndExpire()
+        {
+            var f = PoweredFlight(4);
+            f.Saddle = new Vector2(0, 385);
+            var tower = new Flight.Guard { Type = Machine.Tower, Age = 2, Next = 10, Health = 3, Home = -131 };
+            f.Guards.Add(tower);
+            f.Tick(Vector2.zero, true);
+            for (int i = 0; i < 40; i++) f.Tick(Vector2.right, false);
+            Assert.That(tower.Health, Is.EqualTo(2));
+            Assert.That(f.Shots.Count, Is.EqualTo(1));
+            Assert.That(f.Shots[0].IsShard, Is.False);
         }
 
         /// <summary>A missed gem leaves room for a later drop and grants no upgrade.</summary>
