@@ -194,7 +194,7 @@ namespace WingRiot
             run.Update(0, true, false);
             Assert.That(run.Page, Is.EqualTo(Page.Flight));
             var f = run.Level;
-            for (int i = 0; i < 330 * 120 && f.Life > 0 && !f.Cleared; i += 2)
+            for (int i = 0; i < 585 * 120 && f.Life > 0 && !f.Cleared; i += 2)
             {
                 float dx = Pilot.Target(f) - f.Saddle.x;
                 var move = Mathf.Abs(dx) > 3 ? Vector2.right * Mathf.Sign(dx) : Vector2.zero;
@@ -203,7 +203,7 @@ namespace WingRiot
                 f.Tick(move, true, bomb);
             }
             Assert.That(f.Cavern.Released, Is.Positive, $"Stopped at {f.Time:F1}s, health {f.Duel?.Health}");
-            Assert.That(f.Time, Is.InRange(270f, 330f));
+            Assert.That(f.Time, Is.InRange(450f, 585f));
             run.Update(0, false, false);
             Assert.That(run.Page, Is.EqualTo(Page.Clear));
             run.Update(0, true, false);

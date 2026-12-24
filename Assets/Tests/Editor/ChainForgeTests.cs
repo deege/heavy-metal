@@ -246,19 +246,18 @@ namespace WingRiot
         {
             var f = new Flight(6);
             bool press = false, reversal = false;
-            while (f.Time < 330 && !f.Cleared && f.Life > 0)
+            while (f.Time < 585 && !f.Cleared && f.Life > 0)
             {
                 press |= f.Duel is Press;
                 reversal |= f.Duel is Smith { Braking: true };
-                float dx = Pilot.Target(f) - f.Saddle.x;
-                var move = Mathf.Abs(dx) > 3 ? Vector2.right * Mathf.Sign(dx) : Vector2.zero;
+                var move = Pilot.Move(f);
                 bool bomb = bombs && f.Ground.Target != null;
                 f.Tick(move, true, bomb);
                 f.Tick(move, true, bomb);
             }
             Debug.Log($"Forge bombs={bombs} t={f.Time} lives={f.Life} score={f.Score}");
             Assert.That(press && reversal && f.Cleared, Is.True);
-            Assert.That(f.Time, Is.InRange(270, 330));
+            Assert.That(f.Time, Is.InRange(450, 585));
         }
     }
 }

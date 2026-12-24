@@ -72,8 +72,11 @@ namespace WingRiot
                     Seer or ChoirAngel => 1.51f, _ => 1.25f
                 }) + .28f * Aviary.Phase(type, g.Home);
                 if (type is Seer or ChoirAngel or HighCantor or InkSquid) g.Health = 7;
-                f.Guards.Add(g);
+                f.Deploy(g);
             }
+            if (beat == 4) Add(PrismWasp, 345);
+            if (beat == 6 && bar < 7) Add(GlassSwift, -330);
+            if (f.Mode == Difficulty.Hard && beat is 2 or 6 or 8) Add(HaloHound, 275);
             if (beat == 1) Add(wave.lead, lane);
             if (beat == 2 && bar >= 2) Add(wave.echo, -318);
             if (beat == 3) Add(wave.reply, -lane);

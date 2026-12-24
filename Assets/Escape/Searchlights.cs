@@ -29,7 +29,7 @@ namespace WingRiot
         internal Searchlights(bool gate)
         {
             Gate = gate;
-            Health = MaxHealth = gate ? 42 : 38;
+            Health = MaxHealth = gate ? 528 : 283;
         }
 
         internal Vector2 Lamp(int side) => Center + (Gate ? new Vector2(side * 220, 2) : new Vector2(0, 17));

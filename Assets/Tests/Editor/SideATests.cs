@@ -265,7 +265,7 @@ namespace WingRiot
         {
             var f = new Flight(chapter);
             bool mid = false, last = false, overlap = false;
-            for (int i = 0; i < 330 * 60 && !f.Cleared && f.Life > 0; i++)
+            for (int i = 0; i < 585 * 60 && !f.Cleared && f.Life > 0; i++)
             {
                 mid |= f.Duel is { Final: false };
                 last |= f.Duel is { Final: true };
@@ -279,7 +279,7 @@ namespace WingRiot
             }
             Debug.Log($"Chapter {chapter} bombs={bombs} t={f.Time} lives={f.Life}");
             Assert.That(f.Cleared && mid && last && overlap, Is.True);
-            Assert.That(f.Time, Is.InRange(270, 330));
+            Assert.That(f.Time, Is.InRange(450, 585));
         }
 
         /// <summary>Only a complete set of submerged seals unlocks the optional fight.</summary>

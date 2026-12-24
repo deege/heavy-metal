@@ -70,8 +70,12 @@ namespace WingRiot
                 g.Health = type is Widow or PikeGuard or WardHerald or Headsman ? 7 : 4;
                 g.Next = (type is Needle or Shrike ? .95f : type is Huntsman or Widow ? 1.57f : 1.21f)
                     + .32f * Aviary.Phase(type, g.Home);
-                f.Guards.Add(g);
+                f.Deploy(g);
             }
+            if (beat == 4) Spawn(Needle, 390);
+            if (beat == 6) Spawn(Needle, 380);
+            if (beat == 7 && room % 2 == 1) Spawn(PikeGuard, 330);
+            if (f.Mode == Difficulty.Hard && beat is 2 or 5 or 8) Spawn(RedKite, -375);
             if (beat == 1) Spawn(patrol.scout, lane);
             if (beat == 2 && room > 0) Spawn(patrol.escort, -lane);
             if (beat == 3) Spawn(patrol.heavy, 40);

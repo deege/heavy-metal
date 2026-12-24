@@ -8,6 +8,7 @@ using static WingRiot.Machine;
 
 namespace WingRiot
 {
+    internal enum Difficulty { Easy = -1, Normal = 0, Hard = 1 }
     internal enum Page { Cover, Chapter, Flight, Lost, Clear }
     internal enum Machine { Skiff, Drone, Tower, Gargoyle, Bell, Harrier, Sentry, Gatekeeper, Depot, Lancer, Siren, Thunder, Eel, Corsair, Archer, Arm, Leviathan, Queen, Maiden, Imp, Moth, Razorfin, Crusher, Whelp, Chorister, Escort, Seal,
         Kite, Wraith, Spinner, Wasp, Herald, Ballista, Mortar, Scorpion, Oracle, Cantor, Sanctum,
@@ -37,7 +38,13 @@ namespace WingRiot
         internal static readonly string[] Endings = { "GATE BROKEN", "WYVERN SLAIN", "ALARM SOUNDED", "STORM BROKEN", "THE FAR SHORE", "CHAINS BROKEN", "BATS FREED", "CHOIR SILENCED", "THE WAY OPENS", "THE SKY IS FREE" };
         internal bool Last => Chapter == Titles.Length;
         internal string Title => $"{Chapter:D2}   {Titles[Chapter - 1]}";
+        internal Difficulty Mode { get; private set; }
         float chapterTime;
+
+        internal void SelectDifficulty(int direction)
+        {
+            if (Page == Page.Cover) Mode = (Difficulty)Mathf.Clamp((int)Mode + direction, -1, 1);
+        }
 
         internal void Select(int direction)
         {
@@ -62,7 +69,7 @@ namespace WingRiot
                      (Page == Page.Lost && confirm))
             {
                 Page = Page.Flight;
-                Level = new Flight(Chapter);
+                Level = new Flight(Chapter, Mode);
             }
             else if (Page == Page.Flight)
             {
@@ -108,9 +115,21 @@ namespace WingRiot
         internal Duel Duel;
         internal int Toll;
 
-        internal Flight(int chapter = 1)
+        internal readonly Difficulty Mode;
+        internal int Rank => (int)Mode;
+        int patrol;
+
+        /// <summary>Leave regular breaks in Easy formations without dropping a bomb seal or a boss escort.</summary>
+        internal void Deploy(Guard guard)
+        {
+            if (Mode == Difficulty.Easy && guard.Type != Seal && ++patrol % 4 == 0) return;
+            Guards.Add(guard);
+        }
+
+        internal Flight(int chapter = 1, Difficulty mode = Difficulty.Normal)
         {
             Chapter = chapter;
+            Mode = mode;
             if (chapter == 10) Cavern = new Roost();
             if (chapter == 9) Fortress = new Keep();
             if (chapter == 8) Temple = new Syrinx();
@@ -131,7 +150,30 @@ namespace WingRiot
         internal readonly List<(Vector2 position, float born, Machine type)> Wrecks = new();
         internal const int SentryAt = 128, GateAt = 256;
         int bank, waveIndex, routeTicks;
-        float reload;
+        internal const int MaxPower = 5;
+        internal int Power { get; private set; }
+        internal Vector2? Gem { get; private set; }
+        internal float PoweredAt { get; private set; } = -10;
+        int kills, reload;
+        float nextDrop;
+
+        /// <summary>Only the saddle attracts gems. The last few pixels are forgiving during a dodge.</summary>
+        void Collect()
+        {
+            if (Gem is not Vector2 p) return;
+            Vector2 delta = Saddle - p;
+            if (delta.sqrMagnitude < 32 * 32)
+            {
+                Power++;
+                PoweredAt = Time;
+                Sparks.Add((p, Time, 44, Ammo.Blade));
+                Gem = null;
+                return;
+            }
+            if (delta.sqrMagnitude < 105 * 105) p += delta.normalized * (465 * Step);
+            else p += new Vector2(Clamp(delta.x, -42, 42), -124) * Step;
+            Gem = p.y < -28 ? null : p;
+        }
 
         /// <summary>Ease from the visible emitter onto the original fan so the first 0.6 seconds
         /// of travel absorbs the shorter distance from the clapper or lantern.</summary>
@@ -419,7 +461,7 @@ namespace WingRiot
                 Cleared = Time - Shore.EscapeAt >= 9;
                 return;
             }
-            reload -= Step;
+            if (reload > 0) reload--;
             Saddle += Vector2.ClampMagnitude(move, 1) * (330 * Step);
             Saddle.x = Clamp(Saddle.x, -SideLimit, SideLimit);
             Saddle.y = Clamp(Saddle.y, 60, 516);
@@ -442,13 +484,14 @@ namespace WingRiot
             else Boss.Tick(this);
             Ground.Tick(this, routeTicks * Step, bomb);
             MoveGuards();
+            Collect();
             MoveShots();
             if (Cleared || Cavern?.Released > 0 || Fortress?.Released > 0 || Aviary?.Released > 0 || Shore?.Revealed == true) return;
             if (fire && reload <= 0)
             {
                 Shots.Add(Tip);
                 Flash = .058f;
-                reload = .1f;
+                reload = 13 - Power;
             }
             for (int i = Bullets.Count - 1; i >= 0; --i)
             {
@@ -499,146 +542,116 @@ namespace WingRiot
             while (waveIndex < Waves.Length && Waves[waveIndex].at * TickRate <= routeTicks)
             {
                 var (_, type, x) = Waves[waveIndex++];
-                Guards.Add(Guard.Spawn(type, x));
+                Deploy(Guard.Spawn(type, x));
+                if (Mode == Difficulty.Hard && waveIndex % 4 == 0)
+                    Deploy(Guard.Spawn(Drone, x > 0 ? -316 : 316));
             }
         }
+
+        // The balance probe records a volley once per shooter, even for multi-barrel attacks.
+        internal System.Action<BombRun.GroundTarget> Volley;
 
         void MoveGuards()
         {
             for (int i = Guards.Count - 1; i >= 0; --i)
             {
-                Guard guard = Guards[i];
-                float age = guard.Age += Step;
-                if (Cavern != null)
-                {
-                    if (!Roost.Move(this, guard)) Guards.RemoveAt(i);
-                    continue;
-                }
-                if (Fortress != null)
-                {
-                    if (!Keep.Move(this, guard)) Guards.RemoveAt(i);
-                    continue;
-                }
-                if (Temple != null)
-                {
-                    if (!Syrinx.Move(this, guard)) Guards.RemoveAt(i);
-                    continue;
-                }
-                if (Aviary != null)
-                {
-                    if (!WingRiot.Aviary.Move(this, guard)) Guards.RemoveAt(i);
-                    continue;
-                }
-                if (Forge != null)
-                {
-                    if (!ChainForge.Move(this, guard)) Guards.RemoveAt(i);
-                    continue;
-                }
-                if (Shore != null)
-                {
-                    if (!FarShore.Move(this, guard)) Guards.RemoveAt(i);
-                    continue;
-                }
-                if (guard.Choir)
-                {
-                    if (!BellTowers.Move(this, guard)) Guards.RemoveAt(i);
-                    continue;
-                }
-                if (guard.Type is Kite or Wraith or Spinner or Wasp or Herald)
-                {
-                    if (!GorgeFlight.Move(this, guard)) Guards.RemoveAt(i);
-                    continue;
-                }
-                if (guard.Type is Whelp or Chorister or Cantor)
-                {
-                    if (!Highlands.Move(this, guard)) Guards.RemoveAt(i);
-                    continue;
-                }
-                if (Coast != null && !guard.SharedFlier)
-                {
-                    if (!DrownedCoast.Move(this, guard)) Guards.RemoveAt(i);
-                    continue;
-                }
-                bool tower = guard.Type == Machine.Tower;
-                bool drone = guard.Type == Machine.Drone;
-                bool diver = guard.Type == Machine.Gargoyle;
-                bool mounted = guard.Type == Machine.Harrier;
-                if (diver) guard.Swoop(Saddle);
-                else if (mounted) guard.Strafe();
-                else if (guard.Type == Imp) guard.Hop();
-                else if (guard.Type == Moth) guard.Flutter();
-                else if (guard.Type == Maiden) guard.Position = new Vector2(guard.Home,
-                    Max(628, 876 - age * 298) - Max(0, age - 4) * 228);
-                else if (tower) guard.Position = new Vector2(guard.Home, Max(610, 855 - age * 240) - Max(0, age - 4.5f) * 275);
-                else guard.Position = new Vector2(guard.Home + Sin(age * (drone ? 2 : 1.35f)) * (drone ? 96 : 50),
-                    850 - age * (drone ? 158 : 124));
-                guard.Hit -= Step;
-                if (guard.Position.y < -70 || Abs(guard.Position.x) > HalfWidth + (mounted ? 100 : 70))
-                {
-                    Guards.RemoveAt(i);
-                    continue;
-                }
-                if (Touches(guard.Position, tower ? 40 : 29)) Damage();
-                // End the prison pass before a final drop can appear just above the saddle.
-                if (diver || age < guard.Next || guard.Position.y < (Chapter == 1 ? 265 : 200)) continue;
-                if (guard.Type == Maiden)
-                {
-                    // Frame a safe slot with the two side guns before filling it with a slower shell.
-                    if (guard.ShellPrimed)
-                    {
-                        Fan(guard.Muzzle, 0, 0, 0, 154, Ammo.Shell);
-                        guard.Next += Guard.DoorPeriod - Guard.ShellDelay;
-                    }
-                    else
-                    {
-                        Fan(guard.DoorGun(-1), 0, 0, 0, 230, Ammo.Lance);
-                        Fan(guard.DoorGun(1), 0, 0, 0, 230, Ammo.Lance);
-                        guard.Next += Guard.ShellDelay;
-                    }
-                    guard.ShellPrimed = !guard.ShellPrimed;
-                    continue;
-                }
-                if (guard.Type == Imp)
-                {
-                    // Opposite spins peel the blades away from the centre of the hop.
-                    Muzzles.Add((guard.Muzzle, Time, Ammo.Saw));
-                    for (int side = -1; side <= 1; side += 2)
-                        Bullets.Add(new Bullet(guard.Muzzle, new Vector2(26 * side, -194), Ammo.Saw, turn: side * .39f));
-                    guard.Next += Guard.HopPeriod;
-                    continue;
-                }
-                if (guard.Type == Moth)
-                {
-                    // A slow dotted trail follows the S-curve instead of tracking the saddle.
-                    Fan(guard.Muzzle, 0, 0, 0, 165, Ammo.Pulse);
-                    guard.Next += Guard.MothPeriod;
-                    continue;
-                }
-                if (guard.Type == Machine.Bell)
-                {
-                    guard.Next += Guard.BellPeriod;
-                    Fan(guard.Position, -.59f, 1, .29f, 178, Ammo.Pulse, guard.Muzzle);
-                    Fan(guard.Position, .59f, 1, .29f, 178, Ammo.Pulse, guard.Muzzle);
-                    continue;
-                }
-                guard.Next += tower ? Guard.TowerPeriod : Guard.PatrolPeriod;
-                if (mounted)
-                {
-                    // Parallel shots leave the aimed line open between the guns.
-                    Vector2 left = guard.WingGun(-1), right = guard.WingGun(1);
-                    Vector2 target = Saddle - (left + right) * .5f;
-                    float heading = Clamp(Atan2(target.x, -target.y), -.6f, .6f);
-                    Fan(left, heading, 0, 0, 215, Ammo.Lance);
-                    Fan(right, heading, 0, 0, 215, Ammo.Lance);
-                    continue;
-                }
-                float aim = tower ? Clamp(Atan2(Saddle.x - guard.Position.x, Max(120, guard.Position.y - Saddle.y)), -.8f, .8f) : 0;
-                // The first battery teaches the aimed line before its flanking lanes fill in.
-                int pairs = tower || drone ? 1 : 0;
-                if (tower && routeTicks >= SentryAt * TickRate) pairs++;
-                Fan(guard.Position, aim, pairs, drone ? .38f : .22f,
-                    tower ? 183 : 201, tower ? Ammo.Lance : drone ? Ammo.Saw : Ammo.Ember, guard.Muzzle);
+                var guard = Guards[i];
+                int before = Bullets.Count;
+                if (!MoveGuard(guard)) Guards.RemoveAt(i);
+                if (Bullets.Count > before) Volley?.Invoke(guard);
             }
+        }
+
+        bool MoveGuard(Guard guard)
+        {
+            float age = guard.Age += Step;
+            if (Cavern != null) return Roost.Move(this, guard);
+            if (Fortress != null) return Keep.Move(this, guard);
+            if (Temple != null) return Syrinx.Move(this, guard);
+            if (Aviary != null) return WingRiot.Aviary.Move(this, guard);
+            if (Forge != null) return ChainForge.Move(this, guard);
+            if (Shore != null) return FarShore.Move(this, guard);
+            if (guard.Choir) return BellTowers.Move(this, guard);
+            if (guard.Type is Kite or Wraith or Spinner or Wasp or Herald) return GorgeFlight.Move(this, guard);
+            if (guard.Type is Whelp or Chorister or Cantor) return Highlands.Move(this, guard);
+            if (Coast != null && !guard.SharedFlier) return DrownedCoast.Move(this, guard);
+            bool tower = guard.Type == Machine.Tower;
+            bool drone = guard.Type == Machine.Drone;
+            bool diver = guard.Type == Machine.Gargoyle;
+            bool mounted = guard.Type == Machine.Harrier;
+            if (diver) guard.Swoop(Saddle);
+            else if (mounted) guard.Strafe();
+            else if (guard.Type == Imp) guard.Hop();
+            else if (guard.Type == Moth) guard.Flutter();
+            else if (guard.Type == Maiden) guard.Position = new Vector2(guard.Home,
+                Max(628, 876 - age * 298) - Max(0, age - 4) * 228);
+            else if (tower) guard.Position = new Vector2(guard.Home, Max(610, 855 - age * 240) - Max(0, age - 4.5f) * 275);
+            else guard.Position = new Vector2(guard.Home + Sin(age * (drone ? 2 : 1.35f)) * (drone ? 96 : 50),
+                850 - age * (drone ? 158 : 124));
+            guard.Hit -= Step;
+            if (guard.Position.y < -70 || Abs(guard.Position.x) > HalfWidth + (mounted ? 100 : 70))
+                return false;
+            if (Touches(guard.Position, tower ? 40 : 29)) Damage();
+            // End the prison pass before a final drop can appear just above the saddle.
+            if (diver || age < guard.Next || guard.Position.y < (Chapter == 1 ? 265 : 200)) return true;
+            if (guard.Type == Maiden)
+            {
+                // Frame a safe slot with the two side guns before filling it with a slower shell.
+                if (guard.ShellPrimed)
+                {
+                    Fan(guard.Muzzle, 0, 0, 0, 154, Ammo.Shell);
+                    guard.Next += Guard.DoorPeriod - Guard.ShellDelay;
+                }
+                else
+                {
+                    Fan(guard.DoorGun(-1), 0, 0, 0, 230, Ammo.Lance);
+                    Fan(guard.DoorGun(1), 0, 0, 0, 230, Ammo.Lance);
+                    guard.Next += Guard.ShellDelay;
+                }
+                guard.ShellPrimed = !guard.ShellPrimed;
+                return true;
+            }
+            if (guard.Type == Imp)
+            {
+                // Opposite spins peel the blades away from the centre of the hop.
+                Muzzles.Add((guard.Muzzle, Time, Ammo.Saw));
+                for (int side = -1; side <= 1; side += 2)
+                    Bullets.Add(new Bullet(guard.Muzzle, new Vector2(26 * side, -194), Ammo.Saw, turn: side * .39f));
+                guard.Next += Guard.HopPeriod;
+                return true;
+            }
+            if (guard.Type == Moth)
+            {
+                // A slow dotted trail follows the S-curve instead of tracking the saddle.
+                Fan(guard.Muzzle, 0, 0, 0, 165, Ammo.Pulse);
+                guard.Next += Guard.MothPeriod;
+                return true;
+            }
+            if (guard.Type == Machine.Bell)
+            {
+                guard.Next += Guard.BellPeriod;
+                Fan(guard.Position, -.59f, 1, .29f, 178, Ammo.Pulse, guard.Muzzle);
+                Fan(guard.Position, .59f, 1, .29f, 178, Ammo.Pulse, guard.Muzzle);
+                return true;
+            }
+            guard.Next += tower ? Guard.TowerPeriod : Guard.PatrolPeriod;
+            if (mounted)
+            {
+                // Parallel shots leave the aimed line open between the guns.
+                Vector2 left = guard.WingGun(-1), right = guard.WingGun(1);
+                Vector2 target = Saddle - (left + right) * .5f;
+                float heading = Clamp(Atan2(target.x, -target.y), -.6f, .6f);
+                Fan(left, heading, 0, 0, 215, Ammo.Lance);
+                Fan(right, heading, 0, 0, 215, Ammo.Lance);
+                return true;
+            }
+            float aim = tower ? Clamp(Atan2(Saddle.x - guard.Position.x, Max(120, guard.Position.y - Saddle.y)), -.8f, .8f) : 0;
+            // The first battery teaches the aimed line before its flanking lanes fill in.
+            int pairs = tower || drone ? 1 : 0;
+            if (tower && routeTicks >= SentryAt * TickRate) pairs++;
+            Fan(guard.Position, aim, pairs, drone ? .38f : .22f,
+                tower ? 183 : 201, tower ? Ammo.Lance : drone ? Ammo.Saw : Ammo.Ember, guard.Muzzle);
+            return true;
         }
 
         /// <summary>Give every curved, banked or timed round the same visible launch as a normal volley.</summary>
@@ -649,8 +662,17 @@ namespace WingRiot
             Bullets.Add(shot);
         }
 
+        /// <summary>Scale boss fan density inside the marked arc. Dragon and Roost patterns set their own spacing.</summary>
         internal void Fan(Vector2 origin, float angle, int pairs, float spacing, float speed, Ammo ammo, Vector2? muzzle = null, Ammo? accent = null)
         {
+            // Keep the painted fan boundaries and complete rings when changing the spacing.
+            if (Rank != 0 && pairs >= 2 && Duel is not (RoostGateDuel or DragonPass) && (Boss != null || Duel != null || Coast?.Boss != null))
+            {
+                int revised = pairs + Rank * Max(1, RoundToInt(pairs * .23f));
+                bool ring = Abs(spacing * (2 * pairs + 1) - 2 * PI) < .001f;
+                spacing = ring ? 2 * PI / (2 * revised + 1) : spacing * pairs / revised;
+                pairs = revised;
+            }
             Vector2 emitter = muzzle ?? origin;
             // The bell fires two arcs from the same clapper in one tick.
             if (Muzzles.Count == 0 || Muzzles[^1].born != Time || Muzzles[^1].position != emitter)
@@ -671,6 +693,12 @@ namespace WingRiot
             if (guard.Health > 0) return;
             Wrecks.Add((guard.Position, Time, guard.Type));
             Score += 100;
+            if (Power < MaxPower && !Gem.HasValue && Time >= nextDrop && guard.Position.y >= 100 && ++kills == 2)
+            {
+                Gem = new Vector2(Clamp(guard.Position.x, -590, 590), Min(guard.Position.y, 770));
+                nextDrop = Time + 18;
+                kills = 0;
+            }
             Guards.Remove(guard);
         }
 

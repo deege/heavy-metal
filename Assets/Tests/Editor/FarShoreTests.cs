@@ -253,12 +253,13 @@ namespace WingRiot
         }
 
         /// <summary>Only the final phase keeps the spiral running through the targeted volley.</summary>
-        [TestCase(189, false)]
-        [TestCase(55, true)]
-        public void LanceOverlapsSpiralAtLowHealth(int health, bool overlap)
+        [TestCase(false)]
+        [TestCase(true)]
+        public void LanceOverlapsSpiralAtLowHealth(bool overlap)
         {
             var f = new Flight(5);
-            var duel = new Pursuit { Health = health };
+            var duel = new Pursuit();
+            duel.Health = duel.Maximum / 3 + (overlap ? 0 : 1);
             for (int tick = 0; tick < 1320; tick++) duel.Tick(f);
             f.Bullets.Clear();
             for (int tick = 0; tick < 60; tick++) duel.Tick(f);
@@ -273,7 +274,7 @@ namespace WingRiot
         {
             var f = new Flight(5);
             bool ship = false, knight = false, cargo = false;
-            while (f.Time < 335 && !f.Cleared && f.Life > 0)
+            while (f.Time < 585 && !f.Cleared && f.Life > 0)
             {
                 ship |= f.Duel is Squadron;
                 knight |= f.Duel is Pursuit;
@@ -291,7 +292,7 @@ namespace WingRiot
             }
             Debug.Log($"Far Shore bombs={bombs} t={f.Time} lives={f.Life} score={f.Score}");
             Assert.That(ship && knight && cargo && f.Cleared, Is.True);
-            Assert.That(f.Time, Is.InRange(270, 330));
+            Assert.That(f.Time, Is.InRange(450, 585));
         }
     }
 }

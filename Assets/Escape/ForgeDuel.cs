@@ -6,7 +6,7 @@ namespace WingRiot
     /// <summary>The ram contacts the anvil on frame eight. Only the raised part of the stroke exposes the governor.</summary>
     internal sealed class Press : Duel
     {
-        internal Press() : base("STAMPING PRESS", false, 105) { }
+        internal Press() : base("STAMPING PRESS", false, 706) { }
         internal override Machine Debris => Machine.StampingPress;
         internal Vector2 Center => new(0, 556 + 420 * (1 - SmoothStep(0, 1, Age)));
         internal override Vector2 Target => Center + Vector2.up * 131;
@@ -20,6 +20,10 @@ namespace WingRiot
 
         protected override void Attack(Flight f)
         {
+            // A second, slower wave of cinders follows the strike through the same opening.
+            if (Phase >= 1.94f && Phase - Flight.Step < 1.94f)
+                for (int side = -1; side <= 1; side += 2)
+                    f.Fan(Anvil, -Gap + side * .87f, 4, .13f, 155, Ammo.Ember);
             if (Age < 1.6f + strokes * 3.2f) return;
             f.Sparks.Add((Anvil, f.Time, 128, Ammo.Bomb));
             for (int i = -8; i <= 8; i++)
@@ -35,7 +39,7 @@ namespace WingRiot
     /// <summary>Each hoist locks its direction and furnace positions before release. At low health it brakes and reverses.</summary>
     internal sealed class Smith : Duel
     {
-        internal Smith() : base("THE FORGEMASTER", true, 213) { }
+        internal Smith() : base("THE FORGEMASTER", true, 1910) { }
         internal override Machine Debris => Machine.Forgemaster;
         internal override bool Open => Age >= 1.5f;
         internal Vector2 Center => new(168 * Sin(Age * .48f) - 27, 531 + 420 * (1 - SmoothStep(0, 1, Age / 1.5f)));
@@ -104,6 +108,15 @@ namespace WingRiot
             {
                 f.Sparks.Add((f.Saddle, f.Time, 72, Ammo.Shell));
                 f.Damage();
+            }
+            // Slag rolls off the moving links in three pulses before the hammer drops.
+            for (int beat = 0; beat < 3; beat++)
+            {
+                float at = .44f + 1.68f * beat;
+                if (Phase < at || Phase - Flight.Step >= at) continue;
+                for (int side = -1; side <= 1; side += 2)
+                    f.Fan(Center + new Vector2(132 * side, 23), side * .77f + Side * .12f * (beat - 1),
+                        6, .096f, 146 + 20 * beat, Ammo.Ember, accent: Ammo.Flare);
             }
             if (Age >= furnace)
             {

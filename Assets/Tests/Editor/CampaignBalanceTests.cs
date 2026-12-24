@@ -27,18 +27,17 @@ namespace WingRiot
             var travel = new List<float>();
             var gaps = new List<float>();
             var blocked = new List<(float left, float right)>();
-            int mixed = 0;
+            int mixed = 0, routeTick = -1;
             float left = 0, right = 0;
             var move = Vector2.zero;
-            for (int tick = 0; tick < 330 * 120 && !f.Cleared && f.Life > 0; tick++)
+            for (int tick = 0; tick < 585 * 120 && !f.Cleared && f.Life > 0; tick++)
             {
-                if (tick % 2 == 0)
-                {
-                    float dx = Pilot.Target(f) - f.Saddle.x;
-                    move = Abs(dx) > 3 ? Vector2.right * Sign(dx) : Vector2.zero;
-                }
+                if (tick % 2 == 0) move = Pilot.Move(f);
+                bool route = f.Boss == null && f.Coast?.Boss == null && f.Duel == null;
                 f.Tick(move, true);
-                if (tick % 60 == 0)
+                if (!route) continue;
+                routeTick++;
+                if (routeTick % 60 == 0)
                 {
                     // At 330 units/s the rider can cover 165 units on either side.
                     left = Max(-Flight.SideLimit, f.Saddle.x - 165);
@@ -63,12 +62,12 @@ namespace WingRiot
                     if (Abs(p.y - f.Saddle.y) < radius && p.x + radius > left && p.x - radius < right)
                         blocked.Add((p.x - radius, p.x + radius));
                 }
-                if (tick % 12 == 0)
+                if (routeTick % 12 == 0)
                 {
                     density.Add(count);
                     if (overlap) mixed++;
                 }
-                if (tick % 60 != 59) continue;
+                if (routeTick % 60 != 59) continue;
                 blocked.Sort();
                 float gap = 0, x = left;
                 foreach (var span in blocked)
@@ -79,7 +78,7 @@ namespace WingRiot
                 gaps.Add(Max(gap, right - x));
             }
             Assert.That(f.Cleared, Is.True, $"Chapter {chapter} stopped at {f.Time:F1}s");
-            Assert.That(f.Time, Is.InRange(270f, 330f));
+            Assert.That(f.Time, Is.InRange(450f, 585f));
             Assert.That(travel, Is.Not.Empty);
             float lead = Percentile(travel, .10f), opening = Percentile(gaps, .10f);
             TestContext.WriteLine($"Chapter {chapter} in {f.Time:F1}s, hits {4 - f.Life}, " +
@@ -95,6 +94,221 @@ namespace WingRiot
             Assert.That(gaps[0], Is.GreaterThan(0), "A half-second window closed every nearby lane");
             Assert.That(lead, Is.GreaterThanOrEqualTo(chapter < 3 ? 1.3f : .9f));
             Assert.That(opening, Is.GreaterThanOrEqualTo(chapter < 3 ? 155f : 115f));
+        }
+
+        /// <summary>Check selection, death and advancement without carrying chapter power forward.</summary>
+        [Test]
+        public void DifficultyFollowsTheRun()
+        {
+            var run = new Run();
+            Assert.That(run.Mode, Is.EqualTo(Difficulty.Normal));
+            run.SelectDifficulty(-1);
+            run.SelectDifficulty(-1);
+            Assert.That(run.Mode, Is.EqualTo(Difficulty.Easy));
+            run.SelectDifficulty(1);
+            run.SelectDifficulty(1);
+            run.SelectDifficulty(1);
+            run.Update(0, true, false);
+            run.Update(0, true, false);
+            run.SelectDifficulty(-1);
+            var f = run.Level;
+            Assert.That(f.Mode, Is.EqualTo(Difficulty.Hard));
+            DefeatPair(f, f.Saddle);
+            f.Tick(Vector2.zero, false);
+            Assert.That(f.Power, Is.EqualTo(1));
+            f.Life = 0;
+            run.Update(0, false, false);
+            run.Update(0, true, false);
+            Assert.That(run.Level.Mode, Is.EqualTo(Difficulty.Hard));
+            Assert.That(run.Level.Power, Is.Zero);
+            run.Level.Cleared = true;
+            run.Update(0, false, false);
+            run.Update(0, true, false);
+            run.Update(0, true, false);
+            Assert.That(run.Level.Chapter, Is.EqualTo(2));
+            Assert.That(run.Level.Mode, Is.EqualTo(Difficulty.Hard));
+        }
+
+        static void DefeatPair(Flight f, Vector2 at)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                var enemy = Flight.Guard.Spawn(Machine.Skiff, 0);
+                enemy.Position = at;
+                f.Guards.Add(enemy);
+                f.HitGuard(enemy, enemy.Health);
+            }
+        }
+
+        /// <summary>Each pickup improves sustained fire while keeping a single origin on the blade.</summary>
+        [Test]
+        public void SixSwordStages()
+        {
+            var f = new Flight();
+            for (int stage = 1; stage <= 6; stage++)
+            {
+                Assert.That(f.Power, Is.EqualTo(stage - 1));
+                f.Tick(Vector2.right, true);
+                Assert.That(f.Shots[0], Is.EqualTo(f.Tip));
+                for (int i = 1; i < 14 - stage; i++) f.Tick(Vector2.zero, true);
+                Assert.That(f.Shots.Count, Is.EqualTo(1));
+                f.Tick(Vector2.left, true);
+                Assert.That(f.Shots[1], Is.EqualTo(f.Tip));
+                f.Shots.Clear();
+                for (int i = 0; i < 13; i++) f.Tick(Vector2.zero, false);
+                f.Time += 19;
+                DefeatPair(f, f.Saddle);
+                Assert.That(f.Gem.HasValue, Is.EqualTo(stage < 6));
+                f.Tick(Vector2.zero, false);
+                DefeatPair(f, f.Saddle);
+                Assert.That(f.Gem, Is.Null);
+            }
+            f.Damage();
+            Assert.That(f.Life, Is.EqualTo(3));
+            Assert.That(f.Power, Is.EqualTo(5));
+        }
+
+        /// <summary>A missed gem leaves room for a later drop and grants no upgrade.</summary>
+        [Test]
+        public void MissedGemFallsAway()
+        {
+            var f = new Flight();
+            DefeatPair(f, new Vector2(540, 160));
+            Assert.That(f.Gem.HasValue, Is.True);
+            for (int i = 0; i < 240; i++) f.Tick(Vector2.zero, false);
+            Assert.That(f.Gem, Is.Null);
+            Assert.That(f.Power, Is.Zero);
+            f.Time += 19;
+            DefeatPair(f, f.Saddle + Vector2.right * 90);
+            for (int i = 0; i < 24; i++) f.Tick(Vector2.zero, false);
+            Assert.That(f.Power, Is.EqualTo(1));
+        }
+
+        /// <summary>Run every chapter with four lives, normal pickups and no optional encounters.</summary>
+        [Test]
+        public void CampaignPressureAndBossPacing()
+        {
+            var modes = new[] { Difficulty.Easy, Difficulty.Normal, Difficulty.Hard };
+            var previous = new (float route, float mini, float final)[modes.Length];
+            float miniTotal = 0, finalTotal = 0;
+            for (int chapter = 1; chapter <= Run.Titles.Length; chapter++)
+            {
+                var lower = (route: 0f, mini: 0f, final: 0f);
+                float miniTime = 0, finalTime = 0;
+                foreach (var mode in modes)
+                {
+                    var f = new Flight(chapter, mode);
+                    var route = new Sample();
+                    var mini = new Sample();
+                    var final = new Sample();
+                    var current = route;
+                    f.Volley = g => current.Attack(f, g);
+                    var move = Vector2.zero;
+                    for (int tick = 0; tick < 585 * 120 && !f.Cleared && f.Life > 0; tick++)
+                    {
+                        if (tick % 2 == 0) move = Pilot.Move(f);
+                        current = f.Duel?.Final == true || f.Boss?.Gate == true || f.Coast?.Boss != null ? final :
+                            f.Duel != null || f.Boss != null ? mini : route;
+                        current.Start(f);
+                        f.Tick(move, true);
+                        current.End(f);
+                    }
+                    string label = $"{chapter} {mode}";
+                    Assert.That(f.Cleared, Is.True, $"{label} stopped at {f.Time:F1}s");
+                    var pressure = (route: route.Pressure, mini: mini.Average, final: final.Average);
+                    TestContext.WriteLine($"{label} hits {4 - f.Life} route {route.Pressure:F2} {route} " +
+                        $"mini {mini.Seconds:F1}s {mini} final {final.Seconds:F1}s {final}");
+                    int index = f.Rank + 1;
+                    Assert.That(pressure.route, Is.GreaterThan(Max(lower.route, previous[index].route)), label + " route");
+                    Assert.That(pressure.mini, Is.GreaterThan(Max(lower.mini, previous[index].mini)), label + " mid-boss");
+                    Assert.That(pressure.final, Is.GreaterThan(Max(lower.final, previous[index].final, pressure.mini)), label + " final");
+                    previous[index] = lower = pressure;
+                    miniTime += mini.Seconds;
+                    finalTime += final.Seconds;
+                }
+                Assert.That(miniTime / modes.Length, Is.InRange(78f, 102f), $"Chapter {chapter} mid-boss");
+                Assert.That(finalTime / modes.Length, Is.InRange(165f, 195f), $"Chapter {chapter} final");
+                miniTotal += miniTime;
+                finalTotal += finalTime;
+            }
+            int runs = modes.Length * Run.Titles.Length;
+            Assert.That(miniTotal / runs, Is.EqualTo(90).Within(5));
+            Assert.That(finalTotal / runs, Is.EqualTo(180).Within(5));
+        }
+
+        /// <summary>At 10 Hz, ask whether staying at the current saddle for one second would be unsafe.</summary>
+        internal sealed class Sample
+        {
+            readonly Dictionary<BombRun.GroundTarget, (float time, int group)> firing = new();
+            readonly HashSet<int> groups = new();
+            readonly List<int> counts = new();
+            int ticks, attackers, overlap, total, dodges;
+            readonly Vector2[] holds = new Vector2[10];
+            readonly bool[] threats = new bool[10];
+            int windows;
+
+            /// <summary>Count a firing source once per two-second window, including multi-shot fans.</summary>
+            internal void Attack(Flight f, BombRun.GroundTarget source)
+            {
+                // Group staggered launches by three-second entry beat. Ground guns share a battery.
+                int group = source is Flight.Guard g ? 1 + RoundToInt(f.Ground.Scroll / BombRun.Speed - g.Age) / 3 : 0;
+                firing[source] = (f.Time, group);
+            }
+
+            /// <summary>Resolve the oldest stationary sample before recording a new saddle position.</summary>
+            internal void Start(Flight f)
+            {
+                if (ticks % 12 != 0) return;
+                int slot = ticks / 12 % holds.Length;
+                if (ticks >= 120)
+                {
+                    windows++;
+                    if (threats[slot]) dodges++;
+                }
+                holds[slot] = f.Saddle;
+                threats[slot] = false;
+            }
+
+            /// <summary>Test every physics step for crossings and sample density every twelfth step.</summary>
+            internal void End(Flight f)
+            {
+                int visible = 0;
+                foreach (var b in f.Bullets)
+                {
+                    var p = b.Position;
+                    if (Abs(p.x) > Flight.HalfWidth || p.y is < 0 or > 800) continue;
+                    visible++;
+                    float r = Flight.SaddleRadius + b.Radius;
+                    if (p.y > 124 + r) continue; // Pilot only moves horizontally or down from y=124.
+                    for (int i = 0; i < holds.Length; i++)
+                        if ((p - holds[i]).sqrMagnitude <= r * r) threats[i] = true;
+                }
+                if (ticks % 12 == 0)
+                {
+                    counts.Add(visible);
+                    total += visible;
+                    groups.Clear();
+                    foreach (var entry in firing.Values)
+                    {
+                        if (f.Time - entry.time >= 2) continue;
+                        attackers++;
+                        groups.Add(entry.group);
+                    }
+                    if (groups.Count >= 2) overlap++;
+                }
+                ticks++;
+            }
+
+            internal float Average => (float)total / counts.Count;
+            internal float Attackers => (float)attackers / counts.Count;
+            internal float Overlap => 100f * overlap / counts.Count;
+            internal float Moves => 100f * dodges / windows;
+            internal float Seconds => ticks * Flight.Step;
+            // Equal weight at 20% threatened holds, three shooters, 75% overlap and 25 visible shots.
+            internal float Pressure => 25 * (Moves / 20 + Attackers / 3 + Overlap / 75 + Average / 25);
+            internal int P95 { get { counts.Sort(); return counts[(counts.Count - 1) * 95 / 100]; } }
+            /// <summary>Threatened holds, attackers, overlap and visible rounds (mean/P95).</summary>
+            public override string ToString() => $"m{Moves:F1} a{Attackers:F2} o{Overlap:F1} b{Average:F1}/{P95}";
         }
 
         static float Percentile(List<float> values, float fraction)

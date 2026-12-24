@@ -56,7 +56,10 @@ namespace WingRiot
                 if (countdown > 0) return;
                 Vector2 shot = Aim.Value - Lantern;
                 if ((level.Saddle - Lantern).sqrMagnitude > 135 * 135 && shot.sqrMagnitude > 1)
+                {
                     level.Fan(Lantern, Atan2(shot.x, -shot.y), 0, 0, 180, Ammo.Lance);
+                    level.Volley?.Invoke(this);
+                }
                 Aim = null;
                 countdown = Interval;
             }
@@ -97,7 +100,7 @@ namespace WingRiot
         internal void ReturnFire(Flight level)
         {
             bool active = level.Boss == null && Center.y <= 680 && Center.y >= 135;
-            foreach (var guard in Guards) guard.Attack(level, active);
+            foreach (var guard in Guards) guard.Attack(level, active && guard.Lantern.y >= 225);
         }
     }
 }

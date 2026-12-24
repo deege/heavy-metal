@@ -31,7 +31,7 @@ namespace WingRiot
     /// <summary>Set the beat in the courtyard before the three voices separate.</summary>
     internal sealed class Sentinel : Duel
     {
-        internal Sentinel() : base("TEMPLE SENTINEL", false, 135) { }
+        internal Sentinel() : base("TEMPLE SENTINEL", false, 1120) { }
         internal readonly TempleBeam Beam = new();
         internal override Machine Debris => Machine.TempleSentinel;
         internal override bool Open => Age >= 1.2f;
@@ -48,6 +48,7 @@ namespace WingRiot
             float offset = volley % 2 == 0 ? .14f : -.08f;
             f.Toll++;
             f.Fan(Target, offset, 12, 2 * PI / 25, 142, Ammo.Tone);
+            f.Fan(Target, -offset, 7, 2 * PI / 15, 106, Ammo.Splinter);
             if (++volley > 1) f.Fan(Target, -offset, 4, .36f, 213, Ammo.SunCross);
         }
     }
@@ -56,7 +57,7 @@ namespace WingRiot
     /// another's warning and the rider can target any live mask at any time.</summary>
     internal sealed class ThreeCores : Duel
     {
-        internal const int Armor = 79;
+        internal const int Armor = 578;
         internal readonly int[] Plates = { Armor, Armor, Armor };
         internal readonly TempleBeam Beam = new();
         internal Vector2 Mark { get; private set; }
@@ -95,6 +96,7 @@ namespace WingRiot
             {
                 f.Toll++;
                 f.Fan(Port(1), .164f * ++rings, 13, 2 * PI / 27, 152, Ammo.Tone);
+                f.Fan(Port(1), -.135f * rings, 10, 2 * PI / 21, 112, Ammo.Halo);
                 if (Tempo > 1) f.Fan(Port(1), -.13f * rings, 5, .32f, 197, Ammo.SunCross);
                 next[1] += 2.63f;
                 Fired[1] = Age;
@@ -108,6 +110,11 @@ namespace WingRiot
                 Vector2 to = Mark - p;
                 f.Fan(p, Atan2(to.x, -to.y) + i * .13f, 0, 0, 307 - 42 * Abs(i), Ammo.Splinter);
             }
+            // The spread stays on the burst core. Losing it removes this threat in every kill order.
+            var muzzle = Port(2);
+            float angle = Atan2(Mark.x - muzzle.x, muzzle.y - Mark.y);
+            for (int side = -1; side <= 1; side += 2)
+                f.Fan(muzzle, angle + side * .94f, 4, .093f, 164, Ammo.Splinter);
             next[2] += ++bursts % 2 == 0 ? 2.41f : .39f;
             Fired[2] = Age;
         }

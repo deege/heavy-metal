@@ -73,6 +73,12 @@ namespace WingRiot
         {
             var pad = InputSystem.AddDevice<Gamepad>();
             var keys = InputSystem.AddDevice<Keyboard>();
+            Press(keys.upArrowKey);
+            Assert.That(new Controls(keys, null).DifficultyAxis, Is.EqualTo(1));
+            Release(keys.upArrowKey);
+            Press(pad.dpad.down);
+            Assert.That(new Controls(null, pad).DifficultyAxis, Is.EqualTo(-1));
+            Release(pad.dpad.down);
             Press(keys.rightArrowKey);
             Assert.That(new Controls(keys, null).ChapterAxis, Is.EqualTo(1));
             Press(pad.dpad.left);
@@ -252,15 +258,19 @@ namespace WingRiot
         }
 
         /// <summary>Exercise every attack and boss phase with ordinary movement, hits and damage enabled.</summary>
-        [TestCase(true)]
-        [TestCase(false)]
-        public void ClearCoast(bool bombs)
+        [TestCase(false, Difficulty.Normal)]
+        [TestCase(true, Difficulty.Easy)]
+        [TestCase(true, Difficulty.Normal)]
+        [TestCase(true, Difficulty.Hard)]
+        public void ClearCoast(bool bombs, Difficulty mode)
         {
-            var f = new Flight(4);
+            var f = new Flight(4, mode);
+            int queenFrames = 0;
             bool ship = false, arms = false, heart = false, storm = false, cloud = false, strike = false;
-            for (int i = 0; i < 390 * 60 && !f.Cleared && f.Life > 0; i++)
+            for (int i = 0; i < 810 * 60 && !f.Cleared && f.Life > 0; i++)
             {
                 var boss = f.Coast.Boss;
+                if (boss?.Queen == true) queenFrames++;
                 ship |= boss is { Queen: false };
                 cloud |= f.Duel is Cloudbreaker;
                 strike |= boss?.Lightning == true;
@@ -273,11 +283,12 @@ namespace WingRiot
                 f.Tick(move, true, drop);
                 f.Tick(move, true, drop);
             }
-            Debug.Log($"Coast bombs={bombs} t={f.Time} lives={f.Life} score={f.Score}");
+            TestContext.WriteLine($"Coast {mode} bombs={bombs} t={f.Time} lives={f.Life} Queen={queenFrames / 60f:F1}s");
             Assert.That(ship && cloud && strike && f.Cleared, Is.True);
             Assert.That(f.Coast.Seals, Is.EqualTo(bombs ? 3 : 0));
             Assert.That(arms && heart && storm, Is.EqualTo(bombs));
-            Assert.That(f.Time, Is.InRange(270, bombs ? 390 : 330));
+            if (bombs) Assert.That(queenFrames / 60f, Is.InRange(150f, 210f));
+            Assert.That(f.Time, Is.InRange(bombs ? 600 : 450, bombs ? 810 : 585));
         }
     }
 }

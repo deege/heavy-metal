@@ -1,6 +1,6 @@
 # Wing Riot
 
-Wing Riot is a vertical 2D bullet hell. All ten chapters are playable in [campaign order](CAMPAIGN.md). Each targets 4:30–5:30 of flight before optional encounters.
+Wing Riot is a vertical 2D bullet hell. All ten chapters are playable in [campaign order](CAMPAIGN.md). Allow about 8½ minutes per chapter, plus three minutes for the optional Abyssal Queen.
 
 ## Created
 - Created on 2026-12-20 12:04:04 -0700.
@@ -8,7 +8,7 @@ Wing Riot is a vertical 2D bullet hell. All ten chapters are playable in [campai
 
 ## Getting Started
 
-Open this folder in Unity **6000.7.0f1**, load `Assets/Scenes/Escape.unity` and press Play. Use a 16:10 Game view (1280×800 recommended). Select a chapter with Left/Right, the D-pad or the left stick. Confirm to start or skip the chapter. Confirm after a clear to advance. Chapter 10 returns to the menu. Retry restarts the current flight immediately.
+Open this folder in Unity **6000.7.0f1**, load `Assets/Scenes/Escape.unity` and press Play. Use a 16:10 Game view (1280×800 recommended). Use the arrows, D-pad or left stick on the title screen. Left/Right selects one of ten chapters. Up/Down changes difficulty from the Normal default to Hard/Easy. Confirm to start or skip the chapter. Confirm after a clear to advance. Chapter 10 returns to the menu. Retry restarts the current flight immediately.
 
 With the editor closed, run `Tools/build-mac.sh` to keep the two latest successful Mac builds at `Builds/Wing Riot.app` and `Builds/Previous/Wing Riot.app`.
 
@@ -22,6 +22,8 @@ With the editor closed, run `Tools/build-mac.sh` to keep the two latest successf
 | Return to menu from flight | Esc | Start → End Flight |
 
 Controller X starts unassigned. In Controls, select a row with up/down, press Enter or A, then press the new key or button. Conflicting bindings swap and changes save locally. Esc or Start cancels or closes. Arrows, left stick and menu shortcuts stay available. Use Restore Defaults to reset.
+
+Collect the green winged gems to upgrade the sword from Blade to Crown in five steps. The HUD shows the current shot and stage. Hits preserve power. Each new chapter or retry starts at Blade and keeps the selected difficulty.
 
 Dodge with the circled star behind the rider. Gold brackets mark bomb targets. Bomb skull-marked powder kegs for 250 points. Time the blast to catch nearby fliers, ground defenders and bridge guards. Guards award 100 points each. When a guard's lantern flares, sidestep or bomb the guard before it fires. You can keep firing while bombing.
 
@@ -45,7 +47,7 @@ Dodge with the circled star behind the rider. Gold brackets mark bomb targets. B
 
 **10. Bat Out of Hell** — Select left once from Escape. Bomb the six types of ledge defenses. Follow the pale brackets through the Counterweight Guardian’s shutters and shoot its winch. At the Roost Gate, break the glowing locks from left to right, then hit the crown. Follow the gaps in the reversing spiral. Dodge the fast shots in the side volleys, then leave the marked lane before the harpoons fire. The right lock adds scythes that curl against the spiral.
 
-Run all EditMode tests in Window → General → Test Runner. They include simulated input and deterministic clears of all ten chapters.
+Run all EditMode tests in Window → General → Test Runner. They include simulated input and deterministic clears of all ten chapters. See [campaign balance](CAMPAIGN.md#difficulty-through-the-black-roost) for the three-mode comparison.
 
 ## Art
 

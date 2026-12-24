@@ -55,7 +55,11 @@ namespace WingRiot
             var group = Waves[row];
             int sign = row % 2 == 0 ? 1 : -1;
             int x = sign * (106 + row * 43 % 175);
-            void Add(Machine type, int lane) => f.Guards.Add(Flight.Guard.Spawn(type, lane));
+            void Add(Machine type, int lane) => f.Deploy(Flight.Guard.Spawn(type, lane));
+            if (f.Mode == Difficulty.Hard && beat is 4 or 9) Add(Scout, sign * 349);
+            else if (beat == 4 && row % 2 == 0) Add(Scout, sign * 380);
+            if (beat is 2 or 8 || beat == 5 && row % 2 == 0) Add(Falcon, -sign * 380);
+            if (f.Mode == Difficulty.Hard && beat is 3 or 7 or 11) Add(Arbalest, sign * 410);
             if (beat == 1) Add(group.lead, x);
             if (beat == 2 && row > 1) Add(group.wing, x - 160 * sign);
             if (beat == 3) Add(group.wing, -x);

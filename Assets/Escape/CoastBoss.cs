@@ -80,7 +80,9 @@ namespace WingRiot
         internal CoastBoss(bool queen)
         {
             Queen = queen;
-            Health = Maximum = queen ? 146 : 110;
+            Health = Maximum = queen ? 830 : 862;
+            if (!queen)
+                foreach (var mount in Mounts) mount.Health = 132;
             PositionMounts();
         }
 
@@ -154,6 +156,12 @@ namespace WingRiot
             {
                 if (cannon.Wrecked) continue;
                 Vector2 p = cannon.Position;
+                // A low broadside follows each pair of ranging shots. Keep the lightning lane readable.
+                if (volley is 1 or 3)
+                {
+                    f.Fan(p, cannon.Side * .48f, 3, .13f, 143, Ammo.Quill);
+                    f.Fan(p, cannon.Side * 1.05f, 0, 0, 164, Ammo.Saw);
+                }
                 if (volley == 0)
                     f.Fan(p, Atan2(Mark.x - p.x, p.y - Mark.y), 0, 0, 326, Ammo.Harpoon);
                 else if ((volley + cycle) % 2 == (cannon.Side + 1) / 2)

@@ -700,7 +700,7 @@ namespace WingRiot
             }
         }
 
-        /// <summary>Both aggressive and cautious Sentry routes should finish in 4:30–5:30 of flight.</summary>
+        /// <summary>Both aggressive and cautious Sentry routes should finish with both extended encounters.</summary>
         [TestCase(true)]
         [TestCase(false)]
         public void ClearThroughNormalMovementAndFire(bool pursueSentry)
@@ -711,7 +711,7 @@ namespace WingRiot
             Assert.That(run.Page, Is.EqualTo(Page.Flight));
             var level = run.Level;
             bool sentry = false, gate = false;
-            for (int i = 0; i < 60 * 330 && run.Page == Page.Flight; i++)
+            for (int i = 0; i < 60 * 585 && run.Page == Page.Flight; i++)
             {
                 var boss = level.Boss;
                 sentry |= boss != null && !boss.Gate;
@@ -726,7 +726,7 @@ namespace WingRiot
             Debug.Log($"Finished {run.Page} at {level.Time}, life {level.Life}, score {level.Score}");
             Assert.That(sentry && gate, Is.True);
             Assert.That(run.Page, Is.EqualTo(Page.Clear));
-            Assert.That(level.Time, Is.InRange(270f, 330f));
+            Assert.That(level.Time, Is.InRange(450f, 585f));
             Assert.That(level.Ground.Scroll, Is.EqualTo((BombRun.Rooms.Length - 1) * 800));
         }
     }

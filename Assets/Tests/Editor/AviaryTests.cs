@@ -288,7 +288,7 @@ namespace WingRiot
         {
             var f = new Flight(7);
             bool marshal = false, mark = false;
-            while (f.Time < 330 && !f.Cleared && f.Life > 0)
+            while (f.Time < 585 && !f.Cleared && f.Life > 0)
             {
                 marshal |= f.Duel is MarshalDuel;
                 mark |= f.Duel is Jailbreak { Tracking: true };
@@ -302,7 +302,7 @@ namespace WingRiot
             Assert.That(marshal && mark && f.Cleared, Is.True);
             Assert.That(f.Aviary.Released, Is.GreaterThan(0));
             Assert.That(f.Time - f.Aviary.Released, Is.GreaterThanOrEqualTo(4.2f));
-            Assert.That(f.Time, Is.InRange(270, 330));
+            Assert.That(f.Time, Is.InRange(450, 585));
         }
     }
 }

@@ -29,7 +29,7 @@ namespace WingRiot
 
     internal sealed class CounterweightDuel : ShutterDuel
     {
-        internal CounterweightDuel() : base("COUNTERWEIGHT GUARDIAN", false, 104) { }
+        internal CounterweightDuel() : base("COUNTERWEIGHT GUARDIAN", false, 705) { }
         internal override Machine Debris => Machine.Counterweight;
         internal override string Cue => Phase < 1.96f ? "FOLLOW THE GAP" : "HIT THE WINCH";
         internal override float Gap => Side * 143;
@@ -45,7 +45,12 @@ namespace WingRiot
             for (int d = -1; d <= 1; d += 2)
             {
                 var port = Center + new Vector2(d * 145, -94);
-                f.Fan(port, -d * .12f, 3, .205f, 195, Ammo.Rivet, accent: Ammo.Saw);
+                // The shutters drive successive ripples away from the open lane.
+                for (int row = 0; row < 2; row++)
+                    f.Fan(port, d * (.74f + row * .08f), 8, .084f, 114 + 38 * row, Ammo.Barb);
+                // Keep the fast crossing lanes fixed while the outer ripples grow denser.
+                for (int i = -3; i <= 3; i++)
+                    f.Fan(port, -d * .12f + i * .205f, 0, 0, 195, i % 2 == 0 ? Ammo.Saw : Ammo.Rivet);
             }
             f.Fan(Target, 0, 2, .35f, 270, Ammo.Key);
         }
@@ -54,7 +59,7 @@ namespace WingRiot
     /// <summary>Each broken lock retracts the iris one stop and uncovers another source of fire.</summary>
     internal sealed class RoostGateDuel : ShutterDuel
     {
-        internal const int Armor = 52;
+        internal const int Armor = 484;
         internal int Broken => (Maximum - Health) / Armor;
         internal override Machine Debris => Machine.RoostGate;
         internal override string Cue => Broken switch { 0 => "BREAK THE LEFT LOCK", 1 => "BREAK THE RIGHT LOCK", _ => "BREAK THE CROWN" };
@@ -91,7 +96,7 @@ namespace WingRiot
                 f.Fan(Center, Side * (Phase < 2 ? .11f : -.07f), 8, 2 * PI / 17, 146, Ammo.Halo, accent: Ammo.Eye);
 
             // The two banks rake the outer lanes. The inner edge leads toward the shutter opening.
-            for (int row = 0; row <= Broken + 1; row++)
+            for (int row = 0; row <= Broken + 1 + f.Rank; row++)
             {
                 if (!Crossed(FirstVolley + row * SalvoInterval)) continue;
                 for (int d = -1; d <= 1; d += 2)

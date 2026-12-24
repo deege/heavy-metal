@@ -62,7 +62,7 @@ namespace WingRiot
     internal sealed class DragonPass : Duel
     {
         const float FirstFan = .82f, SecondFan = 1.73f;
-        internal DragonPass(bool final) : base(final ? "BONE WYVERN" : "RIBCAGE RIDER", final, final ? 164 : 78) { }
+        internal DragonPass(bool final) : base(final ? "BONE WYVERN" : "RIBCAGE RIDER", final, final ? 927 : 470) { }
         internal override Machine Debris => Machine.Whelp;
         internal float Phase => Repeat(Age, 4);
         /// <summary>Open the jaw at both fans. Fit one stroke between them and four through the return.</summary>
@@ -106,13 +106,13 @@ namespace WingRiot
             if (Phase < .1f) { beat = 0; Sweep = false; }
             if (beat == 0 && Phase >= FirstFan)
             {
-                f.Fan(Target, Side * .43f, Final ? 5 : 3, .205f, 168, Ammo.Ember, accent: Ammo.Shell);
+                f.Fan(Target, Side * .43f, (Final ? 5 : 3) + f.Rank, .205f, 168, Ammo.Ember, accent: Ammo.Shell);
                 beat++;
             }
             if (beat == 1 && Phase >= SecondFan)
             {
                 Sweep = Final && Health <= Maximum / 2;
-                f.Fan(Target, -Side * .18f, Final ? 4 : 2, .26f, 178, Ammo.Harpoon);
+                f.Fan(Target, -Side * .18f, (Final ? 4 : 2) + f.Rank, .26f, 178, Ammo.Harpoon);
                 beat++;
             }
             if (!Sweep || Phase < 2.5f || Phase > 3.9f) return;
@@ -123,7 +123,7 @@ namespace WingRiot
 
     internal sealed class Bells : Duel
     {
-        internal Bells(bool final) : base(final ? "CATHEDRAL GUARDIAN" : "TWIN GARGOYLES", final, final ? 338 : 91) { }
+        internal Bells(bool final) : base(final ? "CATHEDRAL GUARDIAN" : "TWIN GARGOYLES", final, final ? 2260 : 774) { }
         internal override Machine Debris => Machine.Chorister;
         internal const float Entrance = 2.6f, TollAt = 3.48f, EchoAt = 4.37f;
         internal float Clock => Final ? Max(0, Age - Entrance) : Age;
@@ -180,7 +180,7 @@ namespace WingRiot
                 int side = beat == 0 ? Lead : Final && beat == 1 ? 0 : -Lead;
                 if (Phase < Strike(side)) return;
                 f.Toll++;
-                f.Fan(Tower(side), -side * .48f, Final && side != 0 ? 2 : 3, .28f, 168, Ammo.Pulse, accent: Ammo.Ember);
+                f.Fan(Tower(side), -side * .48f, Final ? (side != 0 ? 2 : 3) : 5, Final ? .28f : .19f, 168, Ammo.Pulse, accent: Ammo.Ember);
                 beat++;
             }
             else if (Final && beat == 3 && Phase >= TollAt)
@@ -206,7 +206,7 @@ namespace WingRiot
 
     internal sealed class Cloudbreaker : Duel
     {
-        internal Cloudbreaker() : base("CLOUDBREAKER", false, 40) { }
+        internal Cloudbreaker() : base("CLOUDBREAKER", false, 284) { }
         internal override Machine Debris => Machine.Escort;
         internal float Phase => Repeat(Age, 5);
         internal float Side => (int)(Age / 5) % 2 == 0 ? -1 : 1;
@@ -221,7 +221,7 @@ namespace WingRiot
             else if (burst < 4 && Phase >= 1.44f + burst * .68f)
             {
                 // The leading pass shows the sweep. The return fills in its outer lanes.
-                f.Fan(Target, -Side * (.45f - .21f * burst), Age < 5 ? 2 : 3, .36f, 209, Ammo.Flare, accent: Ammo.Shell);
+                f.Fan(Target, -Side * (.45f - .21f * burst), Age < 5 ? 3 : 4, .29f, 209, Ammo.Flare, accent: Ammo.Shell);
                 burst++;
             }
         }

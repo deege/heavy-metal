@@ -8,7 +8,7 @@ namespace WingRiot
     internal sealed class Squadron : Duel
     {
         internal readonly int[] Engines = { 17, 17 };
-        internal Squadron() : base("MILLWING SQUADRON", false, 116) { }
+        internal Squadron() : base("MILLWING SQUADRON", false, 1056) { }
         internal override Machine Debris => Millwing;
         internal override string Cue => !Open ? "FORMATION" : Clock < 1 ? "SAILS" : "CROSSFIRE";
         internal override bool Open => Age >= 1.45f;
@@ -40,7 +40,7 @@ namespace WingRiot
             if (Age < next) return;
             int beat = pulse % 6;
             if (beat == 0)
-                f.Fan(Target, Sin(Age) * .18f, 5, .225f, 121, Ammo.Flare, accent: Ammo.Shell);
+                f.Fan(Target, Sin(Age) * .18f, 7, .16f, 121, Ammo.Flare, accent: Ammo.Shell);
             for (int i = 0; i < Engines.Length; i++)
             {
                 if (Engines[i] == 0) continue;
@@ -63,7 +63,7 @@ namespace WingRiot
     /// <summary>Read the spiral first, then commit to a dodge when the lance stops tracking.</summary>
     internal sealed class Pursuit : Duel
     {
-        internal Pursuit() : base("THE PURSUER", true, 189) { }
+        internal Pursuit() : base("THE PURSUER", true, 1655) { }
         internal override Machine Debris => Griffin;
         internal override bool Open => Age >= 1.7f;
         internal override Vector2 Target => new(220 * Sin(Age * .56f),
@@ -103,7 +103,7 @@ namespace WingRiot
             if (Age >= spiral && (Clock < 3.6f || Overlap && Clock < 5.75f))
             {
                 Vector2 tip = Lance;
-                int arms = Overlap ? 6 : 5;
+                int arms = (Overlap ? 7 : 6) + f.Rank;
                 for (int j = 0; j < arms; j++)
                     f.Fan(tip, ray * .147f + j * 2 * PI / arms, 0, 0, 177, ray % 4 == 0 ? Ammo.Pulse : Ammo.Ember);
                 ray++;

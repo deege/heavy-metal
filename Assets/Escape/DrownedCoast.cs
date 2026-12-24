@@ -83,7 +83,9 @@ namespace WingRiot
                 // Preserve the surveyed shipping lanes. Stagger the paired broadsides at the guns.
                 var guard = Flight.Guard.Spawn(type, x);
                 if (type == Corsair && x > 0) guard.Next += .78f;
-                f.Guards.Add(guard);
+                f.Deploy(guard);
+                if (wave % 3 == 0 || f.Mode == Difficulty.Hard && wave % 3 == 1 && wave > 8)
+                    f.Deploy(Flight.Guard.Spawn(Siren, x < 0 ? 334 : -334));
             }
         }
 

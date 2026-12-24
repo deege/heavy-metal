@@ -208,17 +208,81 @@ namespace WingRiot
             Draw(shard, p - axis * (length * .55f), 3 * pulse, length * .76f, new Color(1,.86f,.62f,.79f), direction);
         }
 
+        readonly Sprite[] blades = new Sprite[Flight.MaxPower + 1];
+        readonly Sprite gem;
+        internal Texture2D PowerIcon(int rank) => blades[rank].texture;
+
+        /// <summary>Ink the sword family as linked spear points. Negative rank paints the collectible.</summary>
+        internal static Color SwordInk(int rank, float x, float y)
+        {
+            float u = Abs(x);
+            var ink = new Color(.015f, .03f, .13f);
+            if (rank < 0)
+            {
+                float jewel = u * 2.65f + Abs(y) * 1.14f;
+                if (jewel < 1)
+                {
+                    if (jewel > .83f) return ink;
+                    if (jewel > .67f) return Color.white;
+                    if (Abs(x) + Abs(y) * .4f < .092f) return Color.white;
+                    return x > 0 ? new Color(.02f, .7f, .45f) : new Color(.36f, 1, .68f);
+                }
+                float feather = y - (u - .38f) * .96f;
+                if (u < .25f || u > .97f || feather > .14f || feather < -.63f + (u - .25f) * .65f) return Color.clear;
+                return feather > .05f || Repeat(.05f - feather, .24f) > .15f ? ink : new Color(.52f, 1, .78f);
+            }
+
+            // Two forward tines join at the tail. Later ranks add a spine and swept barbs.
+            float edge = u + (y > .17f ? (y - .17f) * 1.18f : (.17f - y) * .84f);
+            if (rank == 5 && u > .42f && y > -.24f)
+            {
+                // Tall gold outer points distinguish the crown at a glance, even over the muzzle flash.
+                float tine = Abs(u - .68f - y * .31f) * 5 + Abs(y - .27f) * 1.68f;
+                if (tine < 1) return tine > .72f ? ink : tine > .32f ? new Color(1, .64f, .09f) : Color.white;
+            }
+            if (rank > 0)
+            {
+                float tip = rank == 1 ? .94f : .61f;
+                float t = (y + .72f) / (tip + .72f);
+                float fork = Abs(u - .68f * t) * 3.3f + Abs(t - .48f) * 1.9f;
+                edge = rank == 1 ? fork : Min(edge + .58f * u, fork);
+                if (rank >= 3)
+                {
+                    float barb = Abs(y - 1.18f * u + .94f) * 3.4f + Abs(u - .51f) * 2.1f;
+                    edge = Min(edge, barb);
+                }
+                if (rank >= 4)
+                {
+                    float wing = Abs(y - .62f * u + .88f) * 4.6f + Abs(u - .46f) * 2.3f;
+                    edge = Min(edge, wing);
+                }
+                if (rank == 5) edge = Min(edge, Abs(y - .05f) * 2.7f + u * 1.12f);
+            }
+            if (edge > .98f) return Color.clear;
+            if (edge > .77f) return ink;
+            if (edge < .38f) return Color.white;
+            if (rank == 5 && y < -.25f) return new Color(1, .69f, .17f);
+            if (rank == 4 && y < -.25f) return new Color(.7f, .53f, 1);
+            return rank == 5 ? new Color(.47f, 1, 1) : Color.cyan;
+        }
+
         void RenderFire(Flight level)
         {
             RenderBomb(level.Ground);
+            if (level.Gem is Vector2 gemPosition)
+            {
+                float beat = Sin(level.Time * 7);
+                Draw(halo, gemPosition, 86 + 10 * beat, 86 + 10 * beat, new Color(.05f, 1, .51f));
+                Draw(gem, gemPosition, 52, 42 + 3 * beat);
+            }
             foreach (var shot in level.Shots)
             {
                 float pulse = Sin(level.Time * 22 + shot.y * .05f);
                 Draw(halo, shot, 58 + pulse * 6, 92, new Color(0, .65f, 1, .83f));
                 Draw(trail, shot - Vector2.up * 30, 24, 67, Color.cyan);
                 Draw(shard, shot - Vector2.up * 25, 4, 44, new Color(.52f, 1, 1));
-                Draw(bolt, shot, 22 + pulse * 3, 43 + pulse * 6);
-                Draw(flash, shot + Vector2.up * 3, 23 + pulse * 6, 15);
+                Draw(blades[level.Power], shot, 22 + level.Power * 5 + pulse * 2, 43 + pulse * 3);
+                Draw(flash, shot + Vector2.up * 3, 16 + pulse * 4, 12);
             }
             if (level.Flash > 0) Muzzle(level.Tip, Ammo.Blade, 1 - level.Flash / .058f);
             foreach (var m in level.Muzzles) Muzzle(m.position, m.ammo, (level.Time - m.born) / level.MuzzleLifetime);

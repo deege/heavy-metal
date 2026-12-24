@@ -67,7 +67,8 @@ namespace WingRiot
             var wave = Decks[deck];
             int side = deck % 2 == 0 ? -1 : 1;
             int lane = 128 + deck * 61 % 180;
-            void Spawn(Machine type, int x) => f.Guards.Add(Flight.Guard.Spawn(type, x * side));
+            void Spawn(Machine type, int x) => f.Deploy(Flight.Guard.Spawn(type, x * side));
+            if (f.Mode == Difficulty.Hard && beat is 3 or 6 or 8) Spawn(Bellows, 325);
             if (beat == 1) Spawn(wave.lead, lane);
             if (beat == 2 && deck % 3 == 0) Spawn(wave.rear, -336);
             if (beat == 2 && deck >= 7 && deck % 3 != 0) Spawn(Riveter, -180);

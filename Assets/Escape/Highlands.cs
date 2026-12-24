@@ -107,7 +107,9 @@ namespace WingRiot
             var group = (Gorge ? GorgeWaves : TowerWaves)[row];
             int side = row % 2 == 0 ? 1 : -1;
             int x = side * (112 + row * 47 % 215);
-            void Send(int index, int lane) => f.Guards.Add(Flight.Guard.Spawn(group[index], lane));
+            void Send(int index, int lane) => f.Deploy(Flight.Guard.Spawn(group[index], lane));
+            if (!Gorge && beat == 4) Send(0, side * 250);
+            if (f.Mode == Difficulty.Hard && (beat == 2 || beat == 9 && row is not (6 or 14))) Send(1, -side * 310);
             if (beat == 1 || beat == 3) Send(0, beat == 1 ? x : -x);
             if (beat == 5) Send(1, -side * 170);
             // Let the first call finish before its answer. In the gorge the wings fire in pairs.

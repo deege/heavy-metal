@@ -196,7 +196,7 @@ namespace WingRiot
             Assert.That(run.Page, Is.EqualTo(Page.Flight));
             var f = run.Level;
             Assert.That(f.Life, Is.EqualTo(4));
-            for (int i = 0; i < 330 * 120 && f.Life > 0 && !f.Cleared; i += 2)
+            for (int i = 0; i < 585 * 120 && f.Life > 0 && !f.Cleared; i += 2)
             {
                 float dx = Pilot.Target(f) - f.Saddle.x;
                 var move = Mathf.Abs(dx) > 3 ? Vector2.right * Mathf.Sign(dx) : Vector2.zero;
@@ -205,7 +205,7 @@ namespace WingRiot
                 f.Tick(move, true, bomb);
             }
             Assert.That(f.Cleared, Is.True);
-            Assert.That(f.Time, Is.InRange(270f, 330f));
+            Assert.That(f.Time, Is.InRange(450f, 585f));
             Assert.That(System.Array.Exists(f.Sites, site => site.Wrecked), Is.True);
             for (int i = 0; i < 240; i++) f.Tick(Vector2.zero, false);
             run.Update(0, false, false);

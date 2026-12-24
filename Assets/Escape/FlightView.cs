@@ -18,7 +18,7 @@ namespace WingRiot
         readonly Dictionary<Machine, Sprite[]> prisonFliers = new();
         readonly Dictionary<Machine, Sprite[]> gorgeFliers = new();
         readonly Sprite chevron;
-        readonly Sprite orb, bolt, flash, pivot, beam, halo, ring, bomb, sight;
+        readonly Sprite orb, flash, pivot, beam, halo, ring, bomb, sight;
         readonly Material searchlight = new(Resources.Load<Shader>("Searchlight"));
         readonly Material[] projections = new Material[2];
         readonly Material combatLight;
@@ -108,13 +108,9 @@ namespace WingRiot
                 return y < -.43f ? new Color(.76f, 0, .19f) : new Color(1, .04f, .34f);
             });
             PaintRounds();
-            bolt = Paint(128, (x, y, r) =>
-            {
-                float edge = Abs(x) + (y > .17f ? (y - .17f) * 1.18f : (.17f - y) * .84f);
-                if (edge > .98f) return Color.clear;
-                if (edge > .75f) return Color.black;
-                return edge < .41f ? Color.white : Color.cyan;
-            });
+            for (int i = 0; i < blades.Length; i++)
+                blades[i] = Paint(128, (x, y, r) => SwordInk(i, x, y));
+            gem = Paint(128, (x, y, r) => SwordInk(-1, x, y));
             bomb = Paint(80, (x, y, r) => r > .97f ? Color.clear : r > .76f ? Color.black :
                 r > .58f ? new Color(1, .7f, .12f) : Abs(x + .23f) + Abs(y - .24f) < .27f ? Color.white : Color.black);
             sight = Paint(160, (x, y, r) =>
@@ -152,6 +148,13 @@ namespace WingRiot
 
         internal void Release()
         {
+            foreach (var blade in blades)
+            {
+                UnityEngine.Object.Destroy(blade.texture);
+                UnityEngine.Object.Destroy(blade);
+            }
+            UnityEngine.Object.Destroy(gem.texture);
+            UnityEngine.Object.Destroy(gem);
             UnityEngine.Object.Destroy(comic);
             UnityEngine.Object.Destroy(scenery);
             UnityEngine.Object.Destroy(clouds);

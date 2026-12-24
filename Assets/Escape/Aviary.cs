@@ -84,8 +84,10 @@ namespace WingRiot
                 // Divers must keep their attack and launch on the same tick.
                 if (type is not (Kestrel or Falconer or BoltSkiff)) g.Next += (Phase(type, g.Home) - .5f) * .34f;
                 if (type is RavenLord or Briar or Balloon or Lunary) g.Health = 7;
-                f.Guards.Add(g);
+                f.Deploy(g);
             }
+            if (beat is 3 or 6) Add(Balloon, 343);
+            if (f.Mode == Difficulty.Hard && beat is 2 or 4 or 8) Add(Emerald, 382);
             if (beat == 1) Add(wave.lead, lane);
             if (beat == 2 && index % 3 == 1) Add(wave.tail, -370);
             if (beat == 2 && index >= 2 && index % 3 != 1) Add(index % 2 == 0 ? Balloon : Briar, -220);
@@ -299,7 +301,7 @@ namespace WingRiot
             {
                 int count = PastMarshal(f) ? 10 : 7;
                 for (int i = 0; i < count; i++)
-                    f.Fan(p, (i + .5f) * (2 * PI / count), 0, 0, 182, Ammo.Flare);
+                    f.Fan(p, (i + .5f) * (2 * PI / count), 0, 0, 165, Ammo.Flare);
             }
         }
 

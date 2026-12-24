@@ -11,7 +11,7 @@ namespace WingRiot
     internal readonly struct Controls
     {
         internal readonly Vector2 Move;
-        internal readonly float ChapterAxis;
+        internal readonly float ChapterAxis, DifficultyAxis;
         internal readonly bool Fire, Bomb, Confirm, Back;
 
 #if UNITY_EDITOR_OSX || UNITY_STANDALONE_OSX
@@ -35,6 +35,9 @@ namespace WingRiot
             ChapterAxis = pad?.leftStick.ReadValue().x ?? 0;
             if (keys?.leftArrowKey.isPressed == true || pad?.dpad.left.isPressed == true) ChapterAxis = -1;
             if (keys?.rightArrowKey.isPressed == true || pad?.dpad.right.isPressed == true) ChapterAxis = 1;
+            DifficultyAxis = pad?.leftStick.ReadValue().y ?? 0;
+            if (keys?.upArrowKey.isPressed == true || pad?.dpad.up.isPressed == true) DifficultyAxis = 1;
+            if (keys?.downArrowKey.isPressed == true || pad?.dpad.down.isPressed == true) DifficultyAxis = -1;
             Fire = map.Held(FlightBindings.Fire, keys, pad) || map.Held(Alternate, keys, pad);
             Bomb = map.Held(FlightBindings.Bomb, keys, pad);
             Confirm = keys?.enterKey.wasPressedThisFrame == true || keys?.spaceKey.wasPressedThisFrame == true ||

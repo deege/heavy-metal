@@ -10,7 +10,7 @@ namespace WingRiot
         static readonly int[] Crossings = { -146, 48, 196, 0, -182, 38 };
         const float Period = 3.32f;
         int passed, fired;
-        internal LastWardDuel() : base("THE LAST WARD", false, 129) { }
+        internal LastWardDuel() : base("THE LAST WARD", false, 894) { }
         internal override Machine Debris => Machine.LastWard;
         internal override bool Open => Age >= 1;
         internal override string Cue => Phase < 1.15f ? "REAR VOLLEY" : "FOLLOW THE GAP";
@@ -42,14 +42,18 @@ namespace WingRiot
                 f.Fan(new Vector2(x, 7), PI, 0, 0, 172, Ammo.Lance);
             }
             for (int d = -1; d <= 1; d += 2)
-                f.Fan(Center + new Vector2(129 * d, -144), .6f * d, 2, .19f, 202, Ammo.Rivet, accent: Ammo.Key);
+            {
+                var port = Center + new Vector2(129 * d, -144);
+                f.Fan(port, .6f * d, 2, .19f, 202, Ammo.Rivet, accent: Ammo.Key);
+                f.Fan(port, .86f * d, 7, .06f, 136, Ammo.Barb);
+            }
         }
     }
 
     /// <summary>The bat carries two independently breakable locks. Only the Warden's ironwork takes damage.</summary>
     internal sealed class WardenDuel : Duel
     {
-        internal const int Armor = 92;
+        internal const int Armor = 766;
         internal readonly int[] Locks = { Armor, Armor };
         const float Period = 6.8f;
         int volleys;
@@ -86,10 +90,19 @@ namespace WingRiot
             // The second fan closes toward the saddle. After the first lock breaks both fans tighten.
             FiredAt = Age;
             bool echo = volleys++ % 2 != 0;
+            if (echo)
+            {
+                // Punish staying on the same lock through both fans before the dive begins.
+                Vector2 to = f.Saddle - Target;
+                f.Fan(Target, Atan2(to.x, -to.y), 1, .19f, 267, Ammo.Key);
+            }
             float opening = (Health <= Armor ? .24f : .35f) + (echo ? 0 : .17f);
             for (int d = -1; d <= 1; d += 2)
             {
                 Vector2 fist = Center + new Vector2(d * 38, 28);
+                // The Warden brackets the coming dive with two slower ranks from each fist.
+                for (int rank = 0; rank < 2; rank++)
+                    f.Fan(fist, d * (opening + .62f), 7, .053f, 118 + 33 * rank, Ammo.Barb, accent: Ammo.Splinter);
                 for (int i = 0; i < 7; i++)
                     f.Fan(fist, d * (opening + i * .156f), 0, 0, echo ? 241 : 189, i % 2 == 0 ? Ammo.Key : Ammo.Sickle);
             }

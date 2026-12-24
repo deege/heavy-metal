@@ -70,8 +70,13 @@ namespace WingRiot
                 g.Health = type is Eclipse or Undertow or CaveCantor ? 8 : type == CrystalWasp ? 3 : 5;
                 g.Shield = type == Eclipse ? 1 : 0;
                 g.Next = (type is SkyPick or CrystalWasp ? 1.06f : 1.34f) + .35f * Aviary.Phase(type, g.Home);
-                f.Guards.Add(g);
+                f.Deploy(g);
             }
+            if (beat is 1 or 5 or 8 || beat == 11 && room is not (6 or 14)) Spawn(RivetJack, 450);
+            if (beat is 2 or 7 || beat == 10 && room is not (6 or 14)) Spawn(CrystalWasp, -324);
+            if (beat is 6 or 12 && room is not (6 or 14)) Spawn(Ripsaw, -265);
+            if (beat == 4 || beat == 9 && room is not (6 or 14)) Spawn(NeedleRain, 505);
+            if (f.Mode == Difficulty.Hard && beat is 2 or 3 or 6 or 7 or 8) Spawn(RivetJack, 145);
             if (beat == 1) Spawn(wave.lead, -314);
             if (beat == 2) Spawn(wave.pair, 218);
             if (beat == 3) Spawn(wave.anchor, -96);

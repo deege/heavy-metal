@@ -7,7 +7,7 @@ namespace WingRiot
     /// determine the opening at the bottom of the screen, independent of player movement.</summary>
     internal sealed class MarshalDuel : Duel
     {
-        internal MarshalDuel() : base("RAIL MARSHAL", false, 124) { }
+        internal MarshalDuel() : base("RAIL MARSHAL", false, 969) { }
         internal override Machine Debris => Machine.RailMarshal;
         internal float Phase => Repeat(Age, 3.12f);
         internal float Until => 2.3f - Phase;
@@ -34,8 +34,12 @@ namespace WingRiot
                 var p = Gun(x < Gap ? -1 : 1) + Vector2.down * 48;
                 // Keep the same gap at saddle height while the light slugs arrive first.
                 float travel = volleys <= 2 || i % 3 == 0 ? 2.13f : 1.72f;
-                var shot = new Vector2(x - p.x, 115 - p.y) / travel;
-                Aviary.Cast(f, new Flight.Bullet(p, shot, i % 3 == 0 ? Ammo.Shell : Ammo.Rivet));
+                // A train of slugs traces each rail, all converging on the marked opening.
+                for (int row = 0; row < 3 + (i % 3 == 0 ? f.Rank : 0); row++)
+                {
+                    var shot = new Vector2(x - p.x, 115 - p.y) / (travel + .44f * row);
+                    Aviary.Cast(f, new Flight.Bullet(p, shot, row == 0 && i % 3 == 0 ? Ammo.Shell : Ammo.Rivet));
+                }
             }
         }
     }
@@ -44,7 +48,7 @@ namespace WingRiot
     /// also marks the rider while the preceding fan is still descending.</summary>
     internal sealed class Jailbreak : Duel
     {
-        internal Jailbreak() : base("THE JAILER", true, 228) { }
+        internal Jailbreak() : base("THE JAILER", true, 2390) { }
         internal override Machine Debris => Machine.Jailer;
         internal override bool Open => Age >= 1.5f;
         internal bool Pursuing => Health <= Maximum / 2;
@@ -83,6 +87,9 @@ namespace WingRiot
                     float speed = Pursuing && !heavy ? 218 : 167;
                     f.Fan(p, a + i * .172f, 0, 0, speed, heavy ? Ammo.Rivet : Ammo.Quill);
                 }
+                // A slow outer arc rolls with the firing cage behind the fast quills.
+                for (int side = -1; side <= 1; side += 2)
+                    f.Fan(p, a + side, 5, .08f, 117, Ammo.Pincer, accent: Ammo.Quill);
                 // After one circuit, the opposite cage fires across the first fan.
                 // Leave its center empty so a rider can follow the opening until the key locks.
                 if (volley >= 3)

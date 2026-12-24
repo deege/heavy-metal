@@ -4,14 +4,22 @@ namespace WingRiot
 {
     internal static class Pilot
     {
+        /// <summary>Duck under the returning chain using the same movement limit as a human pilot.</summary>
+        internal static Vector2 Move(Flight level)
+        {
+            if (level.Duel is Smith { Return: true } && level.Saddle.y > 88) return Vector2.down;
+            float dx = Target(level) - level.Saddle.x;
+            return Mathf.Abs(dx) > 3 ? Vector2.right * Mathf.Sign(dx) : Vector2.zero;
+        }
+
         internal static float Target(Flight level, bool pursueSentry = false)
         {
             var boss = level.Boss;
             if (boss != null)
             {
                 if (boss.Gate) return boss.Clock < 4.97f ? boss.Gap : -Flight.Blade.x;
-                if (pursueSentry) return boss.Center.x - Flight.Blade.x;
-                return boss.Clock > 2.65f || boss.Clock < 1.64f ? -346.5f : boss.Center.x - Flight.Blade.x;
+                float approach = pursueSentry ? 1.1f : 1.35f;
+                return boss.Clock > 2.78f || boss.Clock < approach ? -346.5f : boss.Center.x - Flight.Blade.x;
             }
 
             float aim = 0;
@@ -32,10 +40,11 @@ namespace WingRiot
                 aim = dragon.Sweep ? -dragon.Side * 290 : dragon.At(dragon.Age + travel).x - Flight.Blade.x;
             }
             // Wait near the middle while the lens passes the left target, then return in the break.
-            if (level.Duel is ThreeCores { Beam: var beam } && aim < -200 &&
-                (beam.Warning || beam.Live || beam.Crossing) && beam.End.x < 0)
-                aim = -65;
-            if (level.Duel is LastWardDuel ward && ward.Phase > 2.53f) aim = ward.NextGap;
+            if (level.Duel is ThreeCores { Beam: var beam, Plates: var plates } && plates[0] > 0 &&
+                (beam.Warning || beam.Live || beam.Crossing) && beam.End.x < 480)
+                aim = Mathf.Max(-5, aim);
+            if (level.Duel is LastWardDuel ward)
+                aim = ward.Phase > 2.53f ? ward.NextGap : Mathf.Clamp(aim, ward.Gap - 88, ward.Gap + 88);
             if (level.Duel is WardenDuel warden && (warden.Marking || warden.Diving))
                 aim = warden.Lane < 0 ? warden.Lane + 175 : warden.Lane - 175;
             if (level.Duel is ShutterDuel shutter && shutter.Row > 78 && shutter.Phase > .86f)
@@ -60,7 +69,7 @@ namespace WingRiot
                     cost += Risk(guard.Position - level.Saddle, speed - velocity, 62);
                 }
                 if (level.Coast?.Boss is { Queen: true } queen && queen.Clock > .72f && queen.Clock < 2.1f)
-                    cost += Mathf.Max(0, 90 - Mathf.Abs(x - queen.Mark.x)) * 5;
+                    cost += Mathf.Max(0, 104 - Mathf.Abs(x - queen.Mark.x)) * 13;
                 if (avoid)
                     cost += Mathf.Max(0, 92 - Mathf.Abs(x - storm.StrikeX)) * 18;
                 if (cost >= best) continue;

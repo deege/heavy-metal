@@ -51,8 +51,13 @@ namespace WingRiot
 
         void Advance(Controls input, bool back, float dt)
         {
-            bool tilted = Mathf.Abs(input.ChapterAxis) > .6f;
-            if (tilted && !chapterHeld) run.Select(input.ChapterAxis > 0 ? 1 : -1);
+            bool vertical = Mathf.Abs(input.DifficultyAxis) > Mathf.Abs(input.ChapterAxis);
+            bool tilted = Mathf.Max(Mathf.Abs(input.ChapterAxis), Mathf.Abs(input.DifficultyAxis)) > .6f;
+            if (tilted && !chapterHeld)
+            {
+                if (vertical) run.SelectDifficulty(input.DifficultyAxis > 0 ? 1 : -1);
+                else run.Select(input.ChapterAxis > 0 ? 1 : -1);
+            }
             chapterHeld = tilted;
             run.Update(dt, input.Confirm, back);
             if (run.Page == Page.Flight)
@@ -92,10 +97,12 @@ namespace WingRiot
             {
                 Label(207, 509, 16, "LEFT  /  RIGHT     SELECT LEVEL", Amber);
                 Banner(207, 575, 386, "<  " + run.Title + "  >", run.Chapter is 6 or 8 or 9 or 10 ? 17 : run.Chapter == 4 ? 21 : 24);
-                Label(196, 648, 19, confirm + "    START", Paper);
-                Label(196, 687, 17, (pad ? "TAB  /  Y" : "TAB") + "    CONTROLS", Amber);
+                Box(14, 619, 386, 39, Ink);
+                Label(207, 638, 18, "UP  /  DOWN     " + run.Mode.ToString().ToUpperInvariant(), Amber);
+                Label(207, 682, 19, confirm + "    START", Paper);
+                Label(207, 717, 17, (pad ? "TAB  /  Y" : "TAB") + "    CONTROLS", Amber);
                 var map = controls.Map;
-                Label(215, 743, 15, map.Name(FlightBindings.Fire, pad) + " / " + map.Name(FlightBindings.Alternate, pad) + "    FIRE       " +
+                Label(215, 760, 15, map.Name(FlightBindings.Fire, pad) + " / " + map.Name(FlightBindings.Alternate, pad) + "    FIRE       " +
                     map.Name(FlightBindings.Bomb, pad) + "    BOMB", Paper);
             }
             else if (run.Page == Page.Chapter)
@@ -111,7 +118,7 @@ namespace WingRiot
             {
                 bool clear = run.Page == Page.Clear;
                 Box(0, 0, 1280, 800, new Color(.025f, .015f, .06f, .72f));
-                Label(640, 246, 22, run.Title, Amber);
+                Label(640, 246, 22, run.Title + "    /    " + run.Mode.ToString().ToUpperInvariant(), Amber);
                 Label(640, 321, 82, clear ? Run.Endings[run.Chapter - 1] : "SHOT DOWN", Paper);
                 Label(640, 401, 24, "SCORE     " + run.Level.Score.ToString("D6"), Paper);
                 Banner(640, 504, 462, clear ? (run.Last ? "MAIN MENU" : Run.Titles[run.Chapter]) : "RETRY", clear && run.Chapter is 5 or 7 ? 22 : 29);
@@ -173,6 +180,10 @@ namespace WingRiot
             Box(21, 21, 199, 80, Ink);
             Label(120, 45, run.Chapter is 6 or 8 or 9 or 10 ? 10 : run.Chapter == 4 ? 12 : 15, run.Title, Paper);
             for (int i = 0; i < 4; ++i) Box(38 + 43 * i, 69, 36, 13, i < level.Life ? Red : Color.gray);
+            Box(21, 104, 199, 38, Ink);
+            GUI.DrawTexture(new Rect(28, 106, 34, 34), view.PowerIcon(level.Power));
+            Label(111, 123, 15, level.Time - level.PoweredAt < 1.2f ? "POWER UP" : "SWORD", Color.cyan);
+            Label(181, 123, 17, (level.Power + 1) + " / " + (Flight.MaxPower + 1), Paper);
             Box(1060, 21, 199, 80, Ink);
             Label(1159, 43, 15, "S C O R E", Amber);
             Label(1159, 72, 28, level.Score.ToString("D6"), Paper);
@@ -208,8 +219,8 @@ namespace WingRiot
             var boss = level.Boss;
             if (level.Ground.Target != null && level.Ground.Remaining <= 0)
             {
-                Box(21, 104, 199, 38, Ink);
-                Label(120, 123, 17, controls.Map.Name(FlightBindings.Bomb, Gamepad.current != null) + "    BOMB", Amber);
+                Box(21, 145, 199, 38, Ink);
+                Label(120, 164, 17, controls.Map.Name(FlightBindings.Bomb, Gamepad.current != null) + "    BOMB", Amber);
             }
             if (level.Duel is Duel duel)
             {

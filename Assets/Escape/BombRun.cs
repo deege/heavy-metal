@@ -38,7 +38,10 @@ namespace WingRiot
                 Countdown -= Flight.Step;
                 if (Countdown > 0) return;
                 Countdown += Period;
-                if (Muzzle.y - f.Saddle.y >= 100) Fire(f);
+                if (Muzzle.y - f.Saddle.y < 100) return;
+                int before = f.Bullets.Count;
+                Fire(f);
+                if (f.Bullets.Count > before) f.Volley?.Invoke(this);
             }
 
             /// <summary>Update the aim until the warning begins, then hold it through release.</summary>
