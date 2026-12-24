@@ -179,12 +179,12 @@ namespace WingRiot
                 Assert.That(Vector2.Dot(f.Bullets[1].Velocity.normalized, (f.Saddle - p).normalized), Is.GreaterThan(.999f));
         }
 
-        /// <summary>Exercise the last menu slot, a terminal loss, a direct retry and an armed clear.</summary>
+        /// <summary>Exercise the temple menu slot, a terminal loss, a direct retry and an armed clear.</summary>
         [Test]
         public void TempleRetryAndClear()
         {
             var run = new Run();
-            run.Select(-1);
+            run.Select(7);
             run.Update(0, true, false);
             Assert.That(run.Page, Is.EqualTo(Page.Chapter));
             run.Update(0, true, false);
@@ -211,7 +211,8 @@ namespace WingRiot
             run.Update(0, false, false);
             Assert.That(run.Page, Is.EqualTo(Page.Clear));
             run.Update(0, true, false);
-            Assert.That(run.Page, Is.EqualTo(Page.Cover));
+            Assert.That(run.Page, Is.EqualTo(Page.Chapter));
+            Assert.That(run.Chapter, Is.EqualTo(9));
         }
     }
 }

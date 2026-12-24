@@ -74,6 +74,7 @@ Shader "Wing Riot/Chapter ink"
                 if (_Chapter == 6) { dark = half3(37,24,20); mid = half3(143,53,31); high = half3(255,120,30); }
                 if (_Chapter == 7) { dark = half3(27,38,30); mid = half3(82,99,68); high = half3(201,189,145); }
                 if (_Chapter == 8) { dark = half3(20,17,34); mid = half3(92,85,111); high = half3(235,220,185); }
+                if (_Chapter == 9) { dark = half3(33,18,31); mid = half3(130,30,65); high = half3(167,168,185); }
                 half l = dot(rgb,half3(.29,.56,.15));
                 half3 ink = lerp(dark,mid,saturate((l-.13)/.30));
                 ink = lerp(ink,high,saturate((l-.43)/.38)) / 255;
@@ -102,6 +103,12 @@ Shader "Wing Riot/Chapter ink"
                 {
                     blend = _Card > .5 ? .09 : .38;
                     if (_Card < .5) rgb *= 1 - .21 * smoothstep(.08,.45,fwidth(l));
+                }
+                if (_Chapter == 9)
+                {
+                    half lamp = smoothstep(.31,.63,rgb.r - rgb.g);
+                    blend = _Card > .5 ? .08 : .29 * (1-lamp);
+                    if (_Card < .5) rgb *= .78 + lamp * (.27 + .09*cos(_Clock*4));
                 }
                 if (_Chapter == 8)
                 {

@@ -11,7 +11,7 @@ namespace WingRiot
         readonly Transform root;
         readonly Dictionary<string, Sprite> art = new();
         readonly List<SpriteRenderer> pool = new();
-        readonly Sprite[] rider = new Sprite[24];
+        readonly Sprite[] rider = new Sprite[Flight.RiderFrames];
         readonly Sprite[] winch, sentry, optics, skiff, drone, tower, bell, gargoyle, harrier;
         readonly Sprite[] maiden, imp, moth;
         readonly Sprite[] iris, portcullis, kegs;
@@ -39,6 +39,7 @@ namespace WingRiot
             LoadForge();
             LoadAviary();
             LoadTemple();
+            LoadKeep();
             canvas = GridFrames(art["CanvasStrip"].texture, 4);
             villagers = GridFrames(art["FarmhandStrip"].texture, 4);
             courier = GridFrames(art["CourierStrip"].texture, 4);
@@ -363,7 +364,8 @@ namespace WingRiot
         {
             scenery.SetFloat(ChapterId, level.Chapter);
             canalClouds.SetFloat(ChapterId, level.Chapter);
-            if (level.Temple != null) DrawTemple(level);
+            if (level.Fortress != null) DrawKeep(level);
+            else if (level.Temple != null) DrawTemple(level);
             else if (level.Aviary != null) DrawAviary(level);
             else if (level.Forge != null) ForgeWorks(level);
             else if (level.Shore != null)
@@ -394,7 +396,8 @@ namespace WingRiot
             Draw(rider[level.Frame], level.RiderCenter + new Vector2(22, -42), 166, 120, new Color(0, 0, 0, .54f));
             foreach (var guard in level.Guards)
             {
-                if (level.Temple != null) DrawAcolyte(guard);
+                if (level.Fortress != null) DrawPatrol(guard);
+                else if (level.Temple != null) DrawAcolyte(guard);
                 else if (level.Aviary != null) DrawFlock(guard);
                 else if (level.Forge != null) DrawForgeGuard(guard);
                 else if (level.Shore != null) DrawCourtGuard(guard, level);

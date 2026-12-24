@@ -137,14 +137,6 @@ namespace WingRiot
             return g.Position.y > -105 && Abs(g.Position.x) < 745 && t < 9;
         }
 
-        /// <summary>Give every curved, banked or timed round the same visible launch as a normal volley.</summary>
-        internal static void Launch(Flight f, Flight.Bullet shot)
-        {
-            if (f.Muzzles.Count == 0 || f.Muzzles[^1].born != f.Time || f.Muzzles[^1].position != shot.Origin)
-                f.Muzzles.Add((shot.Origin, f.Time, shot.Style));
-            f.Bullets.Add(shot);
-        }
-
         static void Fire(Flight f, Flight.Guard g)
         {
             Vector2 p = Socket(g);
@@ -169,7 +161,7 @@ namespace WingRiot
             else if (g.Type == VeilRay)
             {
                 for (int i = -1; i <= 1; i++)
-                    Launch(f, new Flight.Bullet(p, Vector2.down * 172, Ammo.Veil) { Drift = 85 * i, Weave = 123 * Cos(i * PI) });
+                    f.Launch(new Flight.Bullet(p, Vector2.down * 172, Ammo.Veil) { Drift = 85 * i, Weave = 123 * Cos(i * PI) });
             }
             else if (g.Type == ChimeKnight)
             {
@@ -177,23 +169,23 @@ namespace WingRiot
                 g.Next = 20;
             }
             else if (g.Type == InkSquid)
-                Launch(f, new Flight.Bullet(p, Vector2.down * 113, Ammo.InkNova) { Fuse = Min(.94f, (p.y - 269) / 113) });
+                f.Launch(new Flight.Bullet(p, Vector2.down * 113, Ammo.InkNova) { Fuse = Min(.94f, (p.y - 269) / 113) });
             else if (g.Type == HaloHound)
             {
                 for (int i = -1; i <= 1; i++)
-                    Launch(f, new Flight.Bullet(p, new Vector2(315 * Sign(g.Home), -179 - 46 * i), Ammo.Halo) { Ricochet = true });
+                    f.Launch(new Flight.Bullet(p, new Vector2(315 * Sign(g.Home), -179 - 46 * i), Ammo.Halo) { Ricochet = true });
             }
             else if (g.Type == Seer)
             {
                 // The oracle suspends a pair of eyes before locking onto the rider again.
                 for (int side = -1; side <= 1; side += 2)
-                    Launch(f, new Flight.Bullet(p, new Vector2(123 * side, -85), Ammo.Eye) { Fuse = .88f });
+                    f.Launch(new Flight.Bullet(p, new Vector2(123 * side, -85), Ammo.Eye) { Fuse = .88f });
             }
             else if (g.Type == PipeViper)
             {
                 for (int side = -1; side <= 1; side += 2)
                     for (int i = 0; i < 2; i++)
-                        Launch(f, new Flight.Bullet(p, new Vector2(side * (74 + 59 * i), -181), Ammo.Fang, turn: -side * .91f) { TurnDuration = 1.24f });
+                        f.Launch(new Flight.Bullet(p, new Vector2(side * (74 + 59 * i), -181), Ammo.Fang, turn: -side * .91f) { TurnDuration = 1.24f });
             }
             else
             {
@@ -243,15 +235,15 @@ namespace WingRiot
             else if (Type == ForkTower)
             {
                 for (int i = -2; i <= 2; i++)
-                    Syrinx.Launch(f, new Flight.Bullet(p, Vector2.down * 186, Ammo.Thunder) { Drift = i * 86, Weave = 147 });
+                    f.Launch(new Flight.Bullet(p, Vector2.down * 186, Ammo.Thunder) { Drift = i * 86, Weave = 147 });
             }
             else if (Type == HymnMortar)
-                Syrinx.Launch(f, new Flight.Bullet(p, new Vector2(-Sign(p.x) * 133, 53), Ammo.Censer) { Gravity = 290, Fuse = .94f });
+                f.Launch(new Flight.Bullet(p, new Vector2(-Sign(p.x) * 133, 53), Ammo.Censer) { Gravity = 290, Fuse = .94f });
             else if (Type == MirrorCrab)
             {
                 // One ray travels straight across the court. Its mirror returns off the near wall.
                 float side = Sign(p.x);
-                Syrinx.Launch(f, new Flight.Bullet(p, new Vector2(354 * side, -142), Ammo.Halo) { Ricochet = true });
+                f.Launch(new Flight.Bullet(p, new Vector2(354 * side, -142), Ammo.Halo) { Ricochet = true });
                 f.Fan(p, -side * .82f, 0, 0, 254, Ammo.Splinter);
             }
             else f.Fan(p, 0, 3, .41f, 182, Ammo.Tone, accent: Ammo.Thunder);

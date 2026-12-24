@@ -1,6 +1,6 @@
 # Wing Riot
 
-Wing Riot is a vertical 2D bullet hell. The first eight chapters are playable in [campaign order](CAMPAIGN.md). Each targets 4:30–5:30 of flight before optional encounters.
+Wing Riot is a vertical 2D bullet hell. The first nine chapters are playable in [campaign order](CAMPAIGN.md). Each targets 4:30–5:30 of flight before optional encounters.
 
 ## Created
 - Created on 2026-12-20 12:04:04 -0700.
@@ -8,7 +8,7 @@ Wing Riot is a vertical 2D bullet hell. The first eight chapters are playable in
 
 ## Getting Started
 
-Open this folder in Unity **6000.7.0f1**, load `Assets/Scenes/Escape.unity` and press Play. Use a 16:10 Game view (1280×800 recommended). Select a chapter with Left/Right, the D-pad or the left stick. Confirm to start or skip the chapter. Confirm after a clear to advance. Chapter 7 returns to the menu. Retry restarts the current flight immediately.
+Open this folder in Unity **6000.7.0f1**, load `Assets/Scenes/Escape.unity` and press Play. Use a 16:10 Game view (1280×800 recommended). Select a chapter with Left/Right, the D-pad or the left stick. Confirm to start or skip the chapter. Confirm after a clear to advance. Chapter 9 returns to the menu. Retry restarts the current flight immediately.
 
 With the editor closed, run `Tools/build-mac.sh` to keep the two latest successful Mac builds at `Builds/Wing Riot.app` and `Builds/Previous/Wing Riot.app`.
 
@@ -35,13 +35,15 @@ Dodge with the circled star behind the rider. Gold brackets mark bomb targets. B
 
 **5. Self Control** — Bomb the five types of royal defenses. Powder wagons damage nearby patrols. Release fire when the Rose Duelist raises her shield. Break a Millwing rotor to silence its escort or aim straight for the lion. Wait for the Pursuer’s lance sight to stop tracking before dodging. After the duel, watch the transport pass below.
 
-**6. Screaming for Vengeance** — Select left three times from Escape to raid the Chain Forge. Bomb fuse carts beside the nail batteries. Watch the Stamping Press throw sparks and shoot its blue lens between drops. Aim for the Forgemaster’s visor. Duck below his chain, avoid the glowing vents and watch for red arrows before the chain reverses.
+**6. Screaming for Vengeance** — Select left four times from Escape to raid the Chain Forge. Bomb fuse carts beside the nail batteries. Watch the Stamping Press throw sparks and shoot its blue lens between drops. Aim for the Forgemaster’s visor. Duck below his chain, avoid the glowing vents and watch for red arrows before the chain reverses.
 
-**7. Hammer to Fall** — Select left twice from Escape. Dodge the marked dives and bomb the powder trains beside the Twin Batteries. Each battery locks both barrels on your last marked position. Move when the sight stops tracking. Follow the Rail Marshal’s narrowing gap and shoot the locomotive lens. Beyond the Marshal, let the skiff’s spear split around you. Watch for a gap in the Dryad’s falling thorns. At the Cage Lifts, wait for the second battery round before returning to the mark. Hit the Jailer’s chest lock while the cage guns rotate. Leave the key’s marked lane to free the first six bats.
+**7. Hammer to Fall** — Select left three times from Escape. Dodge the marked dives and bomb the powder trains beside the Twin Batteries. Each battery locks both barrels on your last marked position. Move when the sight stops tracking. Follow the Rail Marshal’s narrowing gap and shoot the locomotive lens. Beyond the Marshal, let the skiff’s spear split around you. Watch for a gap in the Dryad’s falling thorns. At the Cage Lifts, wait for the second battery round before returning to the mark. Hit the Jailer’s chest lock while the cage guns rotate. Leave the key’s marked lane to free the first six bats.
 
-**8. The Temples of Syrinx** — Select left once from Escape. Bomb six types of temple defenses. Watch for halos returning off the walls, ink splitting into rings and the Oracle’s eyes taking a second aim. Cross during the break in the Temple Sentinel’s green beam. In the Inner Sanctum, destroy the three masks in any order. The left controls the beam, the centre the expanding rings and the right the aimed bursts. The surviving cores speed up.
+**8. The Temples of Syrinx** — Select left twice from Escape. Bomb six types of temple defenses. Watch for halos returning off the walls, ink splitting into rings and the Oracle’s eyes taking a second aim. Cross during the break in the Temple Sentinel’s green beam. In the Inner Sanctum, destroy the three masks in any order. The left controls the beam, the centre the expanding rings and the right the aimed bursts. The surviving cores speed up.
 
-Run all EditMode tests in Window → General → Test Runner. They include simulated input and deterministic clears of all eight chapters.
+**9. The Last in Line** — Select left once from Escape. Bomb the defenses along the walls. At the Last Ward, follow the opening between the teeth and watch the pale brackets for the next gap. Move out of the Chief Warden’s marked dive lane. Break the two harness locks in either order to free the bat and open the mountain.
+
+Run all EditMode tests in Window → General → Test Runner. They include simulated input and deterministic clears of all nine chapters.
 
 ## Art
 
@@ -49,7 +51,7 @@ The [Escape kickoff](https://chatgpt.com/?messageId=Sentinel_9f2ee42be39c8191ae7
 
 Local media lives at `../../media/heavy-metal/`. See `01 Early concepts` for the supplied designs, `Source` for editable Blender scenes and illustrations, and `Captures` for gameplay checks. Runtime art is in `Assets/Resources/Art`. The Bob studies are experiments. Characters and machinery are original Blender sprites. The cover and logo are AI-assisted. Reference rights remain with their owners.
 
-The heroine and bat are in `Source/Ironworks/Rider.blend`. `NightFlight.py` renders eight frames each for level flight, left bank and right bank. The explosion animation is in `Source/Detonation.blend`. In `Source/SideA/Escape`, `Breakout.py` renders the painted enemies and boss mechanisms. `Pack.swift` keeps Escape's versions of shared enemies separate. The AI-assisted turnarounds and material atlas live in `01 Early concepts/Model references`.
+The heroine and bat are in `Source/Ironworks/Rider.blend`. `NightFlight.py` renders 16 frames each for level flight, left bank and right bank at 28 fps. `Noctule.py` rigs the continuous wing and tail membrane using the painted dorsal view in `01 Early concepts/Giant-Bat-Reference-Flight.png`. The explosion animation is in `Source/Detonation.blend`. In `Source/SideA/Escape`, `Breakout.py` renders the painted enemies and boss mechanisms. `Pack.swift` keeps Escape's versions of shared enemies separate. The AI-assisted turnarounds and material atlas live in `01 Early concepts/Model references`.
 
 The prison uses selected POLYGON Dark Fortress pieces by Synty Studios under the project's [Synty Store license](https://syntystore.com/pages/licences-overview). Keep editable scenes private. `Source/SideA/Escape/Stonework.py` maps painted textures onto the meshes from `Source/PrisonDistricts.blend` and the separate moving assemblies. Unity layers the renders and uses `Resources/Flow` masks for animated water and molten metal.
 
@@ -70,5 +72,7 @@ In `Source/SideB/ChainForge`, `Foundry.py`, `Cast.py` and `Attack.py` animate 16
 In `Source/SideB/Aviary`, Blender scripts `Mechanisms.py`, `Joints.py` and `Outfit.py` animate jointed, painted parts. `Canopy.py` renders the rail forest. `Ordnance.py` renders the twelve projectile designs in `AviaryRounds.png`. The AI-assisted three-view studies, paint atlas and chapter card live in `07 Hammer to Fall concepts`. Rail, chain and cage meshes from POLYGON Dungeon Realms and Dungeon use the project’s Synty Store licenses. Only rendered images ship. See `Captures/Side B/Aviary/Articulation` for the animated lineup.
 
 In `Source/SideB/Syrinx`, `Mechanisms.py` and `Joints.py` animate jointed, painted parts using the five AI-assisted three-view sheets in `08 The Temples of Syrinx concepts/Model references`. `Canticle.py` renders twelve projectiles. `Precincts.py` applies original paint to the galleries and selected Synty Store assets from POLYGON Ancient Egypt and Dungeon. Only rendered art enters Unity. See `Captures/Side B/Syrinx/Articulation` for the animated lineup.
+
+In `Source/SideB/Keep`, `Mechanisms.py` and `Joints.py` use the AI-assisted front, overhead and side sheets in `09 The Last in Line concepts/Model references`. `FlightBones.py` rigs the same bat for the mounted and freed takes. `Precincts.py` applies painted materials to original masonry and selected Synty Store POLYGON Dark Fortress models. Only rendered sprites enter Unity. See `Captures/Side B/Keep` for the flight comparison, lineup and gameplay frames.
 
 Replace `Assets/Resources/Art/Logo.png` to rebrand the title independently of the unlettered `Cover.png`. The app name is the Product Name in Player Settings.

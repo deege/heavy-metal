@@ -480,13 +480,14 @@ namespace WingRiot
         [Test]
         public void OnlySaddleTakesHitsAcrossAllFrames()
         {
-            var frames = new bool[24];
+            var frames = new bool[Flight.RiderFrames];
             foreach (var direction in new[] { Vector2.zero, Vector2.left, Vector2.right })
             {
-                for (int i = 0; i < 8; i++)
+                for (int i = 0; i < Flight.WingbeatFrames; i++)
                 {
-                    var level = new Flight { Time = i / 14f };
+                    var level = new Flight { Time = (float)i / Flight.RiderFps };
                     level.Tick(direction, true);
+                    Assert.That(level.Frame % Flight.WingbeatFrames, Is.EqualTo(i));
                     frames[level.Frame] = true;
                     Assert.That(level.Saddle, Is.EqualTo(level.RiderCenter + Vector2.down * 25));
                     Assert.That(level.Shots[0], Is.EqualTo(level.RiderCenter + new Vector2(8, 72) * (190f / 232)));
@@ -509,10 +510,11 @@ namespace WingRiot
             var image = new Texture2D(2, 2);
             try
             {
-                for (int i = 0; i < 24; ++i)
+                for (int i = 0; i < Flight.RiderFrames; ++i)
                 {
                     string path = Path.Combine(Application.dataPath, $"Resources/Art/Rider{i}.png");
                     Assert.That(image.LoadImage(File.ReadAllBytes(path)), Is.True);
+                    Assert.That((image.width, image.height), Is.EqualTo((464, 336)), path);
                     var tip = new Vector2(image.width, image.height) / 2 + Flight.Blade * 2 / Flight.RiderScale;
                     int x = Mathf.RoundToInt(tip.x);
                     int y = Mathf.RoundToInt(tip.y);

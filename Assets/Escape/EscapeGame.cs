@@ -91,7 +91,7 @@ namespace WingRiot
             else if (run.Page == Page.Cover)
             {
                 Label(207, 509, 16, "LEFT  /  RIGHT     SELECT LEVEL", Amber);
-                Banner(207, 575, 386, "<  " + run.Title + "  >", run.Chapter is 6 or 8 ? 17 : run.Chapter == 4 ? 21 : 24);
+                Banner(207, 575, 386, "<  " + run.Title + "  >", run.Chapter is 6 or 8 or 9 ? 17 : run.Chapter == 4 ? 21 : 24);
                 Label(196, 648, 19, confirm + "    START", Paper);
                 Label(196, 687, 17, (pad ? "TAB  /  Y" : "TAB") + "    CONTROLS", Amber);
                 var map = controls.Map;
@@ -168,7 +168,7 @@ namespace WingRiot
         {
             if (level.Shore?.Revealed == true) return;
             Box(21, 21, 199, 80, Ink);
-            Label(120, 45, run.Chapter is 6 or 8 ? 10 : run.Chapter == 4 ? 12 : 15, run.Title, Paper);
+            Label(120, 45, run.Chapter is 6 or 8 or 9 ? 10 : run.Chapter == 4 ? 12 : 15, run.Title, Paper);
             for (int i = 0; i < 4; ++i) Box(38 + 43 * i, 69, 36, 13, i < level.Life ? Red : Color.gray);
             Box(1060, 21, 199, 80, Ink);
             Label(1159, 43, 15, "S C O R E", Amber);
@@ -177,7 +177,8 @@ namespace WingRiot
             {
                 Box(1060, 104, 199, 38, Ink);
                 float scroll = level.Ground.Scroll;
-                string district = level.Temple != null ? Syrinx.District(scroll) :
+                string district = level.Fortress != null ? Keep.District(scroll) :
+                    level.Temple != null ? Syrinx.District(scroll) :
                     level.Aviary != null ? Aviary.District(scroll) : ChainForge.District(scroll);
                 Label(1159, 123, 15, district, Amber);
             }
