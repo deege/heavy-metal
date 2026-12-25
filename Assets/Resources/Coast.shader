@@ -22,6 +22,7 @@ Shader "Wing Riot/Storm sea"
             #pragma fragment Frag
             #pragma multi_compile_local _ SHORE EMERGE BREAKERS CLOUDS CANAL CANAL_CLOUDS COURT_FLOW
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Impact.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
@@ -38,6 +39,7 @@ Shader "Wing Riot/Storm sea"
             {
                 float4 position : SV_POSITION;
                 float2 uv : TEXCOORD0;
+                float2 world : TEXCOORD3;
                 #if defined(EMERGE) || defined(BREAKERS)
                     float2 surface : TEXCOORD1;
                 #endif
@@ -48,6 +50,7 @@ Shader "Wing Riot/Storm sea"
                 Varyings o;
                 o.position = TransformObjectToHClip(position);
                 o.uv = uv;
+                o.world = TransformObjectToWorld(position).xy;
                 #if defined(EMERGE) || defined(BREAKERS)
                     o.surface = TransformObjectToWorld(position).xy - _Tide.yz;
                 #endif
@@ -196,7 +199,7 @@ Shader "Wing Riot/Storm sea"
 
             half4 Frag(Varyings input) : SV_Target
             {
-                float2 uv = input.uv;
+                float2 uv = ImpactUV(input.uv, input.world);
                 float t = _Tide.x;
                 // Midnight violet, storm purple and lavender from the campaign color key.
                 half3 midnight = SRGBToLinear(half3(31,24,54)/255);

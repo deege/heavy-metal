@@ -92,6 +92,15 @@ namespace WingRiot
             return cells;
         }
 
+        internal static bool GroundWreck(Machine type) => type is Machine.Depot or Machine.Ballista or Machine.Mortar or Machine.Scorpion or Machine.Oracle
+            or Machine.Watchman or Machine.Brazier or Machine.Capstan or Machine.Basilisk or Machine.Sniper
+            or Machine.Rampart or Machine.Alchemist or Machine.Wagon or Machine.Battery or Machine.Lobber
+            or Machine.RailRam or Machine.Ladle or Machine.NailBattery or Machine.WinchGuard or Machine.Sluice or Machine.FuseCart
+            or Machine.RailPair or Machine.VineBow or Machine.RedEngine or Machine.Marksman or Machine.PowderTrain
+            or Machine.GateRam or Machine.Deacon or Machine.ForkTower or Machine.HymnMortar or Machine.MirrorCrab or Machine.RelayShrine
+            or Machine.RearGuard or Machine.Harpoon or Machine.Locksmith or Machine.IronHound or Machine.CoilMine or Machine.Redoubt
+            or Machine.Boreworm or Machine.Floodgate or Machine.Splicer or Machine.CrystalBed or Machine.ChainDog or Machine.PipeOrgan;
+
         /// <summary>Use simulation age for every trajectory so a slow frame cannot skip the breakup.</summary>
         void DrawWrecks(Flight level)
         {
@@ -100,7 +109,7 @@ namespace WingRiot
                 float age = level.Time - born;
                 if (age < 0)
                 {
-                    if (level.Chapter != 1) continue;
+                    if (level.Chapter != 1 || type != Machine.Sentry) continue;
                     // The two lamp housings stay intact until the blast reaches them.
                     Draw(gateEnds[position.x < 0 ? 0 : 1], position - Vector2.up * 2, 200, 196);
                     Draw(optics[8], position, 384 * .47f, 328 * .47f);
@@ -117,14 +126,7 @@ namespace WingRiot
                     Draw(sanctum[(int)(age * 14) % 16], falling, 1040, 508,
                         new Color(1, .76f, .57f, 1 - InverseLerp(.31f, .84f, age)), age * 8);
                 }
-                bool depot = type is Machine.Depot or Machine.Ballista or Machine.Mortar or Machine.Scorpion or Machine.Oracle
-                    or Machine.Watchman or Machine.Brazier or Machine.Capstan or Machine.Basilisk or Machine.Sniper
-                    or Machine.Rampart or Machine.Alchemist or Machine.Wagon or Machine.Battery or Machine.Lobber
-                    or Machine.RailRam or Machine.Ladle or Machine.NailBattery or Machine.WinchGuard or Machine.Sluice or Machine.FuseCart
-                    or Machine.RailPair or Machine.VineBow or Machine.RedEngine or Machine.Marksman or Machine.PowderTrain
-                    or Machine.GateRam or Machine.Deacon or Machine.ForkTower or Machine.HymnMortar or Machine.MirrorCrab or Machine.RelayShrine
-                    or Machine.RearGuard or Machine.Harpoon or Machine.Locksmith or Machine.IronHound or Machine.CoilMine or Machine.Redoubt
-                    or Machine.Boreworm or Machine.Floodgate or Machine.Splicer or Machine.CrystalBed or Machine.ChainDog or Machine.PipeOrgan;
+                bool depot = GroundWreck(type);
                 Vector2 center = depot ? level.Ground.OnScreen(position) : position;
                 if (type is Machine.Depot or Machine.Wagon or Machine.FuseCart or Machine.PowderTrain && age < .36f)
                 {

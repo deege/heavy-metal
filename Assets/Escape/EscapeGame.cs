@@ -15,6 +15,7 @@ namespace WingRiot
         FlightAudio cues;
         Camera lens;
         float remainder;
+        FlightFeedback feedback;
         bool pendingFire, pendingBomb, chapterHeld;
         GUIStyle text;
         static readonly Color Ink = new(.043f, .035f, .085f, .94f);
@@ -45,9 +46,16 @@ namespace WingRiot
         }
 
         void OnDestroy() => view?.Release();
+        void OnDisable() => feedback?.Silence();
+
+        void OnApplicationFocus(bool focused)
+        {
+            if (!focused) feedback?.Silence();
+        }
 
         void OnApplicationPause(bool paused)
         {
+            if (paused) feedback?.Silence();
             if (paused && touch != null && run.Page == Page.Flight && !controls.Open) controls.Show();
         }
 
@@ -67,6 +75,15 @@ namespace WingRiot
                 Advance(input, back, Mathf.Min(Time.deltaTime, .1f));
             }
             else pendingFire = pendingBomb = false;
+            var active = run.Level?.Feel;
+            if (feedback != active) feedback?.Silence();
+            feedback = active;
+            if (active != null)
+            {
+                controls.Apply(active);
+                if (controls.Open || run.Page != Page.Flight) active.Silence();
+                else active.Observe(run.Level);
+            }
             view.Render(run);
             cues.Play(run, controls.Open);
         }
@@ -84,7 +101,7 @@ namespace WingRiot
             run.Update(dt, input.Confirm, back);
             if (run.Page == Page.Flight)
             {
-                remainder += dt;
+                remainder += run.Level.Feel.FrameTime(dt);
                 // A short press can fall entirely between two 120 Hz flight ticks.
                 pendingFire |= input.Fire;
                 pendingBomb |= input.Bomb;
@@ -200,15 +217,15 @@ namespace WingRiot
             Label(400, 183, 16, "ACTION", Amber);
             Label(660, 183, 16, "KEYBOARD", Amber);
             Label(904, 183, 16, "GAMEPAD", Amber);
-            int last = touch != null ? ControlsMenu.ResetRow : flight ? ControlsMenu.ExitRow : ControlsMenu.DoneRow;
+            int last = touch != null ? ControlsMenu.EffectsRow - 1 : flight ? ControlsMenu.ExitRow : ControlsMenu.DoneRow;
             for (int i = 0; i <= last; i++)
             {
-                bool action = i < ControlsMenu.ResetRow;
-                int y = 220 + i * 41 + (action ? 0 : 22);
+                bool action = i < ControlsMenu.EffectsRow;
+                int y = 213 + i * 35 + (action ? 0 : 9);
                 bool selected = i == controls.Row;
                 bool capture = selected && controls.Listening;
-                Box(258, y - 19, 764, 38, selected ? Red : new Color(.24f, .22f, .34f, .48f));
-                if (selected) Box(258, y - 19, 6, 38, Amber);
+                Box(258, y - 16, 764, 32, selected ? Red : new Color(.24f, .22f, .34f, .48f));
+                if (selected) Box(258, y - 16, 6, 32, Amber);
                 if (action)
                 {
                     Label(400, y, 18, FlightBindings.Labels[i], Paper);
@@ -219,6 +236,7 @@ namespace WingRiot
                         Label(904, y, 18, controls.Map.Name(i, true), Paper);
                     }
                 }
+                else if (i < ControlsMenu.ResetRow) Label(640, y, 17, controls.EffectLabel(i - ControlsMenu.EffectsRow), Amber);
                 else Label(640, y, 18, i == ControlsMenu.ResetRow ? "RESTORE DEFAULTS" :
                     i == ControlsMenu.ExitRow ? "END FLIGHT   /   MAIN MENU" : flight ? "RESUME" : "DONE", Paper);
             }
@@ -244,6 +262,8 @@ namespace WingRiot
 
         void DrawTouchActions(bool flight)
         {
+            for (int i = 0; i < 3; i++)
+                TouchButton(TouchControls.Option(i), controls.EffectLabel(i), 19);
             TouchButton(TouchControls.Resume, flight ? "RESUME" : "DONE", 26, controls.Row != ControlsMenu.ExitRow);
             if (flight) TouchButton(TouchControls.Exit, "END FLIGHT", 26, controls.Row == ControlsMenu.ExitRow);
         }

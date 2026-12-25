@@ -22,6 +22,7 @@ Shader "Wing Riot/Prison flow"
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Impact.hlsl"
 
             TEXTURE2D(_FlowMap);
             SAMPLER(sampler_FlowMap);
@@ -33,6 +34,7 @@ Shader "Wing Riot/Prison flow"
             {
                 float4 position : SV_POSITION;
                 float2 uv : TEXCOORD0;
+                float2 world : TEXCOORD3;
             };
 
             Varyings Vert(float3 position : POSITION, float2 uv : TEXCOORD0)
@@ -40,6 +42,7 @@ Shader "Wing Riot/Prison flow"
                 Varyings o;
                 o.position = TransformObjectToHClip(position);
                 o.uv = uv;
+                o.world = TransformObjectToWorld(position).xy;
                 return o;
             }
 
@@ -275,6 +278,7 @@ Shader "Wing Riot/Prison flow"
 
             half4 Frag(Varyings i) : SV_Target
             {
+                i.uv = ImpactUV(i.uv, i.world);
                 // Downsampled coverage bleeds light onto the stone without letting the fluid cross it.
                 half3 mask = SAMPLE_TEXTURE2D(_FlowMap, sampler_FlowMap, i.uv).rgb;
                 half3 spill = SAMPLE_TEXTURE2D_LOD(_FlowMap, sampler_FlowMap, i.uv, 4).rgb;

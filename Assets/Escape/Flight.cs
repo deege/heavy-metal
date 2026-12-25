@@ -101,6 +101,7 @@ namespace WingRiot
         internal const int WingbeatFrames = 16, RiderFrames = 3 * WingbeatFrames, RiderFps = 28;
         internal int Frame => bank * WingbeatFrames + (int)(Time * RiderFps) % WingbeatFrames;
         internal int Life = 4, Score;
+        internal readonly FlightFeedback Feel = new();
         internal float Time, Invulnerable;
         internal float LastShotAt { get; private set; } = -1;
         internal float Flash => .058f - (Time - LastShotAt);
@@ -701,12 +702,12 @@ namespace WingRiot
         }
 
         /// <summary>Resolve sword and powder damage through the same hit flash, wreck and kill reward.</summary>
-        internal void HitGuard(Guard guard, int damage)
+        internal void HitGuard(Guard guard, int damage, float delay = 0)
         {
             guard.Hit = .06f;
             guard.Health -= damage;
             if (guard.Health > 0) return;
-            Wrecks.Add((guard.Position, Time, guard.Type));
+            Wrecks.Add((guard.Position, Time + delay, guard.Type));
             Score += 100;
             if (Power < MaxPower && !Gem.HasValue && Time >= nextDrop && guard.Position.y >= 100 && ++kills == 2)
             {

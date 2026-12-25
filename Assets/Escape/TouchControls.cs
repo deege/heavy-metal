@@ -13,6 +13,7 @@ namespace WingRiot
         internal static readonly Rect Menu = new(485, 576, 310, 84);
         internal static readonly Rect Resume = new(275, 603, 350, 94);
         internal static readonly Rect Exit = new(655, 603, 350, 94);
+        internal static Rect Option(int i) => new(262 + 255 * i, 505, 245, 78);
         internal Rect Pause, BombButton;
         internal Vector2 Move, Anchor;
         internal bool Fire, Bomb, Confirm, Back;
@@ -78,6 +79,8 @@ namespace WingRiot
         {
             if (controls.Open)
             {
+                for (int i = 0; i < 3; i++)
+                    if (Option(i).Contains(point)) controls.Toggle(i);
                 if (Resume.Contains(point)) controls.Close();
                 else if (run.Page == Page.Flight && Exit.Contains(point))
                 {

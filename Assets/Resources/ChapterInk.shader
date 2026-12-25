@@ -23,6 +23,7 @@ Shader "Wing Riot/Chapter ink"
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Impact.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
@@ -36,6 +37,7 @@ Shader "Wing Riot/Chapter ink"
             {
                 float4 position : SV_POSITION;
                 float2 uv : TEXCOORD0;
+                float2 world : TEXCOORD3;
                 half4 tint : COLOR;
                 float3 district : TEXCOORD1;
             };
@@ -44,6 +46,7 @@ Shader "Wing Riot/Chapter ink"
                 Varyings o;
                 o.position = TransformObjectToHClip(position);
                 o.uv = uv;
+                o.world = TransformObjectToWorld(position).xy;
                 o.tint = tint;
                 // The estate pivot is 140 units above the district centre. Derive its
                 // atlas cell from the world position so batched sprites share a material.
@@ -55,7 +58,7 @@ Shader "Wing Riot/Chapter ink"
 
             half4 Frag(Varyings input) : SV_Target
             {
-                float2 uv = input.uv;
+                float2 uv = ImpactUV(input.uv, input.world);
                 if (_Dawn >= 0)
                 {
                     // Sample each plane at a constant scale. Blend only across the haze

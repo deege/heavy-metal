@@ -187,11 +187,11 @@ namespace WingRiot
             return hit;
         }
 
-        static void Wreck(Flight level, Depot depot)
+        static void Wreck(Flight level, Depot depot, float delay = 0)
         {
             depot.Wrecked = true;
             depot.Ignited = level.Time;
-            level.Wrecks.Add((depot.World, level.Time, depot is Post post ? post.Type : Machine.Depot));
+            level.Wrecks.Add((depot.World, level.Time + delay, depot is Post post ? post.Type : Machine.Depot));
             level.Score += 250;
         }
 
@@ -202,13 +202,13 @@ namespace WingRiot
             {
                 var guard = level.Guards[i];
                 if ((guard.Position - center).sqrMagnitude > KegRadius * KegRadius) continue;
-                level.HitGuard(guard, 4);
+                level.HitGuard(guard, 4, .05f + Vector2.Distance(guard.Position, center) * .00065f);
             }
             if (level.Sites == null) HitPatrols(level, center, KegRadius);
             else
                 foreach (var site in level.Sites)
                     if (site is Post && !site.Wrecked && (site.Position - center).sqrMagnitude <= KegRadius * KegRadius)
-                        Wreck(level, site);
+                        Wreck(level, site, .05f + Vector2.Distance(site.Position, center) * .00065f);
         }
 
         bool HitPatrols(Flight level, Vector2 center, float radius)

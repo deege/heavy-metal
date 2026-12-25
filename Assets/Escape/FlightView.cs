@@ -27,6 +27,10 @@ namespace WingRiot
         static readonly int LampId = Shader.PropertyToID("_Lamp");
         static readonly int CastersId = Shader.PropertyToID("_Casters");
         Material spriteMaterial;
+        readonly Material chrome = new(Resources.Load<Shader>("Chrome"));
+        static readonly int WaveId = Shader.PropertyToID("_WingImpact");
+        Vector2 shake;
+        bool striking;
         int used;
 
         internal FlightView(Transform root)
@@ -156,6 +160,8 @@ namespace WingRiot
             UnityEngine.Object.Destroy(gem.texture);
             UnityEngine.Object.Destroy(gem);
             UnityEngine.Object.Destroy(comic);
+            Shader.SetGlobalVector(WaveId, Vector4.zero);
+            UnityEngine.Object.Destroy(chrome);
             UnityEngine.Object.Destroy(scenery);
             foreach (var material in structures.Values) UnityEngine.Object.Destroy(material);
             UnityEngine.Object.Destroy(clouds);
@@ -235,6 +241,14 @@ namespace WingRiot
                 renderer.sortingOrder = used;
                 pool.Add(renderer);
             }
+            if (shake != Vector2.zero)
+            {
+                // Overscan the whole scenery layer together so tile seams remain closed.
+                p += shake + (p - Vector2.up * 400) * .01f;
+                w *= 1.01f;
+                h *= 1.01f;
+            }
+            if (striking && !tint.HasValue && light == null && image != halo) light = chrome;
             var sprite = pool[used++];
             sprite.enabled = true;
             if (sprite.sharedMaterial != (light ?? spriteMaterial)) sprite.sharedMaterial = light ?? spriteMaterial;
@@ -247,6 +261,8 @@ namespace WingRiot
         internal void Render(Run game)
         {
             used = 0;
+            shake = Vector2.zero;
+            Shader.SetGlobalVector(WaveId, game.Page == Page.Flight ? game.Level.Feel.Wave(game.Level.Time) : Vector4.zero);
             if (game.Page == Page.Cover)
             {
                 Draw(art["Cover"], new Vector2(0, 400), 1280, 800);
@@ -367,6 +383,7 @@ namespace WingRiot
 
         void RenderFlight(Flight level)
         {
+            shake = level.Feel.Kick(level.Time);
             scenery.SetFloat(ChapterId, level.Chapter);
             canalClouds.SetFloat(ChapterId, level.Chapter);
             if (level.Cavern != null)
@@ -398,6 +415,7 @@ namespace WingRiot
                 RenderGround(level);
                 ForegroundChains(level);
             }
+            shake = Vector2.zero;
             // Light the scenery before drawing combat sprites. Only the faint haze crosses the boss.
             if (level.Boss is { Warning: true } boss)
             {
@@ -410,6 +428,7 @@ namespace WingRiot
             Draw(rider[level.Frame], level.RiderCenter + new Vector2(22, -42), 166, 120, new Color(0, 0, 0, .54f));
             foreach (var guard in level.Guards)
             {
+                striking = level.Feel.Flashes && guard.Hit is > .028f and <= .06f;
                 if (level.Cavern != null) DrawRoostFlier(guard);
                 else if (level.Fortress != null) DrawPatrol(guard);
                 else if (level.Temple != null) DrawAcolyte(guard);
@@ -423,12 +442,13 @@ namespace WingRiot
                 else if (guard.Type is Machine.Whelp or Machine.Chorister or Machine.Cantor) DrawReinforcement(guard);
                 else if (level.Coast == null || guard.SharedFlier) DrawGuard(guard, level.Chapter);
                 else if (!guard.Surface) SeaGuard(guard, level.Time);
+                striking = false;
             }
             if (level.Duel != null) DrawDuel(level.Duel);
             if (level.Coast?.Boss != null) DrawEncounter(level.Coast.Boss);
             if (level.Boss != null) RenderBoss(level.Boss);
             Draw(rider[level.Frame], level.RiderCenter, 190, 168 * Flight.RiderScale,
-                level.Invulnerable > 0 && Sin(level.Time * 34) > 0 ? new Color(1, 1, 1, .45f) : Color.white);
+                level.Feel.Flashes && level.Invulnerable > 0 && Sin(level.Time * 34) > 0 ? new Color(1, 1, 1, .45f) : Color.white);
             RenderFire(level);
             if (level.Chapter is 1 or 6) Embers(level);
             Draw(pivot, level.Saddle, 26, 26);

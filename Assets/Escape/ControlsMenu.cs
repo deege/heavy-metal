@@ -11,7 +11,27 @@ namespace WingRiot
         internal bool Listening { get; private set; }
         internal int Row { get; private set; }
         internal string Feedback { get; private set; }
-        internal static int ResetRow => FlightBindings.Labels.Length;
+        internal static int EffectsRow => FlightBindings.Labels.Length;
+        internal static int ResetRow => EffectsRow + 3;
+        const string Options = "WingRiot.Effects";
+        readonly string[] effects = { "SHAKE", "FLASHES", "VIBRATION" };
+        int disabled = PlayerPrefs.GetInt(Options);
+
+        internal string EffectLabel(int index) => effects[index] + ((disabled & (1 << index)) == 0 ? "  ON" : "  OFF");
+
+        internal void Toggle(int index)
+        {
+            disabled ^= 1 << index;
+            PlayerPrefs.SetInt(Options, disabled);
+            PlayerPrefs.Save();
+        }
+
+        internal void Apply(FlightFeedback feel)
+        {
+            feel.Shake = (disabled & 1) == 0;
+            feel.Flashes = (disabled & 2) == 0;
+            feel.Vibration = (disabled & 4) == 0;
+        }
         internal static int DoneRow => ResetRow + 1;
         internal static int ExitRow => DoneRow + 1;
         bool stickHeld;
@@ -75,10 +95,13 @@ namespace WingRiot
             if (keys?.enterKey.wasPressedThisFrame == true || pad?.buttonSouth.wasPressedThisFrame == true)
             {
                 Feedback = null;
-                if (Row < ResetRow) Listening = true;
+                if (Row < EffectsRow) Listening = true;
+                else if (Row < ResetRow) Toggle(Row - EffectsRow);
                 else if (Row == ResetRow)
                 {
                     Map = new FlightBindings();
+                    disabled = 0;
+                    PlayerPrefs.SetInt(Options, 0);
                     Save();
                 }
                 else
