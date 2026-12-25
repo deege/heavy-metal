@@ -8,7 +8,8 @@ namespace WingRiot
     {
         internal static readonly Rect Chapter = new(16, 452, 438, 84);
         internal static readonly Rect Mode = new(16, 548, 438, 84);
-        internal static readonly Rect Start = new(16, 644, 438, 84);
+        internal static readonly Rect Start = new(16, 644, 224, 84);
+        internal static readonly Rect Settings = new(252, 644, 202, 84);
         internal static readonly Rect Continue = new(405, 457, 470, 94);
         internal static readonly Rect Menu = new(485, 576, 310, 84);
         internal static readonly Rect Resume = new(275, 603, 350, 94);
@@ -90,6 +91,7 @@ namespace WingRiot
             }
             else if (run.Page == Page.Cover)
             {
+                if (Settings.Contains(point)) controls.Show();
                 if (Chapter.Contains(point)) run.Select(point.x < Chapter.center.x ? -1 : 1);
                 if (Mode.Contains(point)) run.SelectDifficulty(point.x < Mode.center.x ? -1 : 1);
                 Confirm = Start.Contains(point);

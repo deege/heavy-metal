@@ -14,7 +14,7 @@ namespace WingRiot
         internal static int EffectsRow => FlightBindings.Labels.Length;
         internal static int ResetRow => EffectsRow + 3;
         const string Options = "WingRiot.Effects";
-        readonly string[] effects = { "SHAKE", "FLASHES", "VIBRATION" };
+        readonly string[] effects = { "SCREEN SHAKE", "FLASHES", "VIBRATION" };
         int disabled = PlayerPrefs.GetInt(Options);
 
         internal string EffectLabel(int index) => effects[index] + ((disabled & (1 << index)) == 0 ? "  ON" : "  OFF");

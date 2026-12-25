@@ -145,6 +145,7 @@ namespace WingRiot
                 TouchButton(TouchControls.Chapter, "<   " + run.Title + "   >", run.Title.Length > 22 ? 19 : 24);
                 TouchButton(TouchControls.Mode, "<   " + run.Mode.ToString().ToUpperInvariant() + "   >");
                 TouchButton(TouchControls.Start, "START", 30, true);
+                TouchButton(TouchControls.Settings, "SETTINGS", 24);
                 Label(235, 756, 19, "HOLD TO FIRE    /    DRAG TO STEER", Paper);
             }
             else if (run.Page == Page.Cover)
@@ -154,7 +155,7 @@ namespace WingRiot
                 Box(14, 619, 386, 39, Ink);
                 Label(207, 638, 18, "UP  /  DOWN     " + run.Mode.ToString().ToUpperInvariant(), Amber);
                 Label(207, 682, 19, confirm + "    START", Paper);
-                Label(207, 717, 17, (pad ? "TAB  /  Y" : "TAB") + "    CONTROLS", Amber);
+                Label(207, 717, 17, (pad ? "TAB  /  Y" : "TAB") + "    SETTINGS", Amber);
                 var map = controls.Map;
                 Label(215, 760, 15, map.Name(FlightBindings.Fire, pad) + " / " + map.Name(FlightBindings.Alternate, pad) + "    FIRE       " +
                     map.Name(FlightBindings.Bomb, pad) + "    BOMB", Paper);
@@ -205,14 +206,14 @@ namespace WingRiot
             Box(224, 42, 832, 6, Red);
             if (touch != null && Gamepad.current == null && Keyboard.current == null)
             {
-                Label(640, 196, 46, flight ? "PAUSED" : "FLIGHT CONTROLS", Paper);
+                Label(640, 196, 46, flight ? "PAUSED   /   SETTINGS" : "SETTINGS", Paper);
                 Label(640, 310, 28, "Hold anywhere to fire", Paper);
                 Label(640, 378, 28, "Drag your thumb to steer", Paper);
                 Label(640, 446, 28, "Tap BOMB to hit ground targets", Amber);
                 DrawTouchActions(flight);
                 return;
             }
-            Label(640, 95, 40, flight ? "PAUSED   /   CONTROLS" : "FLIGHT CONTROLS", Paper);
+            Label(640, 95, 40, flight ? "PAUSED   /   SETTINGS" : "SETTINGS", Paper);
             Label(640, 136, 16, "Arrows and left stick always move.    Tab or Start pauses in flight.", Paper);
             Label(400, 183, 16, "ACTION", Amber);
             Label(660, 183, 16, "KEYBOARD", Amber);

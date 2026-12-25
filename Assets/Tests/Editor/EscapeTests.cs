@@ -75,6 +75,32 @@ namespace WingRiot
                 touch.Read(screen, area, area, run, menu);
             }
 
+            Tap(TouchControls.Settings.center);
+            Assert.That(menu.Open, Is.True);
+            Assert.That(run.Page, Is.EqualTo(Page.Cover));
+            Assert.That(menu.EffectLabel(0), Does.StartWith("SCREEN SHAKE"));
+            const string effects = "WingRiot.Effects";
+            bool saved = PlayerPrefs.HasKey(effects);
+            int previous = PlayerPrefs.GetInt(effects);
+            try
+            {
+                var before = new FlightFeedback();
+                menu.Apply(before);
+                Tap(TouchControls.Option(0).center);
+                var after = new FlightFeedback();
+                new ControlsMenu("").Apply(after);
+                Assert.That(after.Shake, Is.EqualTo(!before.Shake));
+                Assert.That(after.Flashes, Is.EqualTo(before.Flashes));
+                Assert.That(after.Vibration, Is.EqualTo(before.Vibration));
+            }
+            finally
+            {
+                if (saved) PlayerPrefs.SetInt(effects, previous);
+                else PlayerPrefs.DeleteKey(effects);
+                PlayerPrefs.Save();
+            }
+            Tap(TouchControls.Resume.center);
+            Assert.That(menu.Open, Is.False);
             Tap(TouchControls.Chapter.center + Vector2.right * 80);
             Tap(TouchControls.Mode.center - Vector2.right * 80);
             Assert.That(run.Chapter, Is.EqualTo(2));

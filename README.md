@@ -20,14 +20,14 @@ On iPhone, turn to landscape. Tap either side of the chapter and difficulty rows
 | Fire (hold) | Space or Z | South (A/Cross) or right trigger |
 | Bomb ground targets | X | East (B/Circle) |
 | Confirm / retry | Enter or Space | South or Start |
-| Controls on title / pause in flight | Tab | Y on title / Start in flight |
+| Settings on title / pause in flight | Tab | Y on title / Start in flight |
 | Return to menu from flight | Esc | Start → End Flight |
 
-Controller X starts unassigned. In Controls, select a row with up/down, press Enter or A, then press the new key or button. Conflicting bindings swap and changes save locally. Esc or Start cancels or closes. Arrows, left stick and menu shortcuts stay available. Use Restore Defaults to reset.
+Controller X starts unassigned. In Settings, select a row with up/down, press Enter or A, then press the new key or button. Conflicting bindings swap and changes save locally. Esc or Start cancels or closes. Arrows, left stick and menu shortcuts stay available. Use Restore Defaults to reset.
 
 Collect the green winged gems to upgrade the sword from Blade to Crown in five steps. From Fork onward, every third shot adds short-range shards. Fly closer to land more hits. The HUD shows the current shot and stage. Each damaging hit costs one stage, down to Blade. Continue after a clear to keep your remaining power. Retrying or starting from the menu resets the sword to Blade.
 
-Controls and Pause let you toggle shake, flashes and vibration. Disabling flashes also hides comic impact and milestone effects.
+Open Settings on the title screen or pause in flight to toggle Screen Shake, Flashes and Vibration. Each choice saves automatically. Disabling flashes also hides comic impact and milestone effects.
 
 Graze enemy shots near the saddle for 25 points each. Every five grazes raise the graze multiplier by one, up to ×5. Damage or a 2.5-second gap ends the chain.
 
