@@ -328,8 +328,7 @@ namespace WingRiot
             {
                 Box(398, 4, 484, 43, Ink);
                 Label(553, 20, duel is CounterweightDuel ? 15 : 19, duel.Name, Paper);
-                Box(415, 34, 450, 7, Color.black);
-                Box(415, 34, 450f * duel.Health / duel.Maximum, 7, Red);
+                BossPlate(level, duel.Name);
                 Label(796, 20, 16, duel.Cue, Amber);
                 return;
             }
@@ -337,19 +336,48 @@ namespace WingRiot
             {
                 Box(398, 4, 484, 43, Ink);
                 Label(553, 20, 19, sea.Queen ? "ABYSSAL QUEEN" : "STORM FLAGSHIP", Paper);
-                Box(415, 34, 450, 7, Color.black);
-                Box(415, 34, 450f * sea.Health / sea.Maximum, 7, Red);
+                BossPlate(level, sea.Queen ? "ABYSSAL QUEEN" : "STORM FLAGSHIP");
                 Label(796, 20, 16, sea.Cue, Amber);
                 return;
             }
             if (boss == null) return;
             Box(398, 4, 484, 43, Ink);
             Label(553, 20, 19, boss.Gate ? "GATEKEEPER" : "SEARCHLIGHT SENTRY", Paper);
-            Box(415, 34, 450, 7, Color.black);
-            Box(415, 34, 450f * boss.Health / boss.MaxHealth, 7, Red);
+            BossPlate(level, boss.Gate ? "GATEKEEPER" : "SEARCHLIGHT SENTRY");
             string cue = boss.Warning ? (boss.Clock < Searchlights.Lock ? "SWEEP" : "LOCKED") :
                 boss.Gate && boss.Open ? "WINCH OPEN" : "VOLLEY";
             Label(796, 20, 16, cue, Amber);
+        }
+
+        void BossPlate(Flight f, string title)
+        {
+            var fx = f.Feel;
+            Box(415, 34, 450, 7, Color.black);
+            Box(415, 34, 450 * fx.TrailingHealth, 7, Amber);
+            Box(415, 34, 450 * fx.Health, 7, Red);
+            float t = f.Time - fx.Arrival;
+            if (t >= 1.72f) return;
+            float x = Mathf.Lerp(-245, 215, Mathf.SmoothStep(0, 1, Mathf.Min(t, 1.72f - t) * 4));
+            const float y = 202;
+            if (f.Saddle.x < -154 && Mathf.Abs(f.Saddle.y - (800 - y)) < 110) return;
+            foreach (var bullet in f.Bullets)
+                if (bullet.Position.x < -165 && Mathf.Abs(bullet.Position.y - (800 - y)) < 95) return;
+            Box(x - 197, y - 34, 400, 68, Red);
+            Box(x - 208, y - 30, 404, 60, Ink);
+            Box(x - 204, y - 28, 392, 2, Paper);
+            Box(x - 191, y + 25, 389, 2, Amber);
+            if (view.Portrait is Sprite image)
+            {
+                var uv = image.rect;
+                var tex = image.texture;
+                float w = Mathf.Min(86, 67 * uv.width / uv.height);
+                float h = w * uv.height / uv.width;
+                GUI.DrawTextureWithTexCoords(new Rect(x - 156 - w/2, y - h/2, w, h), tex,
+                    new Rect(uv.x / tex.width, uv.y / tex.height, uv.width / tex.width, uv.height / tex.height));
+            }
+            int size = Mathf.Min(25, 425 / title.Length);
+            Label(x + 39, y + 3, size, title, new Color(.38f,.46f,.61f));
+            Label(x + 39, y, size, title, Paper);
         }
 
         void TouchButton(Rect rect, string title, int size = 25, bool active = false)

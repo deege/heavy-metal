@@ -17,6 +17,7 @@ namespace WingRiot
         readonly System.Action<AudioClip, float> play;
         readonly AudioClip[] blades = new AudioClip[Flight.MaxPower + 1];
         readonly AudioClip[] charges = new AudioClip[Flight.MaxPower];
+        readonly AudioClip arrival = Clip("Arrival");
         readonly AudioClip wing = Clip("Wingbeat"), graze = Clip("Graze");
         readonly AudioClip fracture = Clip("Fracture");
         readonly AudioClip dart = Clip("Dart"), hex = Clip("Hex"), cannon = Clip("Cannon"), volley = Clip("Salvo");
@@ -65,6 +66,7 @@ namespace WingRiot
                 if (page == Page.Flight)
                 {
                     ambience.clip = Clip(Locations[run.Chapter - 1]);
+                    ambience.volume = .19f;
                     ambience.Play();
                     life = 4;
                     toll = breakups = 0;
@@ -97,6 +99,20 @@ namespace WingRiot
         /// <summary>Consume each visual event once, including delayed wrecks and hits between render frames.</summary>
         void Combat(Flight level)
         {
+            var fx = level.Feel;
+            if (fx.Arrival > heardThrough) play(arrival, .42f);
+            if (fx.Break > heardThrough) play(fracture, .4f);
+            float age = level.Time - fx.Victory;
+            if (fx.Explodes && age >= FlightFeedback.Detonation && fx.Victory + FlightFeedback.Detonation > heardThrough)
+                play(blast, .55f);
+            bool quiet = fx.Explodes && age is >= .87f and < 1.06f;
+            ambience.volume = .19f * (!fx.Explodes || age < .87f ? 1 : InverseLerp(1.06f, 1.37f, age));
+            if (quiet)
+            {
+                if (heardThrough < fx.Victory + .87f) source.Stop();
+                heardThrough = level.Time;
+                return;
+            }
             // The rush peaks 0.32s into the take, at the downstroke.
             const float beats = (float)Flight.RiderFps / Flight.WingbeatFrames;
             if (Repeat(level.Time * beats, 1) < .18f && FloorToInt(level.Time * beats) > FloorToInt(heardThrough * beats) &&

@@ -32,6 +32,52 @@ namespace WingRiot
             return run.Level;
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void BossDamageAndDestructionFollowTheEncounterClock(bool final)
+        {
+            var f = Start(1);
+            var fx = f.Feel;
+            fx.Vibration = false;
+            f.Boss = new Searchlights(final);
+            f.Time = .1f;
+            fx.Observe(f);
+            audio.Play(run, false);
+            Assert.That(cues, Does.Contain("Arrival"));
+            f.Boss.Health = f.Boss.MaxHealth / 2;
+            f.Time += .05f;
+            fx.Observe(f);
+            audio.Play(run, false);
+            Assert.That(fx.TrailingHealth, Is.GreaterThan(fx.Health));
+            Assert.That(cues, Does.Contain("Fracture"));
+            f.Boss = null;
+            f.Time += .05f;
+            fx.Observe(f);
+            Assert.That(fx.FrameTime(.02f), Is.Zero);
+            Assert.That(fx.FrameTime(.1f), Is.InRange(.01f, .075f));
+            f.Time += .59f;
+            fx.Observe(f);
+            audio.Play(run, false);
+            Assert.That(cues, Does.Contain("Blast"));
+            f.Time += .3f;
+            fx.Observe(f);
+            Assert.That(fx.FrameTime(.1f), Is.EqualTo(.1f).Within(.0001f));
+        }
+
+        [Test]
+        public void PursuerRetreatIsNotAnExplosion()
+        {
+            var f = Start(5);
+            f.Feel.Vibration = false;
+            f.Duel = new Pursuit();
+            f.Feel.Observe(f);
+            f.Duel = null;
+            f.Time = 1;
+            f.Feel.Observe(f);
+            Assert.That(f.Feel.Victory, Is.EqualTo(1));
+            Assert.That(f.Feel.Explodes, Is.False);
+        }
+
         [Test]
         public void NearMissRewardsOncePerCoreAndChordsShareOneCue()
         {

@@ -5,7 +5,7 @@ using static UnityEngine.Mathf;
 namespace WingRiot
 {
     /// <summary>Impact timing belongs to the presentation. Physics always advances in whole 120 Hz ticks.</summary>
-    internal sealed class FlightFeedback
+    internal sealed partial class FlightFeedback
     {
         internal bool Shake = true, Flashes = true, Vibration = true;
         internal float Stop { get; private set; }
@@ -48,7 +48,8 @@ namespace WingRiot
         {
             float hold = Min(dt, Stop);
             Stop -= hold;
-            return dt - hold;
+            float age = through - Victory;
+            return (dt - hold) * Lerp(Final ? .48f : .68f, 1, InverseLerp(.24f, .62f, age));
         }
 
         internal Vector2 Kick(float time)
@@ -70,6 +71,7 @@ namespace WingRiot
         internal void Observe(Flight f)
         {
             if (motor != null && Time.unscaledTime >= motorEnd) Silence();
+            ObserveBoss(f);
             float force = 0;
             Vector2 at = default;
             foreach (var spark in f.Sparks)
@@ -88,12 +90,17 @@ namespace WingRiot
                 force = power;
                 at = ground ? f.Ground.OnScreen(w.position) : w.position;
             }
+            if (Explodes && Victory + Detonation > through && Victory + Detonation <= f.Time)
+            {
+                force = 1;
+                at = Core;
+            }
             if (f.Life < life) { force = 1; at = f.Saddle; }
             if (force > 0)
             {
-                if (force >= .8f && f.Time >= nextStop)
+                if (force >= .8f && f.Time >= nextStop && f.Time - Victory > 1.06f)
                 {
-                    Stop = .034f;
+                    Stop = Max(Stop, .034f);
                     nextStop = f.Time + .35f;
                 }
                 if (force >= Strength || f.Time - began > .12f)

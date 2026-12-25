@@ -232,6 +232,9 @@ namespace WingRiot
         void Draw(Sprite image, Vector2 p, float w, float h, Color? tint = null, float angle = 0,
             Material light = null)
         {
+            if (recording && !tint.HasValue && light == null && image != halo && image != ring &&
+                image != flash && image != beam && Abs(w * h) > Abs(figure.W * figure.H))
+                figure = new Silhouette { Image = image, Point = p, W = w, H = h, Angle = angle };
             if (used == pool.Count)
             {
                 var obj = new GameObject("Ink");
@@ -423,11 +426,14 @@ namespace WingRiot
                 if (boss.Gate) ProjectLight(boss, -1, projections[1]);
             }
             LightWeaponFire(level);
+            EncounterBackdrop(level);
             DrawWrecks(level);
             if (level.Aviary?.Released > 0) ReleaseBats(level);
             FlightWake(level);
             foreach (var guard in level.Guards)
             {
+                figure = default;
+                recording = !level.Feel.Fighting && survivors < fleeing.Length && !guard.Surface && guard.Type != Machine.Tower;
                 striking = level.Feel.Flashes && guard.Hit is > .028f and <= .06f;
                 if (level.Cavern != null) DrawRoostFlier(guard);
                 else if (level.Fortress != null) DrawPatrol(guard);
@@ -442,11 +448,28 @@ namespace WingRiot
                 else if (guard.Type is Machine.Whelp or Machine.Chorister or Machine.Cantor) DrawReinforcement(guard);
                 else if (level.Coast == null || guard.SharedFlier) DrawGuard(guard, level.Chapter);
                 else if (!guard.Surface) SeaGuard(guard, level.Time);
-                striking = false;
+                if (recording && figure.Image != null) fleeing[survivors++] = figure;
+                striking = recording = false;
             }
+            figure = default;
+            float entry = level.Time - level.Feel.Arrival;
+            recording = level.Feel.Fighting && (entry < 1.8f || Portrait == null);
+            int first = used;
             if (level.Duel != null) DrawDuel(level.Duel);
             if (level.Coast?.Boss != null) DrawEncounter(level.Coast.Boss);
             if (level.Boss != null) RenderBoss(level.Boss);
+            recording = false;
+            if (entry < .43f && figure.Image != null)
+            {
+                // Sweep a silhouette ahead of the painted body, keeping attack cues at full opacity.
+                float shade = SmoothStep(1, 0, entry / .43f);
+                for (int i = first; i < used; i++)
+                    if (pool[i].sprite == figure.Image && pool[i].color == Color.white)
+                        pool[i].color = Color.Lerp(Color.white, new Color(.14f,.11f,.18f), shade);
+                var p = figure.Point + Vector2.down * (190 * shade);
+                Draw(figure.Image, p, figure.W * 1.14f, figure.H * 1.14f, new Color(0,0,0,.41f * shade), figure.Angle);
+            }
+            BossWear(level);
             Draw(rider[level.Frame], level.RiderCenter, 190, 168 * Flight.RiderScale,
                 level.Feel.Flashes && level.Invulnerable > 0 && Sin(level.Time * 34) > 0 ? new Color(1, 1, 1, .45f) : Color.white);
             RiderMotion(level);
