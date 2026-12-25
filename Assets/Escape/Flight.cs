@@ -101,6 +101,12 @@ namespace WingRiot
         internal const int WingbeatFrames = 16, RiderFrames = 3 * WingbeatFrames, RiderFps = 28;
         internal int Frame => bank * WingbeatFrames + (int)(Time * RiderFps) % WingbeatFrames;
         internal int Life = 4, Score;
+        internal const float ChainWindow = 2.5f;
+        internal int Chain { get; private set; }
+        internal int Multiplier => Min(5, 1 + Chain / 5);
+        internal float LastGraze { get; private set; } = -10;
+        internal readonly (Vector2 point, Vector2 direction, float born)[] Glints = new (Vector2, Vector2, float)[6];
+        int glint;
         internal readonly FlightFeedback Feel = new();
         internal float Time, Invulnerable;
         internal float LastShotAt { get; private set; } = -1;
@@ -223,7 +229,7 @@ namespace WingRiot
             internal Vector2 Velocity;
             readonly float turn;
             internal float Fuse, Gravity, Weave, Drift, TurnDuration, Recall;
-            internal bool Ricochet;
+            internal bool Ricochet, Grazed;
             internal float Age { get; private set; }
             internal readonly Ammo Style;
             internal readonly Vector2 Origin;
@@ -262,7 +268,7 @@ namespace WingRiot
                 this.turn = turn;
                 TurnDuration = float.PositiveInfinity;
                 launch = Age = Fuse = Gravity = Weave = Drift = Recall = 0;
-                Ricochet = false;
+                Grazed = Ricochet = false;
             }
 
             internal void Advance()
@@ -475,6 +481,8 @@ namespace WingRiot
             if (Life == 0) return;
             Time += Step;
             Invulnerable -= Step;
+            if (Time - LastGraze > ChainWindow) Chain = 0;
+            var oldSeat = Saddle;
             // Let the last explosion finish before the clear panel, with combat stopped.
             while (Muzzles.Count > 0 && Time - Muzzles[0].born > MuzzleLifetime) Muzzles.RemoveAt(0);
             while (Sparks.Count > 0 && Time - Sparks[0].born > .32f) Sparks.RemoveAt(0);
@@ -537,6 +545,7 @@ namespace WingRiot
             for (int i = Bullets.Count - 1; i >= 0; --i)
             {
                 var bullet = Bullets[i];
+                var previous = bullet.Position - oldSeat;
                 bullet.Advance();
                 Vector2 position = bullet.Position;
                 if (Touches(position, bullet.Radius))
@@ -556,7 +565,21 @@ namespace WingRiot
                 }
                 else if (position.y < -Max(15, bullet.Radius) || Abs(position.x) > HalfWidth + Max(15, bullet.Radius) || position.y > 820)
                     Bullets.RemoveAt(i);
-                else Bullets[i] = bullet;
+                else
+                {
+                    // Count only a receding core, once even if it returns or ricochets.
+                    if (!bullet.Grazed && Invulnerable <= 0 && Touches(position, bullet.Radius + 12)
+                        && (position - Saddle).sqrMagnitude > previous.sqrMagnitude)
+                    {
+                        bullet.Grazed = true;
+                        LastGraze = Time;
+                        Chain++;
+                        Score += 25 * Multiplier;
+                        var edge = position + (Saddle - position).normalized * bullet.Radius;
+                        Glints[glint++ % Glints.Length] = (edge, (position - Saddle - previous).normalized, Time);
+                    }
+                    Bullets[i] = bullet;
+                }
             }
         }
 
@@ -567,6 +590,7 @@ namespace WingRiot
         {
             if (Invulnerable > 0 || Cleared) return;
             Life--;
+            Chain = 0;
             if (Power > 0) ChangePower(-1);
             Invulnerable = 1.55f;
             Sparks.Add((Saddle, Time, 56, Ammo.Ember));

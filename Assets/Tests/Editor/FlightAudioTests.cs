@@ -33,6 +33,40 @@ namespace WingRiot
         }
 
         [Test]
+        public void NearMissRewardsOncePerCoreAndChordsShareOneCue()
+        {
+            var f = Start(1);
+            for (int i = 0; i < 5; i++)
+                f.Bullets.Add(new Flight.Bullet(f.Saddle + Vector2.right * 18, Vector2.down * 180, Ammo.Ember));
+            for (int i = 0; i < 4; i++)
+            {
+                f.Tick(Vector2.zero, false);
+                audio.Play(run, false);
+            }
+            Assert.That(cues, Is.EqualTo(new[] { "Graze" }));
+            Assert.That(f.Score, Is.EqualTo(150));
+            Assert.That(f.Chain, Is.EqualTo(5));
+            Assert.That(f.Bullets.Count, Is.EqualTo(5));
+            Assert.That(f.Life, Is.EqualTo(4));
+            Assert.That(f.Power, Is.Zero);
+            f.Time += Flight.ChainWindow;
+            f.Tick(Vector2.zero, false);
+            Assert.That(f.Chain, Is.Zero);
+        }
+
+        [Test]
+        public void DirectHitAndInvinciblePassCannotScore()
+        {
+            var f = Start(1);
+            f.Bullets.Add(new Flight.Bullet(f.Saddle + Vector2.up * 21, Vector2.down * 180, Ammo.Ember));
+            for (int i = 0; i < 10; i++) f.Tick(Vector2.zero, false);
+            f.Bullets.Add(new Flight.Bullet(f.Saddle + Vector2.right * 18, Vector2.down * 180, Ammo.Ember));
+            f.Tick(Vector2.zero, false);
+            Assert.That(f.Life, Is.EqualTo(3));
+            Assert.That(f.Score, Is.Zero);
+        }
+
+        [Test]
         public void WingbeatPlaysOnceAtTheStrokeBoundary()
         {
             var level = Start(1);

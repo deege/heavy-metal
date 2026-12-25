@@ -269,6 +269,17 @@ namespace WingRiot
 
         void RenderFire(Flight level)
         {
+            foreach (var g in level.Glints)
+            {
+                float t = (level.Time - g.born) / .19f;
+                if (g.born <= 0 || t >= 1) continue;
+                var p = g.point + g.direction * (38 * t);
+                var normal = Vector2.Perpendicular(g.direction);
+                var tint = new Color(.19f, 1, 1, 1 - t);
+                Stroke(g.point, p + g.direction * 9, 4, tint);
+                Stroke(p - normal * 9, p + normal * 9, 3, tint);
+                Draw(halo, p, 28, 28, tint);
+            }
             RenderBomb(level.Ground);
             SwordEnergy(level);
             if (level.Gem is Vector2 gemPosition)

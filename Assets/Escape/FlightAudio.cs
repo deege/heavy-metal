@@ -17,7 +17,7 @@ namespace WingRiot
         readonly System.Action<AudioClip, float> play;
         readonly AudioClip[] blades = new AudioClip[Flight.MaxPower + 1];
         readonly AudioClip[] charges = new AudioClip[Flight.MaxPower];
-        readonly AudioClip wing = Clip("Wingbeat");
+        readonly AudioClip wing = Clip("Wingbeat"), graze = Clip("Graze");
         readonly AudioClip fracture = Clip("Fracture");
         readonly AudioClip dart = Clip("Dart"), hex = Clip("Hex"), cannon = Clip("Cannon"), volley = Clip("Salvo");
         readonly AudioClip drop = Clip("Drop"), blast = Clip("Blast"), splash = Clip("Splash"), powder = Clip("Powder");
@@ -29,7 +29,7 @@ namespace WingRiot
         readonly AudioClip bell = Chime();
         readonly AudioClip peal = Tone("Cathedral", 1.35f, 115, 35, .11f);
         int toll, life, breakups;
-        float clock, heardThrough, nextImpact, nextVolley, nextSalvo;
+        float nextGraze, clock, heardThrough, nextImpact, nextVolley, nextSalvo;
         bool striking, reversing, paused;
         bool? lastBossFinal;
         Page page;
@@ -68,7 +68,7 @@ namespace WingRiot
                     ambience.Play();
                     life = 4;
                     toll = breakups = 0;
-                    heardThrough = clock = nextImpact = nextVolley = nextSalvo = 0;
+                    nextGraze = heardThrough = clock = nextImpact = nextVolley = nextSalvo = 0;
                     striking = reversing = false;
                     lastBossFinal = null;
                 }
@@ -102,6 +102,11 @@ namespace WingRiot
             if (Repeat(level.Time * beats, 1) < .18f && FloorToInt(level.Time * beats) > FloorToInt(heardThrough * beats) &&
                 (FloorToInt(level.Time * beats) % 3 == 1 || level.Feel.Turn > .65f))
                 play(wing, .16f + .1f * level.Feel.Turn);
+            if (level.LastGraze > heardThrough && level.Time >= nextGraze && level.Chain > 0)
+            {
+                play(graze, .11f);
+                nextGraze = level.Time + .13f;
+            }
             if (level.PowerChangedAt > heardThrough)
                 play(level.PowerDropped ? fracture : charges[level.Power - 1], level.PowerDropped ? .28f : .36f);
             if (level.LastShotAt > heardThrough) play(blades[level.Power], level.ChargedShot ? .21f : .105f);

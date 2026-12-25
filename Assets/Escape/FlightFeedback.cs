@@ -11,7 +11,7 @@ namespace WingRiot
         internal float Stop { get; private set; }
         internal float Strength { get; private set; }
         internal Vector2 Origin { get; private set; }
-        float through, began, nextStop, motorEnd;
+        float through, began, nextStop, motorEnd, nextTap;
         int life = 4;
         Gamepad motor;
 
@@ -105,6 +105,8 @@ namespace WingRiot
                 if (force > .4f) Pulse(force, force == 1 ? .18f : .09f);
             }
             else if (f.PowerChangedAt > through && !f.PowerDropped) Pulse(.38f, .075f);
+            else if (f.LastGraze > through && f.Time >= nextTap && f.Chain > 0 && motor == null)
+                Pulse(.16f, .035f);
             through = f.Time;
             life = f.Life;
         }
@@ -118,6 +120,7 @@ namespace WingRiot
         void Pulse(float force, float duration)
         {
             if (!Vibration) return;
+            nextTap = through + Max(.13f, duration);
             Silence();
             motor = Gamepad.current;
             if (motor != null)

@@ -283,6 +283,12 @@ namespace WingRiot
             Box(1060, 21, 199, 80, Ink);
             Label(1159, 43, 15, "S C O R E", Amber);
             Label(1159, 72, 28, level.Score.ToString("D6"), Paper);
+            if (level.Chain > 0)
+            {
+                Box(1060, 152, 199, 35, Ink);
+                Label(1159, 168, 16, $"GRAZE   {level.Chain}    ×{level.Multiplier}", Color.cyan);
+                Box(1060, 184, 199 * (1 - (level.Time - level.LastGraze) / Flight.ChainWindow), 3, Color.cyan);
+            }
             if (level.Chapter >= 6)
             {
                 Box(1060, 104, 199, 38, Ink);
