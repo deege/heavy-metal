@@ -20,6 +20,30 @@ namespace WingRiot
         static extern void WingImpact(int weight, float strength);
 #endif
 
+        internal readonly (Vector2 left, Vector2 right, Vector2 center, float born)[] Wake = new (Vector2, Vector2, Vector2, float)[8];
+        internal int Head { get; private set; }
+        internal Vector2 Lean { get; private set; }
+        internal float Turn { get; private set; }
+        Vector2 lastSeat, motion;
+        int samples;
+
+        /// <summary>Sample the actual bank and stroke at 40 Hz, independently of the display refresh rate.</summary>
+        internal void SampleFlight(Flight f)
+        {
+            if (samples > 0)
+            {
+                var velocity = (f.Saddle - lastSeat) / (330 * Flight.Step);
+                var impulse = velocity - motion;
+                Lean = Vector2.Lerp(Lean, velocity + impulse * 1.7f, .12f);
+                Turn = Max(Turn - Flight.Step * 3, Clamp01(Abs(impulse.x)));
+                motion = Vector2.Lerp(motion, velocity, .18f);
+            }
+            lastSeat = f.Saddle;
+            if (samples++ % 3 != 0) return;
+            Head = (Head + 1) % Wake.Length;
+            Wake[Head] = (f.Wingtip(-1), f.Wingtip(1), f.RiderCenter, f.Time);
+        }
+
         internal float FrameTime(float dt)
         {
             float hold = Min(dt, Stop);

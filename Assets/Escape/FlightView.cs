@@ -425,7 +425,7 @@ namespace WingRiot
             LightWeaponFire(level);
             DrawWrecks(level);
             if (level.Aviary?.Released > 0) ReleaseBats(level);
-            Draw(rider[level.Frame], level.RiderCenter + new Vector2(22, -42), 166, 120, new Color(0, 0, 0, .54f));
+            FlightWake(level);
             foreach (var guard in level.Guards)
             {
                 striking = level.Feel.Flashes && guard.Hit is > .028f and <= .06f;
@@ -449,6 +449,7 @@ namespace WingRiot
             if (level.Boss != null) RenderBoss(level.Boss);
             Draw(rider[level.Frame], level.RiderCenter, 190, 168 * Flight.RiderScale,
                 level.Feel.Flashes && level.Invulnerable > 0 && Sin(level.Time * 34) > 0 ? new Color(1, 1, 1, .45f) : Color.white);
+            RiderMotion(level);
             RenderFire(level);
             if (level.Chapter is 1 or 6) Embers(level);
             Draw(pivot, level.Saddle, 26, 26);

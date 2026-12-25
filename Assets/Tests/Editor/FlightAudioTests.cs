@@ -32,6 +32,16 @@ namespace WingRiot
             return run.Level;
         }
 
+        [Test]
+        public void WingbeatPlaysOnceAtTheStrokeBoundary()
+        {
+            var level = Start(1);
+            level.Time = .58f;
+            audio.Play(run, false);
+            audio.Play(run, false);
+            CollectionAssert.AreEqual(new[] { "Wingbeat" }, cues);
+        }
+
         /// <summary>A miss still has a release and a detonation. A score increment alone has neither.</summary>
         [TestCase(1, "Blast")]
         [TestCase(4, "Splash")]

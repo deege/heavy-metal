@@ -507,6 +507,7 @@ namespace WingRiot
             Saddle.y = Clamp(Saddle.y, 60, 516);
             Parallax = Vector2.Lerp(Parallax, new Vector2(Saddle.x, Saddle.y - 124) * .075f, Step * 5);
             bank = Abs(move.x) < .25f ? 0 : move.x > 0 ? 2 : 1;
+            Feel.SampleFlight(this);
             if (Duel != null) Duel.Tick(this);
             else if (Cavern != null) Cavern.Advance(this, ++routeTicks, TickRate);
             else if (Fortress != null) Fortress.Advance(this, ++routeTicks, TickRate);

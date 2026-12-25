@@ -6,6 +6,19 @@ namespace WingRiot
     internal sealed class FeedbackTests
     {
         [Test]
+        public void ReversalLeavesBothWingtipsBehindAndKeepsTheBladeAligned()
+        {
+            var f = new Flight();
+            for (int i = 0; i < 24; i++) f.Tick(Vector2.right, false);
+            f.Tick(Vector2.left, true);
+            Assert.That(f.Feel.Turn, Is.EqualTo(1));
+            var current = f.Feel.Wake[f.Feel.Head];
+            Assert.That(current.left, Is.EqualTo(f.Wingtip(-1)));
+            Assert.That(current.right, Is.EqualTo(f.Wingtip(1)));
+            Assert.That(f.Shots[0].Position, Is.EqualTo(f.RiderCenter + Flight.Blade));
+        }
+
+        [Test]
         public void OnlyFirstVolleyAfterPickupIsCharged()
         {
             var f = new Flight();
