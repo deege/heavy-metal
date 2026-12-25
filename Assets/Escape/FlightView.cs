@@ -157,6 +157,7 @@ namespace WingRiot
             UnityEngine.Object.Destroy(gem);
             UnityEngine.Object.Destroy(comic);
             UnityEngine.Object.Destroy(scenery);
+            foreach (var material in structures.Values) UnityEngine.Object.Destroy(material);
             UnityEngine.Object.Destroy(clouds);
             UnityEngine.Object.Destroy(canal);
             UnityEngine.Object.Destroy(spill);
@@ -279,7 +280,7 @@ namespace WingRiot
                 if (!depot.Wrecked)
                     Draw(halo, p + new Vector2(4, -29), 145, 38, new Color(0, 0, 0, .9f));
                 int fuse = (int)(level.Time * 16 + depot.World.y * .037f) % kegs.Length;
-                Draw(depot.Wrecked ? art["Crater"] : kegs[fuse], p, 98, 84);
+                DrawStructure(depot.Wrecked ? art["Crater"] : kegs[fuse], p, 98, 84);
                 if (depot.Wrecked) BurningDepot(p, level.Time - depot.Ignited);
             }
             foreach (var bridge in ground.Bridges) DrawPatrol(bridge, level.Time);

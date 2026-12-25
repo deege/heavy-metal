@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using static UnityEngine.Mathf;
 
@@ -5,6 +6,7 @@ namespace WingRiot
 {
     internal sealed partial class FlightView
     {
+        readonly Dictionary<Texture2D, Material> structures = new();
         readonly Sprite[] colony = new Sprite[6];
         readonly Sprite[] patrol = new Sprite[24];
         readonly Sprite[] drive = new Sprite[12];
@@ -86,6 +88,18 @@ namespace WingRiot
             }
         }
 
+        /// <summary>Keep each prison texture bound to its own material when Metal batches scenery beside mist and explosions.</summary>
+        void DrawStructure(Sprite image, Vector2 p, float w, float h, Color? tint = null, float angle = 0)
+        {
+            var texture = image.texture;
+            if (!structures.TryGetValue(texture, out var material))
+            {
+                material = new Material(spriteMaterial) { mainTexture = texture };
+                structures.Add(texture, material);
+            }
+            Draw(image, p, w, h, tint, angle, material);
+        }
+
         void Architecture(Flight level)
         {
             casters[0] = casters[1] = casters[2] = Vector4.zero;
@@ -104,26 +118,28 @@ namespace WingRiot
             for (int side = -1; side <= 1; side += 2)
             {
                 var anchor = new Vector2(side * 552, y - side * 148);
-                Draw(art["Cantilever"], anchor + Vector2.right * (side * 45), side * 225, 138, new Color(.73f, .76f, .88f));
+                DrawStructure(art["Cantilever"], anchor + Vector2.right * (side * 45), side * 225, 138, new Color(.73f, .76f, .88f));
             }
         }
 
         void Footbridge(BridgePatrol bridge, float time, int caster)
         {
             Vector2 center = bridge.Center;
-            if (center.y < -200 || center.y > 1070) return;
-            float angle = bridge.Angle;
             Vector2 along = bridge.Along;
+            // Include the raised end of the sloped piers and the down-screen deck shadow.
+            float reach = 590 * Abs(along.y);
+            if (center.y < -182 - reach || center.y > 800 + 156 + 56 + reach) return;
+            float angle = bridge.Angle;
             casters[caster] = new Vector4(center.x, center.y, along.x / 1180, along.y / 1180);
             // Both abutments travel with the deck, including its parallax and slope.
             for (int side = -1; side <= 1; side += 2)
             {
                 Vector2 pier = center + along * (side * 587);
-                Draw(art["Bastion"], pier + new Vector2(-side * 17, -23), -side * 242, 363, new Color(0, 0, 0, .66f));
-                Draw(art["Bastion"], pier, -side * 242, 363, new Color(.73f, .76f, .86f));
+                DrawStructure(art["Bastion"], pier + new Vector2(-side * 17, -23), -side * 242, 363, new Color(0, 0, 0, .66f));
+                DrawStructure(art["Bastion"], pier, -side * 242, 363, new Color(.73f, .76f, .86f));
             }
-            Draw(art["Walkway"], center + new Vector2(18, -56), 1180, 312, new Color(0, 0, 0, .62f), angle);
-            Draw(art["Walkway"], center, 1180, 312, new Color(.79f, .8f, .86f), angle);
+            DrawStructure(art["Walkway"], center + new Vector2(18, -56), 1180, 312, new Color(0, 0, 0, .62f), angle);
+            DrawStructure(art["Walkway"], center, 1180, 312, new Color(.79f, .8f, .86f), angle);
             for (int side = -1; side <= 1; side += 2)
                 LampGlow(center + along * (side * 516) + bridge.Up * 48, 74, time);
         }
@@ -173,7 +189,7 @@ namespace WingRiot
             {
                 var p = center + direction * s;
                 if (Abs(p.y - 400) < 420 + length * .5f && Abs(p.x) < 660 + length * .5f)
-                    Draw(art["EscapeHoistChain"], p, width, length + 1, color, angle);
+                    DrawStructure(art["EscapeHoistChain"], p, width, length + 1, color, angle);
             }
             return new Vector4(center.x, center.y, direction.y / width, -direction.x / width);
         }
@@ -194,12 +210,12 @@ namespace WingRiot
             float swing = 1.33f * Sin(time * 2.3f);
             Vector2 down = new(Sin(swing * Deg2Rad), -Cos(swing * Deg2Rad));
             cage = axle + down * 520 + new Vector2(14, -72);
-            Draw(art["EscapeHoistChain"], axle + down * 130, 27, 261, null, swing);
-            Draw(art["EscapeHoistChain"], axle + down * 390, 27, 261, null, swing);
-            Draw(art["EscapeFlywheel"], axle, 132, 132, new Color(.49f, .49f, .61f), swing);
-            Draw(art["Cantilever"], axle + Vector2.right * 65, 325, 200, new Color(.72f, .77f, .86f));
-            Draw(art["EmptyCage"], cage + new Vector2(22, -23), 235, 235, new Color(0, 0, 0, .67f));
-            Draw(art["EmptyCage"], cage, 235, 235, new Color(.93f, .95f, 1));
+            DrawStructure(art["EscapeHoistChain"], axle + down * 130, 27, 261, null, swing);
+            DrawStructure(art["EscapeHoistChain"], axle + down * 390, 27, 261, null, swing);
+            DrawStructure(art["EscapeFlywheel"], axle, 132, 132, new Color(.49f, .49f, .61f), swing);
+            DrawStructure(art["Cantilever"], axle + Vector2.right * 65, 325, 200, new Color(.72f, .77f, .86f));
+            DrawStructure(art["EmptyCage"], cage + new Vector2(22, -23), 235, 235, new Color(0, 0, 0, .67f));
+            DrawStructure(art["EmptyCage"], cage, 235, 235, new Color(.93f, .95f, 1));
             LampGlow(cage + new Vector2(-80, -5), 56, time);
             LampGlow(cage + new Vector2(53, -5), 56, time);
         }

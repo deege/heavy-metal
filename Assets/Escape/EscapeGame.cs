@@ -68,7 +68,7 @@ namespace WingRiot
             }
             else pendingFire = pendingBomb = false;
             view.Render(run);
-            cues.Play(run);
+            cues.Play(run, controls.Open);
         }
 
         void Advance(Controls input, bool back, float dt)

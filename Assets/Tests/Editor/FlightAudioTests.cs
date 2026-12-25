@@ -1,0 +1,126 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace WingRiot
+{
+    internal sealed class FlightAudioTests
+    {
+        readonly List<string> cues = new();
+        GameObject listener;
+        FlightAudio audio;
+        Run run;
+
+        [SetUp]
+        public void SetUp()
+        {
+            cues.Clear();
+            listener = new GameObject("Flight audio");
+            audio = new FlightAudio(listener.AddComponent<AudioSource>(), (clip, _) => cues.Add(clip.name));
+            run = new Run();
+        }
+
+        [TearDown]
+        public void TearDown() => Object.DestroyImmediate(listener);
+
+        Flight Start(int chapter)
+        {
+            run.Select(chapter - 1);
+            run.Update(0, true, false);
+            run.Update(0, true, false);
+            audio.Play(run, false);
+            return run.Level;
+        }
+
+        /// <summary>A miss still has a release and a detonation. A score increment alone has neither.</summary>
+        [TestCase(1, "Blast")]
+        [TestCase(4, "Splash")]
+        public void BombMissSoundsOnce(int chapter, string impact)
+        {
+            var level = Start(chapter);
+            level.Saddle = new Vector2(-480, 135);
+            level.Tick(Vector2.zero, true, true);
+            audio.Play(run, false);
+            while (level.Ground.Remaining > 0) level.Tick(Vector2.zero, false);
+            Assert.That(level.Score, Is.Zero);
+            audio.Play(run, false);
+            level.Score += 250;
+            audio.Play(run, false);
+            CollectionAssert.AreEqual(new[] { "Blade1", "Drop", impact }, cues);
+        }
+
+        /// <summary>The drop, bomb spark and depot wreck produce a release and one powder blast.</summary>
+        [Test]
+        public void PowderKegReplacesTheOrdinaryBombImpact()
+        {
+            var level = Start(1);
+            level.Saddle = level.Ground.Depots[0].World - Vector2.up * 165;
+            level.Tick(Vector2.zero, false, true);
+            audio.Play(run, false);
+            while (level.Ground.Remaining > 0) level.Tick(Vector2.zero, false);
+            audio.Play(run, false);
+            Assert.That(level.Ground.Depots[0].Wrecked, Is.True);
+            CollectionAssert.AreEqual(new[] { "Drop", "Powder" }, cues);
+        }
+
+        /// <summary>Short flashes can expire before the next frame. Pause and retry must not replay old shots.</summary>
+        [Test]
+        public void ShotSurvivesSlowFrameAndRetryResetsTiming()
+        {
+            var level = Start(1);
+            level.Tick(Vector2.zero, true);
+            for (int tick = 0; tick < 9; tick++) level.Tick(Vector2.zero, false);
+            Assert.That(level.Flash, Is.LessThan(0));
+            audio.Play(run, false);
+            audio.Play(run, true);
+            audio.Play(run, false);
+            level.Life = 0;
+            run.Update(0, false, false);
+            audio.Play(run, false);
+            run.Update(0, true, false);
+            run.Level.Tick(Vector2.zero, true);
+            audio.Play(run, false);
+            CollectionAssert.AreEqual(new[] { "Blade1", "Damage", "Blade1" }, cues);
+        }
+
+        /// <summary>The delayed secondary blast is silent until its visible breakup begins.</summary>
+        [TestCase(true, "Cataclysm")]
+        [TestCase(false, "Collapse")]
+        public void BossBreakupFollowsVisualTiming(bool final, string blast)
+        {
+            var level = Start(1);
+            level.Boss = new Searchlights(final);
+            level.Time = 1;
+            level.Fan(Vector2.up * 500, 0, 6, .1f, 180, Ammo.Flare);
+            level.Fan(Vector2.up * 600, 0, 6, .1f, 180, Ammo.Flare);
+            audio.Play(run, false);
+            level.Boss = null;
+            level.Wrecks.Add((Vector2.zero, 1.1f, Machine.Sentry));
+            level.Wrecks.Add((Vector2.zero, 1.2f, Machine.Sentry));
+            level.Time = 1.1f;
+            audio.Play(run, false);
+            CollectionAssert.AreEqual(new[] { "Salvo", blast }, cues);
+            level.Time = 1.2f;
+            audio.Play(run, false);
+            audio.Play(run, false);
+            CollectionAssert.AreEqual(new[] { "Salvo", blast, "Shatter" }, cues);
+        }
+
+        /// <summary>Load every chapter through the normal menu flow and verify its stereo loop.</summary>
+        [Test]
+        public void EveryChapterHasDistinctAmbience()
+        {
+            var tracks = new HashSet<AudioClip>();
+            for (int i = 0; i < Run.Titles.Length; i++)
+            {
+                run = new Run();
+                Start(i + 1);
+                var loop = System.Array.Find(listener.GetComponents<AudioSource>(), s => s.loop);
+                Assert.That(loop.clip.channels, Is.EqualTo(2), Run.Titles[i]);
+                Assert.That(tracks.Add(loop.clip), Is.True, Run.Titles[i]);
+                run.Update(0, false, true);
+                audio.Play(run, false);
+            }
+        }
+    }
+}

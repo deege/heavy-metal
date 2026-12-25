@@ -101,7 +101,9 @@ namespace WingRiot
         internal const int WingbeatFrames = 16, RiderFrames = 3 * WingbeatFrames, RiderFps = 28;
         internal int Frame => bank * WingbeatFrames + (int)(Time * RiderFps) % WingbeatFrames;
         internal int Life = 4, Score;
-        internal float Time, Invulnerable, Flash;
+        internal float Time, Invulnerable;
+        internal float LastShotAt { get; private set; } = -1;
+        internal float Flash => .058f - (Time - LastShotAt);
         internal bool Cleared;
         internal Searchlights Boss;
         internal readonly DrownedCoast Coast;
@@ -447,7 +449,6 @@ namespace WingRiot
             if (Life == 0) return;
             Time += Step;
             Invulnerable -= Step;
-            Flash -= Step;
             // Let the last explosion finish before the clear panel, with combat stopped.
             while (Muzzles.Count > 0 && Time - Muzzles[0].born > MuzzleLifetime) Muzzles.RemoveAt(0);
             while (Sparks.Count > 0 && Time - Sparks[0].born > .32f) Sparks.RemoveAt(0);
@@ -503,7 +504,7 @@ namespace WingRiot
             if (fire && reload <= 0)
             {
                 FireSword();
-                Flash = .058f;
+                LastShotAt = Time;
                 reload = 13 - Power;
             }
             for (int i = Bullets.Count - 1; i >= 0; --i)

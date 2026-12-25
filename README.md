@@ -65,7 +65,7 @@ The wordless chapter cards use AI-assisted illustrations. The Unity chapter shad
 
 In `Source/SideA`, `Chapters.py` builds the airship. `BellCity/Painted/Canals.py` textures the 16 original canal districts, including licensed Dark Fortress statues, and renders the mill wheel separately. `Concert.py` and `Toll.py` in the same folder animate all 16 enemies and the Cathedral Guardian. They use three-view references in `01 Early concepts/Hells Bells` and painted details from the project’s AI-assisted Escape, Bone Gorge, Hell’s Bells and Chain Forge sheets. See `Captures/Side A/Hells Bells/Painted` for the lineup and gameplay.
 
-Audio cues are synthesized in Unity. No licensed recordings.
+Combat effects and ten chapter ambience loops in `Assets/Resources/Audio` were edited from original OpenAI Sound recordings. The source reels and edit script live in the media folder under `Source/Flight Audio`. Unity synthesizes the warning, bell and chapter cues.
 
 Early coastal concept sheets are in `03 Drowned Coast concepts`. In `Source/Coast`, Blender 5.2.3 scripts `Tide.py`, `Rogues.py` and `Shore.py` build original enemies and coastal scenes using the Level 1 tools. The scenery adapts selected licensed POLYGON Pirates, Ancient Empire and Dark Fortress meshes. Only flattened renders go into Unity. The coastal illustration is retained in the media archive. Bat anatomy references are in `01 Early concepts`.
 

@@ -3,64 +3,155 @@ using static UnityEngine.Mathf;
 
 namespace WingRiot
 {
-    /// <summary>Short synthesized cues keep lock-on audible over the repeating sword shots.</summary>
+    /// <summary>Mix combat cues over a separate looping location track while keeping lock-on audible.</summary>
     internal sealed class FlightAudio
     {
-        readonly AudioSource source;
-        readonly AudioClip shot = Tone("Blade", .078f, 840, 250);
-        readonly AudioClip drop = Tone("Bomb", BombRun.Duration, 510, 83);
-        readonly AudioClip impact = Tone("Impact", .33f, 156, 32, .46f);
+        static readonly string[] Locations =
+        {
+            "Prison", "Gorge", "Belfry", "Storm", "Shore", "Forge", "Aviary", "Temple", "Keep", "Roost"
+        };
+
+        static AudioClip Clip(string name) => Resources.Load<AudioClip>("Audio/" + name);
+
+        readonly AudioSource source, ambience;
+        readonly System.Action<AudioClip, float> play;
+        readonly AudioClip[] blades = new AudioClip[Flight.MaxPower + 1];
+        readonly AudioClip dart = Clip("Dart"), hex = Clip("Hex"), cannon = Clip("Cannon"), volley = Clip("Salvo");
+        readonly AudioClip drop = Clip("Drop"), blast = Clip("Blast"), splash = Clip("Splash"), powder = Clip("Powder");
+        readonly AudioClip ping = Clip("Ping"), crack = Clip("Crack"), damage = Clip("Damage");
+        readonly AudioClip shatter = Clip("Shatter"), rupture = Clip("Rupture");
+        readonly AudioClip collapse = Clip("Collapse"), cataclysm = Clip("Cataclysm");
         readonly AudioClip warning = Tone("Lock", .41f, 330, 660);
-        readonly AudioClip volley = Tone("Fan", .28f, 240, 48, .19f);
         readonly AudioClip clear = Tone("Release", .8f, 220, 880);
         readonly AudioClip bell = Chime();
         readonly AudioClip peal = Tone("Cathedral", 1.35f, 115, 35, .11f);
-        int toll;
-        float flash, clock, bombTime;
-        bool striking, reversing;
-        int life, score;
+        int toll, life, breakups;
+        float clock, heardThrough, nextImpact, nextVolley, nextSalvo;
+        bool striking, reversing, paused;
+        bool? lastBossFinal;
         Page page;
 
-        internal FlightAudio(AudioSource source) => this.source = source;
-
-        internal void Play(Run run)
+        internal FlightAudio(AudioSource source, System.Action<AudioClip, float> play = null)
         {
+            this.source = source;
+            this.play = play ?? source.PlayOneShot;
+            for (int i = 0; i < blades.Length; i++) blades[i] = Clip("Blade" + (i + 1));
+            ambience = source.gameObject.AddComponent<AudioSource>();
+            ambience.loop = true;
+            ambience.volume = .19f;
+        }
+
+        internal void Play(Run run, bool controlsOpen)
+        {
+            if (paused != controlsOpen)
+            {
+                paused = controlsOpen;
+                if (paused) { source.Pause(); ambience.Pause(); }
+                else { source.UnPause(); ambience.UnPause(); }
+            }
+            if (paused) return;
             if (run.Page != page)
             {
                 page = run.Page;
-                if (page == Page.Clear) source.PlayOneShot(clear, .32f);
-                else if (page == Page.Chapter) source.PlayOneShot(warning, .22f);
-                else if (page == Page.Lost) source.PlayOneShot(impact, .6f);
-                life = 4;
-                score = toll = 0;
-                clock = flash = bombTime = 0;
+                if (page != Page.Flight) ambience.Stop();
+                if (page == Page.Clear) play(clear, .32f);
+                else if (page == Page.Chapter) play(warning, .22f);
+                else if (page == Page.Lost) play(damage, .62f);
+                else source.Stop();
+                if (page == Page.Flight)
+                {
+                    ambience.clip = Clip(Locations[run.Chapter - 1]);
+                    ambience.Play();
+                    life = 4;
+                    toll = breakups = 0;
+                    heardThrough = clock = nextImpact = nextVolley = nextSalvo = 0;
+                    striking = reversing = false;
+                    lastBossFinal = null;
+                }
             }
             if (page != Page.Flight) return;
             var level = run.Level;
             if (toll != level.Toll)
             {
                 toll = level.Toll;
-                source.PlayOneShot(bell, .54f);
+                play(bell, .54f);
                 if (level.Duel is Bells { Final: true } || level.Chapter == 3 && level.Cleared)
-                    source.PlayOneShot(peal, .48f);
+                    play(peal, .48f);
             }
             bool strike = level.Duel is Press { Phase: >= 1.6f and < 2 } or Smith { Phase: >= 4.85f and < 5.2f };
             bool reverse = level.Duel is Smith { Braking: true };
-            if (strike && !striking) source.PlayOneShot(peal, .57f);
-            if (reverse && !reversing) source.PlayOneShot(warning, .48f);
+            if (strike && !striking) play(peal, .57f);
+            if (reverse && !reversing) play(warning, .48f);
             striking = strike;
             reversing = reverse;
             float current = level.Coast?.Boss?.Clock ?? level.Boss?.Clock ?? 0;
-            if (current >= Searchlights.Lock && clock < Searchlights.Lock) source.PlayOneShot(warning, .25f);
-            if (current >= Searchlights.Fire && clock < Searchlights.Fire) source.PlayOneShot(volley, .42f);
-            if (level.Life < life || level.Score > score) source.PlayOneShot(impact, level.Life < life ? .58f : .3f);
-            if (level.Flash > flash) source.PlayOneShot(shot, .09f);
-            if (level.Ground.Remaining > bombTime) source.PlayOneShot(drop, .22f);
-            bombTime = level.Ground.Remaining;
+            if (current >= Searchlights.Lock && clock < Searchlights.Lock) play(warning, .25f);
             clock = current;
+            Combat(level);
+        }
+
+        /// <summary>Consume each visual event once, including delayed wrecks and hits between render frames.</summary>
+        void Combat(Flight level)
+        {
+            if (level.LastShotAt > heardThrough) play(blades[level.Power], .105f);
+            bool? final = level.Boss?.Gate ?? level.Duel?.Final;
+            if (level.Coast?.Boss != null) final = true;
+            foreach (var muzzle in level.Muzzles)
+            {
+                if (muzzle.born <= heardThrough) continue;
+                if (muzzle.ammo == Ammo.Bomb)
+                {
+                    play(drop, .32f);
+                    continue;
+                }
+                // Multiple emitters can fire an entire ring on one tick.
+                if (level.Time < nextVolley) continue;
+                bool salvo = final.HasValue && level.Time >= nextSalvo;
+                var clip = salvo ? volley : muzzle.ammo switch
+                {
+                    Ammo.Shell or Ammo.Mine or Ammo.Ember or Ammo.Saw or Ammo.Rivet => cannon,
+                    Ammo.Harpoon or Ammo.Lance or Ammo.Quill or Ammo.Sting or Ammo.Thorn => dart,
+                    _ => hex
+                };
+                play(clip, salvo ? .17f : .125f);
+                if (salvo) nextSalvo = level.Time + .75f;
+                nextVolley = level.Time + .125f;
+            }
+
+            bool detonation = false, hit = false, burst = false;
+            foreach (var spark in level.Sparks)
+            {
+                if (spark.born <= heardThrough) continue;
+                if (spark.ammo == Ammo.Bomb) detonation = true;
+                else if (spark.ammo == Ammo.Blade) hit = true;
+                else if (spark.size >= 42) burst = true;
+            }
+
+            // Group simultaneous kills into one blast. Later pieces still sound on their own frames.
+            int wrecks = 0;
+            bool keg = false;
+            foreach (var wreck in level.Wrecks)
+            {
+                if (wreck.born <= heardThrough || wreck.born > level.Time) continue;
+                wrecks++;
+                keg |= wreck.type is Machine.Depot or Machine.Wagon or Machine.FuseCart or Machine.PowderTrain;
+            }
+            bool defeated = lastBossFinal.HasValue && !final.HasValue && wrecks > 0;
+            if (defeated)
+                play(lastBossFinal.Value ? cataclysm : collapse, .58f);
+            else if (keg) play(powder, .49f);
+            else if (detonation) play(level.Coast != null ? splash : blast, .39f);
+            else if (wrecks > 0)
+                play((breakups++ & 1) == 0 ? shatter : rupture, wrecks > 1 ? .35f : .245f);
+            else if ((hit || burst) && level.Life == life && level.Time >= nextImpact)
+            {
+                play(burst ? crack : ping, burst ? .19f : .105f);
+                nextImpact = level.Time + .095f;
+            }
+            if (level.Life < life) play(damage, .52f);
+            lastBossFinal = final;
             life = level.Life;
-            score = level.Score;
-            flash = level.Flash;
+            heardThrough = level.Time;
         }
 
         /// <summary>Inharmonic bronze partials decay independently between answering towers.</summary>
