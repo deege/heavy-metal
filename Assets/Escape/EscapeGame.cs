@@ -263,8 +263,9 @@ namespace WingRiot
         void DrawTouchActions(bool flight)
         {
             for (int i = 0; i < 3; i++)
-                TouchButton(TouchControls.Option(i), controls.EffectLabel(i), 19);
-            TouchButton(TouchControls.Resume, flight ? "RESUME" : "DONE", 26, controls.Row != ControlsMenu.ExitRow);
+                TouchButton(TouchControls.Option(i), controls.EffectLabel(i), 19, controls.Row == ControlsMenu.EffectsRow + i);
+            if (controls.Row == ControlsMenu.ResetRow) Label(640, 490, 17, "RESTORE DEFAULTS", Amber);
+            TouchButton(TouchControls.Resume, flight ? "RESUME" : "DONE", 26, controls.Row == ControlsMenu.DoneRow);
             if (flight) TouchButton(TouchControls.Exit, "END FLIGHT", 26, controls.Row == ControlsMenu.ExitRow);
         }
 
@@ -286,7 +287,13 @@ namespace WingRiot
             if (level.Chain > 0)
             {
                 Box(1060, 152, 199, 35, Ink);
-                Label(1159, 168, 16, $"GRAZE   {level.Chain}    ×{level.Multiplier}", Color.cyan);
+                if (level.Feel.Flashes && level.Time - level.MilestoneAt < .76f)
+                {
+                    Box(1057, 149, 202, 4, Red);
+                    Portrait(view.RiderPanel(level.Frame), 1090, 168, 66, 46);
+                    Chrome(1187, 167, 18, $"{level.Milestone} GRAZE");
+                }
+                else Label(1159, 168, 16, $"GRAZE   {level.Chain}    ×{level.Multiplier}", Color.cyan);
                 Box(1060, 184, 199 * (1 - (level.Time - level.LastGraze) / Flight.ChainWindow), 3, Color.cyan);
             }
             if (level.Chapter >= 6)
@@ -366,18 +373,29 @@ namespace WingRiot
             Box(x - 208, y - 30, 404, 60, Ink);
             Box(x - 204, y - 28, 392, 2, Paper);
             Box(x - 191, y + 25, 389, 2, Amber);
-            if (view.Portrait is Sprite image)
-            {
-                var uv = image.rect;
-                var tex = image.texture;
-                float w = Mathf.Min(86, 67 * uv.width / uv.height);
-                float h = w * uv.height / uv.width;
-                GUI.DrawTextureWithTexCoords(new Rect(x - 156 - w/2, y - h/2, w, h), tex,
-                    new Rect(uv.x / tex.width, uv.y / tex.height, uv.width / tex.width, uv.height / tex.height));
-            }
-            int size = Mathf.Min(25, 425 / title.Length);
-            Label(x + 39, y + 3, size, title, new Color(.38f,.46f,.61f));
-            Label(x + 39, y, size, title, Paper);
+            if (view.Portrait is Sprite image) Portrait(image, x - 156, y, 86, 67);
+            Chrome(x + 39, y, Mathf.Min(25, 425 / title.Length), title);
+        }
+
+        static void Portrait(Sprite image, float x, float y, float width, float height)
+        {
+            var uv = image.rect;
+            var tex = image.texture;
+            float w = Mathf.Min(width, height * uv.width / uv.height);
+            float h = w * uv.height / uv.width;
+            GUI.DrawTextureWithTexCoords(new Rect(x - w/2, y - h/2, w, h), tex,
+                new Rect(uv.x / tex.width, uv.y / tex.height, uv.width / tex.width, uv.height / tex.height));
+        }
+
+        /// <summary>Clip the upper reflection to the same glyphs for a sharp metal horizon.</summary>
+        void Chrome(float x, float y, int size, string title)
+        {
+            Label(x, y + 3, size, title, Red);
+            Label(x, y, size, title, new Color(.53f,.69f,.84f));
+            GUI.BeginGroup(new Rect(x - 200, y - size, 400, size));
+            text.normal.textColor = Paper;
+            GUI.Label(new Rect(-280, 0, 960, size * 2), title, text);
+            GUI.EndGroup();
         }
 
         void TouchButton(Rect rect, string title, int size = 25, bool active = false)

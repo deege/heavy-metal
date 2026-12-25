@@ -104,6 +104,8 @@ namespace WingRiot
         internal const float ChainWindow = 2.5f;
         internal int Chain { get; private set; }
         internal int Multiplier => Min(5, 1 + Chain / 5);
+        internal int Milestone { get; private set; }
+        internal float MilestoneAt { get; private set; } = -10;
         internal float LastGraze { get; private set; } = -10;
         internal readonly (Vector2 point, Vector2 direction, float born)[] Glints = new (Vector2, Vector2, float)[6];
         int glint;
@@ -574,6 +576,11 @@ namespace WingRiot
                         bullet.Grazed = true;
                         LastGraze = Time;
                         Chain++;
+                        if (Chain % 10 == 0)
+                        {
+                            Milestone = Chain;
+                            MilestoneAt = Time;
+                        }
                         Score += 25 * Multiplier;
                         var edge = position + (Saddle - position).normalized * bullet.Radius;
                         Glints[glint++ % Glints.Length] = (edge, (position - Saddle - previous).normalized, Time);

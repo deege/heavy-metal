@@ -419,6 +419,7 @@ namespace WingRiot
                 ForegroundChains(level);
             }
             shake = Vector2.zero;
+            ImpactInk(level);
             // Light the scenery before drawing combat sprites. Only the faint haze crosses the boss.
             if (level.Boss is { Warning: true } boss)
             {

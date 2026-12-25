@@ -95,6 +95,12 @@ namespace WingRiot
             Assert.That(f.Bullets.Count, Is.EqualTo(5));
             Assert.That(f.Life, Is.EqualTo(4));
             Assert.That(f.Power, Is.Zero);
+            for (int i = 0; i < 20; i++)
+                f.Bullets.Add(new Flight.Bullet(f.Saddle + Vector2.right * 18, Vector2.down * 180, Ammo.Ember));
+            f.Tick(Vector2.zero, false);
+            Assert.That(f.Multiplier, Is.EqualTo(5));
+            Assert.That(f.Milestone, Is.EqualTo(20));
+            Assert.That(f.MilestoneAt, Is.EqualTo(f.Time));
             f.Time += Flight.ChainWindow;
             f.Tick(Vector2.zero, false);
             Assert.That(f.Chain, Is.Zero);

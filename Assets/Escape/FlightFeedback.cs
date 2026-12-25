@@ -52,6 +52,8 @@ namespace WingRiot
             return (dt - hold) * Lerp(Final ? .48f : .68f, 1, InverseLerp(.24f, .62f, age));
         }
 
+        internal float ImpactAge(float time) => time - began;
+
         internal Vector2 Kick(float time)
         {
             float age = time - began;
