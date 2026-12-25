@@ -33,13 +33,13 @@ Graze enemy shots near the saddle for 25 points each. Every five grazes raise th
 
 Dodge with the circled star behind the rider. Gold brackets mark bomb targets. Bomb skull-marked powder kegs for 250 points. Time the blast to catch nearby fliers, ground defenders and bridge guards. Guards award 100 points each. When a guard's lantern flares, sidestep or bomb the guard before it fires. You can keep firing while bombing.
 
-**1. Escape** — Sidestep the gargoyle's purple arrows. The bronze skull bell fires two fans with a gap down the middle. Harriers ride mechanical hawks and fire parallel shots from their wing guns. Amber beams warn of incoming fans. Fly through the gate opening and fire into the exposed winch.
+**1. Escape** — Sidestep the gargoyle's purple arrows. The bronze skull bell fires two fans with a gap down the middle. Harriers ride mechanical hawks and fire parallel shots from their wing guns. Amber beams warn of incoming fans. Shoot the Sentry’s gold-ringed lens after it fires. Fly through the gate opening and fire into the exposed winch.
 
 **2. Bad to the Bone** — Bone Gorge has 11 fliers and four ground enemies. Bomb the Bone Ballista, Ossuary Mortar, Crag Scorpion and Grave Oracle before their orange rings close. Lead the Ribcage Rider across the gorge. Move away from the Wyvern’s hollow tail markers before the spine sweeps in.
 
 **3. Hell’s Bells** — Eleven fliers patrol the canal. Sidestep the Chimera’s marked dive and watch for timed mines and returning blades. Bomb Watchmen, Braziers, Capstans and Basilisks on docks and bridges. Sidestep the gold sight when a rooftop sniper locks on, or bomb the firing deck. Track the gold target as the Twin Gargoyles dive. Shoot the Cathedral Guardian’s rose window when the gold ring appears. At half health, slip through the centre of the slower echo after the Great Toll.
 
-**4. Ridin’ the Storm Out** — Face 11 fliers and four bombable surface enemies. Bomb the three pink-ringed seals on the Drowned Coast. Each darkens the sea and opens an eye beneath the score. All three awaken the optional Abyssal Queen. Destroy both arms and attack her heart. Lightning silhouettes warn of Cloudbreaker and incoming patrols. Break the Escort’s shield with three shots and dodge the Dragoon’s spear on its return. Destroy the Storm Flagship’s guns and fire into the engine. Leave purple lanes before lightning strikes.
+**4. Ridin’ the Storm Out** — Face 11 fliers and four bombable surface enemies. Bomb the three pink-ringed seals on the Drowned Coast. Each darkens the sea and opens an eye beneath the score. All three awaken the optional Abyssal Queen. Destroy both arms and attack her heart. Lightning silhouettes warn of Cloudbreaker and incoming patrols. Break the Escort’s shield with three shots and dodge the Dragoon’s spear on its return. Destroy the Storm Flagship’s guns and fire into the engine. Watch for a Storm Ray on the opposite flank during lightning cycles. Leave purple lanes before lightning strikes.
 
 **5. Self Control** — Bomb the five types of royal defenses. Powder wagons damage nearby patrols. Release fire when the Rose Duelist raises her shield. Break a Millwing rotor to silence its escort or aim straight for the lion. Wait for the Pursuer’s lance sight to stop tracking before dodging. After the duel, watch the transport pass below.
 
@@ -54,6 +54,8 @@ Dodge with the circled star behind the rider. Gold brackets mark bomb targets. B
 **10. Bat Out of Hell** — Select left once from Escape. Bomb the six types of ledge defenses. Follow the pale brackets through the Counterweight Guardian’s shutters and shoot its winch. At the Roost Gate, break the glowing locks from left to right, then hit the crown. Follow the gaps in the reversing spiral. Dodge the fast shots in the side volleys, then leave the marked lane before the harpoons fire. The right lock adds scythes that curl against the spiral.
 
 Run all EditMode tests in Window → General → Test Runner. They include simulated input and deterministic clears of all ten chapters. See [campaign balance](CAMPAIGN.md#difficulty-through-the-black-roost) for the three-mode comparison.
+
+For silent campaign playtests, run `Tools/playtest.sh` from the project root. See the [runner and reports](Tools/Playtest/README.md) and [before/after findings](Tools/Playtest/BALANCE.md).
 
 ## Art
 

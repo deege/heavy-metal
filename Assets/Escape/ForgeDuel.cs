@@ -65,7 +65,10 @@ namespace WingRiot
         internal override string Cue => !Open ? "CHAIN VAULT" : Braking ? "REVERSAL" :
             Phase < 1.05f ? "DUCK THE CHAIN" : Venting ? "FURNACES" : Hot ? "CHAIN SWEEP" : "HAMMER";
         internal bool Venting => Open && Phase is >= 1.65f and < 2.66f;
-        internal int Vent(int index) => (index * 212 + 53) * Side;
+        const int VentPitch = 212, VentOffset = VentPitch / 4;
+        // Brake between the two centre vents, leaving an equally wide escape on either side.
+        const int BrakeX = VentOffset - VentPitch / 2;
+        internal int Vent(int index) => (index * VentPitch + VentOffset) * Side;
         int cycle = -1;
         float furnace, hammer;
 
@@ -76,8 +79,8 @@ namespace WingRiot
             {
                 float x = SmoothStep(442, -442, InverseLerp(1.05f, 5, Phase));
                 if (Return)
-                    x = Phase < 2.65f ? SmoothStep(442, -91, InverseLerp(1.05f, 2.65f, Phase))
-                        : SmoothStep(-91, 442, InverseLerp(3.46f, 5, Phase));
+                    x = Phase < 2.65f ? SmoothStep(442, BrakeX, InverseLerp(1.05f, 2.65f, Phase))
+                        : SmoothStep(BrakeX, 442, InverseLerp(3.46f, 5, Phase));
                 // The return stroke lifts clear of the starting lane as the brake releases.
                 float low = Return ? SmoothStep(135, 186, InverseLerp(3.46f, 3.84f, Phase)) : 186;
                 return new Vector2(x * Side, low + 65 * Pow(x / 442, 2));

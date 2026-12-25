@@ -110,6 +110,33 @@ namespace WingRiot
                 Assert.That(Vector2.Distance(shot.Origin, bloom), Is.LessThan(.001f));
         }
 
+        /// <summary>An oblique first wall and a direct second wall must leave room between their cores.</summary>
+        [Test]
+        public void ThornWallsStaySeparatedOnRetarget()
+        {
+            var f = new Flight(5);
+            var witch = Flight.Guard.Spawn(Thorn, 340);
+            witch.Age = witch.Next;
+            FarShore.Move(f, witch);
+            var first = f.Bullets[0];
+            f.Saddle.x = witch.Position.x;
+            for (int tick = 0; tick < 240 && witch.Beat == 1; tick++)
+            {
+                first.Advance();
+                witch.Age += Flight.Step;
+                FarShore.Move(f, witch);
+            }
+            Assert.That(witch.Beat, Is.EqualTo(2));
+            var second = f.Bullets[^1];
+            for (int tick = 0; tick < 72; tick++)
+            {
+                first.Advance();
+                second.Advance();
+            }
+            Assert.That(second.Position.y - first.Position.y,
+                Is.GreaterThan(2 * (first.Radius + second.Radius + 2 * Flight.SaddleRadius)));
+        }
+
         /// <summary>Check both sides of the reset of the attack countdown.</summary>
         [Test]
         public void CastingPosesFollowAbilities()

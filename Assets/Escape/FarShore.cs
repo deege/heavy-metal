@@ -195,10 +195,13 @@ namespace WingRiot
                 Vector2 bloom = g.Position + Vector2.down * (146f * 128 / 448);
                 float gap = f.Ground.Scroll >= Aqueduct * BombRun.Speed && g.Beat % 2 == 0 ? -side : side;
                 float angle = Clamp(Atan2(f.Saddle.x - bloom.x, Max(bloom.y - f.Saddle.y, 250)), -.45f, .45f);
+                // A tilted row used to descend almost as slowly as the witch (157 units/s).
+                // Fix vertical speed so the next wall cannot overtake and fill its gap.
+                float speed = 204 / Cos(angle);
                 for (int i = -4; i <= 4; i++)
                 {
                     if (i == gap * 2 || i == gap) continue;
-                    f.Fan(p + Vector2.right * (i * 52), angle, 0, 0, 186, Ammo.Saw, bloom);
+                    f.Fan(p + Vector2.right * (i * 52), angle, 0, 0, speed, Ammo.Saw, bloom);
                 }
             }
             else if (g.Type == Griffin)

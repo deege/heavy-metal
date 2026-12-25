@@ -28,6 +28,14 @@ namespace WingRiot
             615 + 402 * (1 - SmoothStep(0, 1, Age)));
         internal override Vector2 Target => Center + new Vector2(129 * Sign(Gap), -52);
 
+        /// <summary>After three teaching rows, cover the lock side. The centre and opposite
+        /// half of the announced opening stay clear of rear fire.</summary>
+        internal bool RearLane(int i)
+        {
+            bool inside = passed >= 3 && i == Sign(Gap);
+            return (Abs(i) >= 2 || inside) && Abs(Gap + i * 95) <= 620;
+        }
+
         protected override void Attack(Flight f)
         {
             passed = FloorToInt(Age / Period);
@@ -38,7 +46,7 @@ namespace WingRiot
             for (int i = -6; i <= 6; i++)
             {
                 float x = Gap + i * 95;
-                if (Abs(i) < 2 || Abs(x) > 620) continue;
+                if (!RearLane(i)) continue;
                 f.Fan(new Vector2(x, 7), PI, 0, 0, 172, Ammo.Lance);
             }
             for (int d = -1; d <= 1; d += 2)
@@ -90,13 +98,15 @@ namespace WingRiot
             // The second fan closes toward the saddle. After the first lock breaks both fans tighten.
             FiredAt = Age;
             bool echo = volleys++ % 2 != 0;
-            if (echo)
+            if (echo || Health <= Armor)
             {
                 // Punish staying on the same lock through both fans before the dive begins.
                 Vector2 to = f.Saddle - Target;
                 f.Fan(Target, Atan2(to.x, -to.y), 1, .19f, 267, Ammo.Key);
             }
             float opening = (Health <= Armor ? .24f : .35f) + (echo ? 0 : .17f);
+            // Keep the slow ranks outside the dive corridor. Only the fast keys cut inward.
+            float inner = opening - .14f - .025f * f.Rank;
             for (int d = -1; d <= 1; d += 2)
             {
                 Vector2 fist = Center + new Vector2(d * 38, 28);
@@ -104,7 +114,7 @@ namespace WingRiot
                 for (int rank = 0; rank < 2; rank++)
                     f.Fan(fist, d * (opening + .62f), 7, .053f, 118 + 33 * rank, Ammo.Barb, accent: Ammo.Splinter);
                 for (int i = 0; i < 7; i++)
-                    f.Fan(fist, d * (opening + i * .156f), 0, 0, echo ? 241 : 189, i % 2 == 0 ? Ammo.Key : Ammo.Sickle);
+                    f.Fan(fist, d * (inner + i * .156f), 0, 0, echo ? 241 : 189, i % 2 == 0 ? Ammo.Key : Ammo.Sickle);
             }
         }
 

@@ -8,10 +8,10 @@ The wardens sell access to the sky and treat bats as inventory. The ordered rows
 
 | Chapter | Place | Mid-boss | Final boss |
 |---|---|---|---|
-| 1. Escape | Cliffside Prison | Searchlight Sentry sweeps, stops and fires a fan along the lit lane. | Gatekeeper drops sections between opposing sweeps. Slip through and shoot the winch. |
+| 1. Escape | Cliffside Prison | Searchlight Sentry sweeps, stops and fires a fan along the lit lane. Its lens opens until the next sweep. | Gatekeeper drops sections between opposing sweeps. Slip through and shoot the winch. |
 | 2. Bad to the Bone | Bone Gorge | Ribcage Rider dives between ribs, fires across the gap and climbs out opposite. | Bone Wyvern weaves through the skeleton, alternating broad fans. A late tail sweep forces a lane change through the last fan. |
 | 3. Hell’s Bells | The Bell Towers | Twin Gargoyles dive over the canal and trade staggered volleys. | The Cathedral Guardian and its gargoyles fire three crossing spreads. A slow ring expands from its rose window. At half health, a second ring follows with a gap down the centre. The warning gets out before she silences it. |
-| 4. Ridin’ the Storm Out | The Stormline | Lightning silhouettes Cloudbreaker before it bursts through a cloud bank and fires. | Storm Flagship calls escorts from the flanks and below. Lightning marks lanes while the broadside travels. |
+| 4. Ridin’ the Storm Out | The Stormline | Lightning silhouettes Cloudbreaker before it bursts through a cloud bank and fires. | Storm Flagship calls escorts from the flanks and below. Lightning marks lanes while the broadside travels. Once both guns fall, a Storm Ray joins the escort during lightning cycles. |
 | 5. Self Control | The Far Shore | Millwing Squadron threads fast bursts through slow spreads. | The Pursuer starts with escorts, then alternates a spiral and aimed bursts before overlapping them. Only after the duel does the prison transport pass below. |
 
 The Drowned Coast is the opening of chapter 4. The Abyssal Queen is a secret encounter before the climb above the clouds.
@@ -55,18 +55,20 @@ Run `CampaignBalanceTests.CampaignPressureAndBossPacing` in EditMode to repeat t
 
 | Level | Easy | Normal | Hard | Mid / final shots | Mid / final seconds |
 |---:|---:|---:|---:|---:|---:|
-| 1 | 21.3 | 27.0 | 43.7 | 7.2 / 12.2 | 89.6 / 181.1 |
-| 2 | 35.9 | 48.0 | 59.0 | 11.2 / 20.4 | 89.9 / 180.4 |
+| 1 | 21.8 | 26.8 | 44.5 | 7.2 / 12.2 | 94.3 / 181.1 |
+| 2 | 36.3 | 48.0 | 59.2 | 11.2 / 20.4 | 87.3 / 167.1 |
 | 3 | 38.4 | 51.4 | 64.9 | 15.1 / 32.3 | 91.1 / 177.5 |
 | 4 | 40.5 | 54.3 | 69.2 | 24.4 / 40.6 | 94.5 / 180.4 |
-| 5 | 44.0 | 60.2 | 74.2 | 26.6 / 46.6 | 95.6 / 178.8 |
+| 5 | 45.1 | 59.5 | 74.3 | 26.6 / 46.7 | 95.6 / 178.8 |
 | 6 | 48.2 | 64.7 | 81.7 | 35.4 / 53.5 | 86.7 / 179.0 |
 | 7 | 51.6 | 73.2 | 89.4 | 38.0 / 75.3 | 87.0 / 185.5 |
 | 8 | 54.6 | 74.3 | 92.1 | 46.2 / 83.9 | 97.4 / 186.6 |
-| 9 | 64.2 | 81.1 | 95.8 | 58.6 / 109.1 | 88.0 / 186.6 |
-| 10 | 78.7 | 96.3 | 106.6 | 79.6 / 165.6 | 85.5 / 180.1 |
+| 9 | 64.2 | 79.2 | 95.8 | 59.5 / 109.7 | 89.8 / 190.4 |
+| 10 | 78.7 | 96.3 | 106.6 | 79.6 / 164.5 | 85.5 / 178.1 |
 
-Across 30 simulated clears, mid-bosses averaged 90.5 seconds and final bosses 181.6 seconds. Individual encounters ranged from 67.5 to 112.3 seconds and 168.8 to 201.6 seconds respectively. The optional Queen is measured separately by `CoastTests.ClearCoast`.
+Across 30 simulated clears, mid-bosses averaged 90.9 seconds and final bosses 180.5 seconds. Individual encounters ranged from 67.5 to 116.5 seconds and 165.6 to 201.6 seconds respectively. The optional Queen is measured separately by `CoastTests.ClearCoast`.
+
+The [seeded playtest report](Tools/Playtest/BALANCE.md) compares three reaction profiles, including bombing, retries, power carry and the optional Queen. The scripted pilot above uses its own aiming policy and provides a separate regression check.
 
 ### Reading the pressure score
 
@@ -85,15 +87,15 @@ The test requires increasing combined pressure and checks both boss densities in
 
 | Chapter | What to learn | Visible shots P95 | Travel P10 | Opening P10 |
 |---|---|---:|---:|---:|
-| Escape | Move when the beam stops and return through the gate | 14 | 1.76 s | 199 |
+| Escape | Move when the beam stops and return through the gate | 14 | 1.76 s | 200 |
 | Bad to the Bone | Follow the opening between drifting pairs | 18 | 1.39 s | 185 |
 | Hell’s Bells | Read the answer to each volley before crossing | 29 | 1.23 s | 182 |
 | Ridin’ the Storm Out | Leave the lightning lane during a broadside | 25 | 1.29 s | 140 |
-| Self Control | Let the faster reflection pass before reversing | 33 | 1.39 s | 168 |
+| Self Control | Let the faster reflection pass before reversing | 34 | 1.38 s | 169 |
 | Screaming for Vengeance | Time the second wave and duck the reversing chain | 31 | 1.07 s | 156 |
 | Hammer to Fall | Follow the moving gap until the key forces a change | 34 | 0.96 s | 139 |
 | The Temples of Syrinx | Cross during the beam break and choose which core to silence | 35 | 1.24 s | 117 |
-| The Last in Line | Plan the next crossing under rear fire and leave the marked dive lane | 35 | 1.15 s | 116 |
+| The Last in Line | Plan the next crossing under rear fire and leave the marked dive lane | 34 | 1.14 s | 121 |
 | Bat Out of Hell | Follow the jaws, leave the aimed lane and slip between the rings | 53 | 1.17 s | 120 |
 
 ## Original chapter palettes

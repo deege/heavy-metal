@@ -15,7 +15,7 @@ namespace WingRiot
         internal float Clock, Hit;
         int cycle, volley;
         internal bool Warning => Clock < Fire;
-        internal bool Open => !Gate || (Clock >= Expose && Clock < Close);
+        internal bool Open => Gate ? Clock >= Expose && Clock < Close : !Warning;
         /// <summary>Lift the winch guard before the vulnerable window and lower it after the last hittable frame.</summary>
         internal float GuardLift => SmoothStep(0, 1, InverseLerp(Expose - .32f, Expose, Clock))
             * (1 - SmoothStep(0, 1, InverseLerp(Close, Period, Clock)));

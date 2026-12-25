@@ -212,6 +212,7 @@ namespace WingRiot
             boss.Age = 4.2f;
             Assert.That(boss.Braking && boss.Strikes((boss.Hook + boss.Weight) * .5f), Is.True);
             var stop = boss.Weight;
+            Assert.That(stop.x, Is.EqualTo((boss.Vent(-1) + boss.Vent(0)) / 2f).Within(.01f));
             boss.Age = 4.8f;
             Assert.That(boss.Weight, Is.EqualTo(stop));
             Assert.That(boss.Strikes(new Vector2(stop.x, 60)), Is.False);

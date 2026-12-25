@@ -96,7 +96,8 @@ namespace WingRiot
                 f.Fan(Center, Side * (Phase < 2 ? .11f : -.07f), 8, 2 * PI / 17, 146, Ammo.Halo, accent: Ammo.Eye);
 
             // The two banks rake the outer lanes. The inner edge leads toward the shutter opening.
-            for (int row = 0; row <= Broken + 1 + f.Rank; row++)
+            lastVolley = Broken + 1 + f.Rank;
+            for (int row = 0; row <= lastVolley; row++)
             {
                 if (!Crossed(FirstVolley + row * SalvoInterval)) continue;
                 for (int d = -1; d <= 1; d += 2)
@@ -111,10 +112,13 @@ namespace WingRiot
                     }
                 }
             }
-            if (Broken >= 1 && (Crossed(1.86f) || Crossed(2.13f) || Crossed(2.4f)))
+            // Each difficulty adds a follow-up along the same marked lane.
+            if (Broken >= 1 && (Crossed(1.86f) || (f.Rank >= 0 && Crossed(2.13f)) || (f.Rank > 0 && Crossed(2.4f))))
             {
                 var v = Mark - Lock(0);
-                f.Fan(Lock(0), Atan2(v.x, -v.y), 1, .085f, 284, Ammo.Harpoon);
+                // At starting height the left lock is 322 units downrange. Leave room for
+                // the 28-unit combined diameter even on the shortest vertical shot.
+                f.Fan(Lock(0), Atan2(v.x, -v.y), 1, .14f - .02f * f.Rank, 284, Ammo.Harpoon);
             }
             if (Broken == 2 && (Crossed(1.58f) || Crossed(2.66f) || Crossed(3.74f)))
             {
@@ -130,11 +134,14 @@ namespace WingRiot
 
         const float FirstVolley = 1.14f, SalvoInterval = .67f;
 
+        int lastVolley;
+
+        /// <summary>Wind up and recoil only for rows that actually fire at this difficulty.</summary>
         internal int BatteryFrame
         {
             get
             {
-                float salvo = Clamp(Round((Phase - FirstVolley) / SalvoInterval), 0, Broken + 1);
+                float salvo = Clamp(Round((Phase - FirstVolley) / SalvoInterval), 0, lastVolley);
                 float elapsed = Phase - FirstVolley - salvo * SalvoInterval;
                 return Abs(elapsed) < .32f ? ChainForge.AttackFrame(0, elapsed < 0 ? -elapsed : 10,
                     elapsed < 0 ? 10 : elapsed) : 0;

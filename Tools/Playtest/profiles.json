@@ -1,0 +1,5 @@
+[
+  { "Name": "beginner",     "Interval": 23, "Error": 44, "Lapse": 0.045,  "Lead": 0.12, "Horizon": 0.38, "Buffer": 18, "BombChance": 0.18, "Graze": false },
+  { "Name": "intermediate", "Interval": 11, "Error": 20, "Lapse": 0.009,  "Lead": 0.55, "Horizon": 0.49, "Buffer": 13, "BombChance": 0.55, "Graze": false },
+  { "Name": "expert",       "Interval": 5,  "Error": 5,  "Lapse": 0.0007, "Lead": 0.89, "Horizon": 0.58, "Buffer": 8,  "BombChance": 0.95, "Graze": true }
+]

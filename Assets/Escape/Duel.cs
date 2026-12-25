@@ -86,6 +86,20 @@ namespace WingRiot
         internal const int Links = 34;
         int beat;
 
+        internal float Bank => Side * 9 * Sin(Phase * PI / 4);
+        internal Vector2 BodyAxis => new(-Sin(Bank * Deg2Rad), Cos(Bank * Deg2Rad));
+
+        /// <summary>Catch shots through the wing roots behind the jaw on a bank. The outer wings stay clear.</summary>
+        internal override bool Intercept(Flight f, Vector2 p)
+        {
+            if (base.Intercept(f, p)) return true;
+            float radius = Final ? 75 : 64;
+            float height = Final ? 60 : 42;
+            var offset = p - Target;
+            if (offset.sqrMagnitude > (height + radius) * (height + radius)) return false;
+            return (offset - BodyAxis * height).sqrMagnitude <= radius * radius && TakeHit(f, p);
+        }
+
         /// <summary>Both drawing and contact follow the same spine. The lower third crosses the lane last.</summary>
         internal Vector2 Joint(int index)
         {

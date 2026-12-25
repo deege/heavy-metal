@@ -515,6 +515,12 @@ namespace WingRiot
                 }
                 if (boss.Warning) Warning(boss, -1);
             }
+            else if (boss.Open)
+            {
+                // Introduce the winch's gold weak-point cue on the exposed lens.
+                Draw(ring, boss.Center, 144, 144, new Color(1, .9f, .51f));
+                Draw(ring, boss.Center, 152, 152, new Color(1, .4f, .1f));
+            }
             if (boss.Warning) Warning(boss, 1);
             if (boss.Hit > 0) Draw(halo, boss.Center, 170, 170, new Color(1, 1, 1, .59f));
         }

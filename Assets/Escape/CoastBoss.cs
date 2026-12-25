@@ -67,6 +67,7 @@ namespace WingRiot
 
         /// <summary>Frame four of the mirrored guard arm is the inward snap.</summary>
         internal static Vector2 GuardTip(Mount arm) => arm.Position + new Vector2(-24 * arm.Side, 16);
+        bool Disarmed => !Queen && Mounts[0].Wrecked && Mounts[1].Wrecked;
         internal bool Guarded => Queen && (!Mounts[0].Wrecked || !Mounts[1].Wrecked);
         internal bool Enraged => Queen && Health <= Maximum / 2;
         internal bool Open => !Guarded && (Enraged || Clock >= (Queen ? 2.65f : 2.1f));
@@ -75,7 +76,7 @@ namespace WingRiot
         internal Vector2 Target => Guarded ? Mounts[Mounts[0].Wrecked ? 1 : 0].Position : Center;
         internal string Cue => Rising ? "RISING" : Guarded ? "BREAK ARMS" : Queen ?
             (Enraged ? "MAELSTROM" : Open ? "HEART OPEN" : "SURGE") :
-            (Warning ? "MOVE" : Lightning ? "LIGHTNING" : Open ? "ENGINE OPEN" : Clock < 1.6f ? "HARPOONS" : "BROADSIDE");
+            (Warning ? "MOVE" : Lightning ? "LIGHTNING" : Open ? "ENGINE OPEN" : Disarmed ? "ESCORTS" : Clock < 1.6f ? "HARPOONS" : "BROADSIDE");
 
         internal CoastBoss(bool queen)
         {
@@ -149,6 +150,9 @@ namespace WingRiot
                 bool rear = cycle % 3 == 2;
                 int side = cycle % 2 == 0 ? -1 : 1;
                 f.Guards.Add(Flight.Guard.Spawn(rear ? Machine.Updraft : Machine.Escort, side * (rear ? 475 : 420)));
+                // Once both guns fall, cover the exposed engine with a destroyable, flash-cued wingman.
+                if (charged && Disarmed)
+                    f.Guards.Add(Flight.Guard.Spawn(Machine.StormRay, -side * 450));
             }
             if (Lightning && Abs(f.Saddle.x - StrikeX) <= 62) f.Damage();
             if (volley >= 4 || Clock < 1.6f + volley * .46f) return;

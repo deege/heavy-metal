@@ -25,3 +25,8 @@
 /Planning/
 /Scratch/
 /VendorPacks/
+
+# Offline playtester source, with local SDK output excluded.
+!/Tools/Playtest/WingRiot.Playtest.csproj
+/Tools/Playtest/bin/
+/Tools/Playtest/obj/

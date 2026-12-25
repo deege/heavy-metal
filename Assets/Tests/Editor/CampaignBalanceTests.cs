@@ -311,6 +311,109 @@ namespace WingRiot
             Assert.That(f.Power, Is.EqualTo(1));
         }
 
+        /// <summary>The Sentry exposes its lens exactly between the shot and the next sweep.</summary>
+        [Test]
+        public void SentryTeachesTheOpenWindow()
+        {
+            var light = new Searchlights(false);
+            var f = new Flight { Boss = light };
+            Assert.That(light.TargetOpen(light.Center), Is.False);
+            for (int tick = 0; tick < 360 && light.Warning; tick++) light.Tick(f);
+            Assert.That(f.Bullets, Is.Not.Empty);
+            Assert.That(light.TargetOpen(light.Center), Is.True);
+            for (int tick = 0; tick < 360 && !light.Warning; tick++) light.Tick(f);
+            Assert.That(light.TargetOpen(light.Center), Is.False);
+        }
+
+        /// <summary>Both banks expose the armoured body without making wingtips vulnerable.</summary>
+        [TestCase(false)]
+        [TestCase(true)]
+        public void DragonBodyBanksWithTheJaw(bool final)
+        {
+            var dragon = new DragonPass(final);
+            var f = new Flight(2) { Duel = dragon };
+            foreach (int time in new[] { 2, 6 })
+            {
+                dragon.Age = time;
+                var body = dragon.Target + dragon.BodyAxis * (final ? 105 : 79);
+                Assert.That(dragon.Intercept(f, body), Is.True);
+                Assert.That(dragon.Intercept(f, body + Vector2.right * 130), Is.False);
+            }
+            Assert.That(dragon.Health, Is.EqualTo(dragon.Maximum - 2));
+        }
+
+        /// <summary>A second escort covers a disarmed flagship without restoring either broadside.</summary>
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(2)]
+        public void FlagshipCallsReliefOnlyAfterLosingBothGuns(int destroyed)
+        {
+            var f = new Flight(4);
+            var ship = new CoastBoss(false);
+            ship.Health = ship.Maximum / 2;
+            for (int i = 0; i < destroyed; i++) ship.BreakMount(f, ship.Mounts[i]);
+            for (int tick = 0; tick < 380; tick++) ship.Tick(f);
+            Assert.That(ship.Warning, Is.True);
+            Assert.That(f.Guards.Count, Is.EqualTo(destroyed == 2 ? 2 : 1));
+            Assert.That(f.Bullets.Count == 0, Is.EqualTo(destroyed == 2));
+            if (destroyed != 2) return;
+            Assert.That(f.Guards[1].Type, Is.EqualTo(Machine.StormRay));
+            Assert.That(f.Guards[1].Home * f.Guards[0].Home, Is.LessThan(0));
+        }
+
+        /// <summary>Every rear shot starts on an advertised lane, leaving the centre clear.</summary>
+        [Test]
+        public void WardTelegraphsItsInnerRearGun()
+        {
+            var ward = new LastWardDuel();
+            var f = new Flight(9) { Duel = ward };
+            for (int row = 0; row < 6; row++)
+            {
+                for (int tick = 0; tick < 480 && ward.Until > .4f; tick++) ward.Tick(f);
+                Assert.That(ward.Until, Is.InRange(0f, .4f));
+                var announced = new HashSet<float>();
+                for (int i = -6; i <= 6; i++)
+                    if (ward.RearLane(i)) announced.Add(ward.Gap + 95 * i);
+                Assert.That(announced.Contains(ward.Gap), Is.False);
+                Assert.That(announced.Contains(ward.Gap + 95 * Sign(ward.Gap)), Is.EqualTo(row >= 3));
+                f.Bullets.Clear();
+                for (int tick = 0; tick < 60 && ward.Until < 1; tick++) ward.Tick(f);
+                foreach (var b in f.Bullets)
+                    if (b.Velocity.y > 0) Assert.That(announced.Remove(b.Origin.x), Is.True);
+                Assert.That(announced, Is.Empty);
+            }
+        }
+
+        /// <summary>Verify rank-specific battery poses, follow-ups and usable spacing at starting height.</summary>
+        [TestCase(Difficulty.Easy, 1)]
+        [TestCase(Difficulty.Normal, 2)]
+        [TestCase(Difficulty.Hard, 3)]
+        public void GateTelegraphsEveryBankAndLeavesHarpoonRoom(Difficulty mode, int salvos)
+        {
+            var gate = new RoostGateDuel();
+            var f = new Flight(10, mode) { Duel = gate };
+            int banks = 0, windups = 0;
+            for (int tick = 0; tick < 420; tick++)
+            {
+                int before = f.Bullets.Count;
+                bool idle = gate.BatteryFrame == 0;
+                gate.Tick(f);
+                if (idle && gate.BatteryFrame != 0) windups++;
+                if (f.Bullets.Count <= before || f.Bullets[^1].Style != Ammo.Diapason) continue;
+                Assert.That(gate.BatteryFrame, Is.GreaterThanOrEqualTo(24));
+                banks++;
+            }
+            Assert.That(banks, Is.EqualTo(salvos));
+            Assert.That(windups, Is.EqualTo(banks));
+            for (int i = 0; i < RoostGateDuel.Armor; i++) gate.Intercept(f, gate.Target);
+            for (int tick = 0; tick < 360; tick++) gate.Tick(f);
+            var shots = f.Bullets.FindAll(b => b.Style == Ammo.Harpoon);
+            Assert.That(shots.Count, Is.EqualTo(3 * salvos));
+            float range = shots[0].Origin.y - f.Saddle.y;
+            float step = (shots[1].Velocity.normalized - shots[0].Velocity.normalized).magnitude;
+            Assert.That(step * range, Is.GreaterThan(2 * (shots[0].Radius + Flight.SaddleRadius)));
+        }
+
         /// <summary>Run every chapter with four lives, normal pickups and no optional encounters.</summary>
         [Test]
         public void CampaignPressureAndBossPacing()

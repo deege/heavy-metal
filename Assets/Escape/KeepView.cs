@@ -119,7 +119,7 @@ namespace WingRiot
             }
             if (ward.Until is > 0 and < .87f)
                 for (int i = -6; i <= 6; i++)
-                    if (Abs(i) >= 2) Draw(halo, new Vector2(ward.Gap + i * 95, 7), 72, 86, Alert);
+                    if (ward.RearLane(i)) Draw(halo, new Vector2(ward.Gap + i * 95, 7), 72, 86, Alert);
         }
 
         void DrawWarden(WardenDuel boss)

@@ -350,10 +350,9 @@ namespace WingRiot
                 }
                 float width = dragon.Final ? 575 : 387;
                 var image = (dragon.Final ? wyvern : knight)[dragon.BiteFrame];
-                float tilt = dragon.Side * 9 * Sin(dragon.Phase * PI / 4);
+                float tilt = dragon.Bank;
                 // Both dragons bank around the mouth so the fire stays on the volley origin.
-                var axis = new Vector2(-Sin(tilt * Deg2Rad), Cos(tilt * Deg2Rad));
-                var center = p + axis * (width * .095f);
+                var center = p + dragon.BodyAxis * (width * .095f);
                 Draw(image, center + new Vector2(16, -28), width, width * 260 / 480, new Color(0, 0, 0, .58f), tilt);
                 Draw(image, center, width, width * 260 / 480, null, tilt);
             }

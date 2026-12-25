@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RestoreSources>$(MSBuildProjectDirectory)</RestoreSources>
+    <UseSharedCompilation>false</UseSharedCompilation>
+    <NuGetAudit>false</NuGetAudit>
+    <Root>$(MSBuildProjectDirectory)/../..</Root>
+    <Unity>$(UnityEditor)/Contents/Resources/Scripting/Managed/UnityEngine</Unity>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Root)/Assets/Escape/*.cs" />
+    <Reference Include="$(Unity)/UnityEngine.*Module.dll" />
+    <Reference Include="$(Root)/Library/ScriptAssemblies/Unity.InputSystem.dll" />
+  </ItemGroup>
+</Project>

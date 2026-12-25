@@ -353,7 +353,7 @@ namespace WingRiot
             Label(553, 20, 19, boss.Gate ? "GATEKEEPER" : "SEARCHLIGHT SENTRY", Paper);
             BossPlate(level, boss.Gate ? "GATEKEEPER" : "SEARCHLIGHT SENTRY");
             string cue = boss.Warning ? (boss.Clock < Searchlights.Lock ? "SWEEP" : "LOCKED") :
-                boss.Gate && boss.Open ? "WINCH OPEN" : "VOLLEY";
+                !boss.Open ? "VOLLEY" : boss.Gate ? "WINCH OPEN" : "LENS OPEN";
             Label(796, 20, 16, cue, Amber);
         }
 
