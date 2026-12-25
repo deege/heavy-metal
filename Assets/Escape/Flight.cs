@@ -160,6 +160,31 @@ namespace WingRiot
         internal const int MaxPower = 5;
         internal int Power { get; private set; }
         internal Vector2? Gem { get; private set; }
+        // Pixel offsets from the saddle artwork center, measured on each of the three Blender takes.
+        static readonly Vector4[] Wings =
+        {
+            new(201,1,201,-1), new(222,12,221,13), new(220,46,220,45), new(200,89,200,89),
+            new(175,125,174,125), new(160,141,159,141), new(165,139,163,140), new(182,127,181,127),
+            new(201,103,200,103), new(210,66,209,66), new(199,31,197,31), new(172,9,170,9),
+            new(145,2,144,2), new(132,4,131,4), new(140,4,139,4), new(168,-1,168,-2),
+            new(180,-16,214,20), new(213,-9,221,34), new(225,24,205,65), new(217,69,174,105),
+            new(197,108,143,137), new(184,125,126,152), new(187,122,134,151), new(197,108,158,143),
+            new(206,82,186,123), new(202,46,208,88), new(178,16,209,51), new(144,-1,192,24),
+            new(114,-3,172,11), new(101,0,160,12), new(109,-1,166,15), new(140,-12,190,14),
+            new(214,21,179,-16), new(221,35,212,-9), new(206,66,224,24), new(175,105,216,69),
+            new(144,137,197,108), new(127,151,184,125), new(135,151,186,123), new(159,143,197,108),
+            new(187,123,205,82), new(209,87,201,46), new(210,51,177,16), new(193,24,143,-1),
+            new(173,11,114,-4), new(161,12,100,0), new(167,15,108,-1), new(190,15,139,-12),
+        };
+
+        internal Vector2 Wingtip(int side)
+        {
+            Vector4 pair = Wings[Frame];
+            return RiderCenter + (side < 0 ? new Vector2(-pair.x, pair.y) : new Vector2(pair.z, pair.w)) * (.5f * RiderScale);
+        }
+
+        internal Vector2 CollectedAt { get; private set; }
+        internal bool ChargedShot => swordBeat == 1 && !PowerDropped && PowerChangedAt >= 0;
         internal float PowerChangedAt { get; private set; } = -10;
         internal bool PowerDropped { get; private set; }
         int kills, reload, swordBeat;
@@ -181,8 +206,8 @@ namespace WingRiot
             Vector2 delta = Saddle - p;
             if (delta.sqrMagnitude < 32 * 32)
             {
+                CollectedAt = p;
                 ChangePower(1);
-                Sparks.Add((p, Time, 44, Ammo.Blade));
                 Gem = null;
                 return;
             }

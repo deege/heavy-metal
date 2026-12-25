@@ -80,6 +80,7 @@ namespace WingRiot
                 }
                 if (force > .4f) Pulse(force, force == 1 ? .18f : .09f);
             }
+            else if (f.PowerChangedAt > through && !f.PowerDropped) Pulse(.38f, .075f);
             through = f.Time;
             life = f.Life;
         }

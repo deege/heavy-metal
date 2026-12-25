@@ -16,6 +16,8 @@ namespace WingRiot
         readonly AudioSource source, ambience;
         readonly System.Action<AudioClip, float> play;
         readonly AudioClip[] blades = new AudioClip[Flight.MaxPower + 1];
+        readonly AudioClip[] charges = new AudioClip[Flight.MaxPower];
+        readonly AudioClip fracture = Clip("Fracture");
         readonly AudioClip dart = Clip("Dart"), hex = Clip("Hex"), cannon = Clip("Cannon"), volley = Clip("Salvo");
         readonly AudioClip drop = Clip("Drop"), blast = Clip("Blast"), splash = Clip("Splash"), powder = Clip("Powder");
         readonly AudioClip ping = Clip("Ping"), crack = Clip("Crack"), damage = Clip("Damage");
@@ -36,6 +38,7 @@ namespace WingRiot
             this.source = source;
             this.play = play ?? source.PlayOneShot;
             for (int i = 0; i < blades.Length; i++) blades[i] = Clip("Blade" + (i + 1));
+            for (int i = 0; i < charges.Length; i++) charges[i] = Clip("Charge" + (i + 1));
             ambience = source.gameObject.AddComponent<AudioSource>();
             ambience.loop = true;
             ambience.volume = .19f;
@@ -93,7 +96,9 @@ namespace WingRiot
         /// <summary>Consume each visual event once, including delayed wrecks and hits between render frames.</summary>
         void Combat(Flight level)
         {
-            if (level.LastShotAt > heardThrough) play(blades[level.Power], .105f);
+            if (level.PowerChangedAt > heardThrough)
+                play(level.PowerDropped ? fracture : charges[level.Power - 1], level.PowerDropped ? .28f : .36f);
+            if (level.LastShotAt > heardThrough) play(blades[level.Power], level.ChargedShot ? .21f : .105f);
             bool? final = level.Boss?.Gate ?? level.Duel?.Final;
             if (level.Coast?.Boss != null) final = true;
             foreach (var muzzle in level.Muzzles)

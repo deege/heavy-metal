@@ -6,6 +6,26 @@ namespace WingRiot
     internal sealed class FeedbackTests
     {
         [Test]
+        public void OnlyFirstVolleyAfterPickupIsCharged()
+        {
+            var f = new Flight();
+            for (int i = 0; i < 2; i++)
+            {
+                var guard = Flight.Guard.Spawn(Machine.Skiff, 0);
+                guard.Position = f.Saddle;
+                f.Deploy(guard);
+                f.HitGuard(guard, 4);
+            }
+            f.Tick(Vector2.zero, true);
+            Assert.That(f.ChargedShot, Is.True);
+            Assert.That(f.Shots[0].Position, Is.EqualTo(f.Tip));
+            for (int i = 0; i < 12; i++) f.Tick(Vector2.zero, true);
+            Assert.That(f.ChargedShot, Is.False);
+            f.Damage();
+            Assert.That(f.PowerDropped, Is.True);
+        }
+
+        [Test]
         public void HeavyImpactsHoldOnceAndLeaveAimAlone()
         {
             var f = new Flight { Time = 1 };

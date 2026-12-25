@@ -270,6 +270,7 @@ namespace WingRiot
         void RenderFire(Flight level)
         {
             RenderBomb(level.Ground);
+            SwordEnergy(level);
             if (level.Gem is Vector2 gemPosition)
             {
                 float beat = Sin(level.Time * 7);
