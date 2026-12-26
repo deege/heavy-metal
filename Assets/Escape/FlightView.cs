@@ -12,8 +12,8 @@ namespace WingRiot
         readonly Dictionary<string, Sprite> art = new();
         readonly List<SpriteRenderer> pool = new();
         readonly Sprite[] rider = new Sprite[Flight.RiderFrames];
-        readonly Sprite[] winch, sentry, optics, skiff, drone, tower, bell, gargoyle, harrier;
-        readonly Sprite[] maiden, imp, moth;
+        readonly Sprite[] winch, sentry, optics, skiff, tower, bell, harrier;
+        readonly Sprite[] maiden, moth;
         readonly Sprite[] iris, portcullis, kegs;
         readonly Dictionary<Machine, Sprite[]> prisonFliers = new();
         readonly Dictionary<Machine, Sprite[]> gorgeFliers = new();
@@ -66,8 +66,8 @@ namespace WingRiot
             canalClouds.EnableKeyword("CANAL_CLOUDS");
             airship = Frames("TempestShip", 16);
             clouds.EnableKeyword("CLOUDS");
-            pieces = BreakupSheet(art["Wreckage"].texture);
-            fireball = BreakupSheet(art["Detonation"].texture);
+            pieces = GridFrames(art["Wreckage"].texture, 4);
+            fireball = GridFrames(art["Detonation"].texture, 4);
             for (int i = 0; i < rider.Length; i++) rider[i] = art["Rider" + i];
             winch = Frames("Gatekeeper", 16);
             sentry = Frames("Sentry", 16);
@@ -79,13 +79,10 @@ namespace WingRiot
                 gateEnds[i] = Sprite.Create(winch[0].texture, new Rect(i * 880, 0, 400, 392),
                     new Vector2(.5f, .5f), 1, 0, SpriteMeshType.FullRect);
             skiff = Frames("Skiff", 16);
-            drone = Frames("Drone", 16);
             tower = Frames("Tower", 16);
             bell = Frames("Bell", 16);
-            gargoyle = Frames("Gargoyle", 22);
             harrier = Frames("Harrier", 16);
             maiden = Frames("Maiden", 16);
-            imp = Frames("Imp", 16);
             moth = Frames("Moth", 16);
             foreach (var type in new[] { Machine.Drone, Machine.Gargoyle, Machine.Harrier, Machine.Imp, Machine.Moth })
             {
@@ -356,11 +353,8 @@ namespace WingRiot
             {
                 Machine.Tower => tower,
                 Machine.Maiden => maiden,
-                Machine.Imp => imp,
                 Machine.Moth => moth,
-                Machine.Drone => drone,
                 Machine.Bell => bell,
-                Machine.Gargoyle => gargoyle,
                 Machine.Harrier => harrier,
                 _ => skiff
             };

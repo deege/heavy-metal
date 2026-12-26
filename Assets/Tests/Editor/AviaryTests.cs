@@ -6,7 +6,7 @@ namespace WingRiot
 {
     internal sealed class AviaryTests
     {
-        /// <summary>Every scheduled guard must visibly fire and every ground weapon must be bombable.</summary>
+        /// <summary>Check each airborne type’s first shot and the atlas sizes for both airborne and ground weapons.</summary>
         [Test]
         public void AviaryRoster()
         {
@@ -117,7 +117,7 @@ namespace WingRiot
                 Assert.That(Vector2.Angle(shot.Velocity, Vector2.down), Is.GreaterThan(17));
         }
 
-        /// <summary>Left and right guns keep separate clocks. The warning freezes a world-space mark
+        /// <summary>The paired guns share a countdown. The warning freezes a world-space mark
         /// as the carriage travels, and both muzzle flashes coincide with their shell origins.</summary>
         [TestCase(-224, 0)]
         [TestCase(224, 0)]
@@ -131,7 +131,7 @@ namespace WingRiot
             post.Defend(f);
             var first = post.Heading;
             f.Saddle.x = -x;
-            while (post.Countdown > BombRun.Post.Warning) post.Defend(f);
+            Pilot.AdvanceWhile(() => post.Countdown > BombRun.Post.Warning, () => post.Defend(f));
             Assert.That(post.Heading, Is.Not.EqualTo(first));
             var mark = f.Saddle;
             f.Saddle.x = x;
@@ -246,7 +246,7 @@ namespace WingRiot
             var guns = new HashSet<int>();
             for (int shot = 0; shot < 6; shot++)
             {
-                while (jail.Until > .5f) jail.Tick(f);
+                Pilot.AdvanceWhile(() => jail.Until > .5f, () => jail.Tick(f));
                 var warned = new List<int>();
                 for (int i = 0; i < 6; i++)
                     if (jail.Charging(i)) warned.Add(i);
@@ -272,11 +272,7 @@ namespace WingRiot
             run.Select(6);
             run.Update(0, true, false);
             run.Update(0, true, false);
-            for (int i = 0; i < 180 * 120 && run.Level.Life > 0; i++) run.Level.Tick(Vector2.zero, false);
-            run.Update(0, false, false);
-            Assert.That(run.Page, Is.EqualTo(Page.Lost));
-            run.Update(0, true, false);
-            Assert.That(run.Page, Is.EqualTo(Page.Flight));
+            Pilot.LoseAndRetry(run, 180);
             Assert.That(run.Level.Aviary, Is.Not.Null);
             Assert.That(run.Level.Life, Is.EqualTo(4));
         }
@@ -292,8 +288,7 @@ namespace WingRiot
             {
                 marshal |= f.Duel is MarshalDuel;
                 mark |= f.Duel is Jailbreak { Tracking: true };
-                float dx = Pilot.Target(f) - f.Saddle.x;
-                var move = Mathf.Abs(dx) > 3 ? Vector2.right * Mathf.Sign(dx) : Vector2.zero;
+                var move = Pilot.Move(f);
                 bool bomb = bombs && f.Ground.Target != null;
                 f.Tick(move, true, bomb);
                 f.Tick(move, true, bomb);

@@ -57,16 +57,7 @@ namespace WingRiot
                 p.y = Repeat(p.y + 691, 1530) - 246;
                 Draw(art["KeepChain"], p, 1340, 344, new Color(.63f,.54f,.71f,.77f), light: scenery);
             }
-            foreach (KeepPost post in f.Fortress.Sites)
-            {
-                if (Abs(post.Position.y - 400) > 480) continue;
-                if (!post.Wrecked) DrawPost(post, f.Duel == null, t);
-                else
-                {
-                    Draw(art["Crater"], post.Position, 103, 103);
-                    BurningDepot(post.Position, t - post.Ignited);
-                }
-            }
+            DrawPosts(f, t, 480, 103, 103);
             for (int i = 0; i < 53; i++)
             {
                 float a = 2.41f * i + t;

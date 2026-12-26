@@ -24,6 +24,20 @@ namespace WingRiot
             Assert.That(FlightView.RigOffset(0, new Vector2(-48, 0)), Is.EqualTo(-right));
         }
 
+        /// <summary>Collect the ten airborne types independently of the six rail emplacements.</summary>
+        static HashSet<Machine> AirRoster(Flight f)
+        {
+            var roster = new HashSet<Machine>();
+            for (int second = 1; second < 240; second++)
+            {
+                f.Forge.Advance(f, second, 1);
+                foreach (var guard in f.Guards) roster.Add(guard.Type);
+                f.Guards.Clear();
+            }
+            Assert.That(roster.Count, Is.EqualTo(10));
+            return roster;
+        }
+
         /// <summary>Every airborne and rail type has a playable formation and a complete Blender atlas.</summary>
         [Test]
         public void AllForgePatrolsDeployed()
@@ -36,12 +50,7 @@ namespace WingRiot
                 types.Add(site.Type);
             }
             Assert.That(types.Count, Is.EqualTo(6));
-            for (int second = 1; second < 240; second++)
-            {
-                f.Forge.Advance(f, second, 1);
-                foreach (var guard in f.Guards) types.Add(guard.Type);
-                f.Guards.Clear();
-            }
+            types.UnionWith(AirRoster(f));
             Assert.That(types.Count, Is.EqualTo(16));
             types.Add(Machine.StampingPress);
             types.Add(Machine.Forgemaster);
@@ -59,14 +68,7 @@ namespace WingRiot
         public void ForgeWeaponsFireFromTheReleasePose()
         {
             var f = new Flight(6);
-            var roster = new HashSet<Machine>();
-            for (int second = 1; second < 240; second++)
-            {
-                f.Forge.Advance(f, second, 1);
-                foreach (var guard in f.Guards) roster.Add(guard.Type);
-                f.Guards.Clear();
-            }
-            foreach (var type in roster)
+            foreach (var type in AirRoster(f))
             {
                 var guard = Flight.Guard.Spawn(type, 210);
                 bool windup = false, fired = false, recoil = false;
@@ -140,11 +142,12 @@ namespace WingRiot
             foreach (var style in new[] { Ammo.Lance, Ammo.Harpoon, Ammo.Ember, Ammo.Pulse, Ammo.Shell, Ammo.Saw, Ammo.Pearl, Ammo.Flare })
             {
                 var f = new Flight(6);
-                f.Fan(f.Saddle + Vector2.up, 0, 0, 0, 120, style);
+                var contact = f.Saddle + Vector2.right * 3;
+                f.Fan(contact + Vector2.up, 0, 0, 0, 120, style);
                 f.Tick(Vector2.zero, false);
                 Assert.That(f.Life, Is.EqualTo(3));
                 Assert.That(f.Bullets, Is.Empty);
-                Assert.That(f.Sparks.Exists(s => s.ammo == style && s.position == f.Saddle && s.size > 40), Is.True);
+                Assert.That(f.Sparks.Exists(s => s.ammo == style && s.position == contact && s.size > 40), Is.True);
             }
         }
 
@@ -220,7 +223,7 @@ namespace WingRiot
             Assert.That(boss.Weight.x, Is.LessThan(stop.x));
         }
 
-        /// <summary>Wrap left from Escape, lose without input and retry straight into a fresh flight.</summary>
+        /// <summary>Select the Forge from Escape, lose without input and retry straight into a fresh flight.</summary>
         [Test]
         public void RetryRaid()
         {
@@ -229,12 +232,7 @@ namespace WingRiot
             run.Update(0, true, false);
             Assert.That(run.Page, Is.EqualTo(Page.Chapter));
             run.Update(0, true, false);
-            var lost = run.Level;
-            for (int i = 0; i < 120 * 120 && lost.Life > 0; i++) lost.Tick(Vector2.zero, false);
-            run.Update(0, false, false);
-            Assert.That(run.Page, Is.EqualTo(Page.Lost));
-            run.Update(0, true, false);
-            Assert.That(run.Page, Is.EqualTo(Page.Flight));
+            Pilot.LoseAndRetry(run, 120);
             Assert.That(run.Level.Forge, Is.Not.Null);
             Assert.That(run.Level.Time, Is.Zero);
             Assert.That(run.Level.Life, Is.EqualTo(4));

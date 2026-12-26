@@ -33,7 +33,7 @@ namespace WingRiot
             for (int tick = 0; tick < 585 * 120 && !f.Cleared && f.Life > 0; tick++)
             {
                 if (tick % 2 == 0) move = Pilot.Move(f);
-                bool route = f.Boss == null && f.Coast?.Boss == null && f.Duel == null;
+                bool route = !f.CombatEnded && f.Boss == null && f.Coast?.Boss == null && f.Duel == null;
                 f.Tick(move, true);
                 if (!route) continue;
                 routeTick++;
@@ -437,6 +437,11 @@ namespace WingRiot
                     for (int tick = 0; tick < 585 * 120 && !f.Cleared && f.Life > 0; tick++)
                     {
                         if (tick % 2 == 0) move = Pilot.Move(f);
+                        if (f.CombatEnded)
+                        {
+                            f.Tick(move, true);
+                            continue;
+                        }
                         current = f.Duel?.Final == true || f.Boss?.Gate == true || f.Coast?.Boss != null ? final :
                             f.Duel != null || f.Boss != null ? mini : route;
                         current.Start(f);
@@ -445,6 +450,8 @@ namespace WingRiot
                     }
                     string label = $"{chapter} {mode}";
                     Assert.That(f.Cleared, Is.True, $"{label} stopped at {f.Time:F1}s");
+                    if (chapter is 5 or 7 or 9 or 10)
+                        Assert.That(route.Seconds, Is.EqualTo(240).Within(Flight.Step), label + " patrol time");
                     var pressure = (route: route.Pressure, mini: mini.Average, final: final.Average);
                     TestContext.WriteLine($"{label} hits {4 - f.Life} route {route.Pressure:F2} {route} " +
                         $"mini {mini.Seconds:F1}s {mini} final {final.Seconds:F1}s {final}");

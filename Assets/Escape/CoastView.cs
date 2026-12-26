@@ -7,7 +7,6 @@ namespace WingRiot
 {
     internal sealed partial class FlightView
     {
-        readonly Sprite[] freed = new Sprite[16];
         readonly Sprite[] lash = new Sprite[CoastBoss.LashFrames];
         readonly Material sea = new(Resources.Load<Shader>("Coast"));
         readonly Material surf = new(Resources.Load<Shader>("Coast"));
@@ -80,7 +79,6 @@ namespace WingRiot
             surf.EnableKeyword("SHORE");
             emergence.EnableKeyword("EMERGE");
             breakers.EnableKeyword("BREAKERS");
-            for (int i = 0; i < freed.Length; i++) freed[i] = art["Freed" + i];
             for (int i = 0; i < lash.Length; i++) lash[i] = art["Lash" + i];
             foreach (var type in new[] { Lancer, Siren, Thunder, Corsair, Eel, Archer, Arm, Leviathan, Queen, Razorfin, Crusher })
             {

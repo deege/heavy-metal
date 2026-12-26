@@ -51,16 +51,8 @@ namespace WingRiot
         /// <summary>Each measure lasts sixteen seconds of travel. Rest before each arena.</summary>
         internal void Advance(Flight f, int tick, int rate)
         {
-            if (tick % rate != 0) return;
-            int second = tick / rate;
-            if (second is 112 or 240)
-            {
-                f.Guards.Clear();
-                f.Bullets.Clear();
-                f.Duel = second == 112 ? new Sentinel() : new ThreeCores();
-                return;
-            }
-            int bar = second / 16, beat = second % 16;
+            if (!f.TryPatrolBeat(tick, rate, static final => final ? new ThreeCores() : new Sentinel(),
+                out int bar, out int beat)) return;
             var wave = Music[bar];
             int lane = 153 + 49 * bar % 212;
             void Add(Machine type, int x)
@@ -104,16 +96,13 @@ namespace WingRiot
 
         internal static bool Move(Flight f, Flight.Guard g)
         {
-            g.Hit -= Flight.Step;
             var previous = g.Position;
             float t = g.Age, phase = Aviary.Phase(g.Type, g.Home) * PI * 2;
             if (g.Type == ChimeKnight)
             {
                 g.Position = new Vector2(g.Home, Max(630, 872 - t * 317));
                 if (g.Beat == 0 && g.Next - t > .79f) g.Dive = (f.Saddle - g.Position).normalized;
-                // Commit on schedule even if the rider is too close for a safe volley.
-                float launch = g.Beat == 0 ? g.Next : g.FiredAt;
-                g.Position += g.Dive * (Max(0, t - launch - .18f) * 309);
+                g.Position += g.Dive * g.DiveDistance(.18f, 309);
             }
             else
             {
@@ -147,7 +136,7 @@ namespace WingRiot
             bool late = f.Ground.Scroll >= 5600;
             g.FiredAt = g.Age;
             g.Beat++;
-            g.Next = g.Age + (late ? 1.89f : 2.16f);
+            g.Next = g.Age + (late ? 1.88f : 2.16f);
             if (g.Type == GlassSwift)
             {
                 // Two unequal pairs leave the center line clear.

@@ -7,7 +7,6 @@ namespace WingRiot
     /// <summary>Royal patrols follow the canal. Only the batteries on the quays accept a bomb lock.</summary>
     internal sealed class FarShore
     {
-        internal const int Aqueduct = 112, Causeway = 240;
         internal readonly BombRun.Depot[] Sites;
         internal float EscapeAt = float.PositiveInfinity;
         internal Vector2 RetreatFrom;
@@ -42,16 +41,8 @@ namespace WingRiot
 
         internal void Advance(Flight f, int tick, int rate)
         {
-            if (tick % rate != 0) return;
-            int second = tick / rate;
-            if (second == Aqueduct || second == Causeway)
-            {
-                f.Guards.Clear();
-                f.Bullets.Clear();
-                f.Duel = second == Causeway ? new Pursuit() : new Squadron();
-                return;
-            }
-            int row = second / 16, beat = second % 16;
+            if (!f.TryPatrolBeat(tick, rate, static final => final ? new Pursuit() : new Squadron(),
+                out int row, out int beat)) return;
             var group = Waves[row];
             int sign = row % 2 == 0 ? 1 : -1;
             int x = sign * (106 + row * 43 % 175);
@@ -120,7 +111,6 @@ namespace WingRiot
         internal static bool Move(Flight f, Flight.Guard g)
         {
             float a = g.Age, side = Sign(g.Home);
-            g.Hit -= Flight.Step;
             if (g.Type == Falcon && g.Beat > 0)
                 g.Position += g.Dive * (478 * Flight.Step);
             else
@@ -193,7 +183,7 @@ namespace WingRiot
             {
                 // The center rose opens 146 pixels below the pivot on frame zero.
                 Vector2 bloom = g.Position + Vector2.down * (146f * 128 / 448);
-                float gap = f.Ground.Scroll >= Aqueduct * BombRun.Speed && g.Beat % 2 == 0 ? -side : side;
+                float gap = f.Ground.Scroll >= Flight.MidArena * BombRun.Speed && g.Beat % 2 == 0 ? -side : side;
                 float angle = Clamp(Atan2(f.Saddle.x - bloom.x, Max(bloom.y - f.Saddle.y, 250)), -.45f, .45f);
                 // A tilted row used to descend almost as slowly as the witch (157 units/s).
                 // Fix vertical speed so the next wall cannot overtake and fill its gap.
@@ -224,7 +214,7 @@ namespace WingRiot
                 f.Fan(p, aim, 1, .196f, 203, Ammo.Pulse, palm);
                 // The faster reflection crosses the original fan after the squadron.
                 var mirror = Double(g);
-                float cross = f.Ground.Scroll < Aqueduct * BombRun.Speed ? -aim :
+                float cross = f.Ground.Scroll < Flight.MidArena * BombRun.Speed ? -aim :
                     Atan2(f.Saddle.x - mirror.x, mirror.y - f.Saddle.y);
                 f.Fan(mirror, cross, 1, .196f, 251, Ammo.Lance, new Vector2(-palm.x, palm.y));
             }

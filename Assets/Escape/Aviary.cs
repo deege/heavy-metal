@@ -59,16 +59,8 @@ namespace WingRiot
 
         internal void Advance(Flight f, int tick, int rate)
         {
-            if (tick % rate != 0) return;
-            int second = tick / rate;
-            if (second is 112 or 240)
-            {
-                f.Guards.Clear();
-                f.Bullets.Clear();
-                f.Duel = second == 112 ? new MarshalDuel() : new Jailbreak();
-                return;
-            }
-            int index = second / 16, beat = second % 16;
+            if (!f.TryPatrolBeat(tick, rate, static final => final ? new Jailbreak() : new MarshalDuel(),
+                out int index, out int beat)) return;
             var wave = Crossings[index];
             int sign = index % 2 == 0 ? 1 : -1;
             int lane = 170 + index * 37 % 180;
@@ -158,7 +150,6 @@ namespace WingRiot
         /// <summary>Skiffs hold their bearing. The mounted lancer fires along the same line before charging.</summary>
         internal static bool Move(Flight f, Flight.Guard g)
         {
-            g.Hit -= Flight.Step;
             float t = g.Age, side = Sign(g.Home);
             if (g.Type == Kestrel) g.Swoop(f.Saddle);
             else if (g.Type is BoltSkiff or Falconer)
@@ -221,7 +212,7 @@ namespace WingRiot
                     if (CageLifts(f)) f.Fan(p, bearing, 0, 0, 174, Ammo.Quill);
                 }
                 else if (g.Type == Falconer) f.Fan(p, bearing, 0, 0, 449, Ammo.Lance);
-                else Cast(f, new Flight.Bullet(p, g.Dive * 332, Ammo.Fork) { Fuse = PastMarshal(f) ? .54f : 0 });
+                else f.Launch(new Flight.Bullet(p, g.Dive * 332, Ammo.Fork) { Fuse = PastMarshal(f) ? .54f : 0 });
                 return;
             }
             if (g.Type == Stinger)
@@ -237,13 +228,13 @@ namespace WingRiot
                 // Bank off the nearest wall and cross back at saddle height.
                 float distance = 2 * (Flight.HalfWidth - 10) - Abs(p.x) - Sign(p.x) * f.Saddle.x;
                 var bank = new Vector2(Sign(p.x) * distance, Min(-160, f.Saddle.y - p.y));
-                Cast(f, new Flight.Bullet(p, bank.normalized * 438, Ammo.Spinner) { Ricochet = true });
+                f.Launch(new Flight.Bullet(p, bank.normalized * 438, Ammo.Spinner) { Ricochet = true });
             }
             if (g.Type == Balloon)
             {
                 // Drift toward the previous rider lane, then open a ring with a gap directly below it.
                 float dx = Clamp((f.Saddle.x - p.x) * .43f, -130, 130);
-                Cast(f, new Flight.Bullet(p, new Vector2(dx, -104), Ammo.Mine) { Fuse = 1.18f });
+                f.Launch(new Flight.Bullet(p, new Vector2(dx, -104), Ammo.Mine) { Fuse = 1.18f });
             }
             if (g.Type == MaskOwl)
             {
@@ -257,25 +248,25 @@ namespace WingRiot
             {
                 float drift = Clamp((f.Saddle.x - p.x) * .36f, -125, 125);
                 foreach (int side in Sides)
-                    Cast(f, new Flight.Bullet(p, Vector2.down * (CageLifts(f) ? 195 + 30 * side : 175), Ammo.Crescent)
+                    f.Launch(new Flight.Bullet(p, Vector2.down * (CageLifts(f) ? 195 + 30 * side : 175), Ammo.Crescent)
                         { Weave = side * 246, Drift = drift });
             }
             if (g.Type == Briar)
             {
                 float dx = Clamp(f.Saddle.x - p.x, -159, 159);
-                Cast(f, new Flight.Bullet(p, new Vector2(dx, -117), Ammo.Seed) { Fuse = .86f });
+                f.Launch(new Flight.Bullet(p, new Vector2(dx, -117), Ammo.Seed) { Fuse = .86f });
             }
             if (g.Type == Emerald)
                 foreach (int side in Sides)
-                    Cast(f, new Flight.Bullet(p + Vector2.right * (side * 16), new Vector2(side * 165, -208),
+                    f.Launch(new Flight.Bullet(p + Vector2.right * (side * 16), new Vector2(side * 165, -208),
                         Ammo.Pincer, turn: -side * .94f) { TurnDuration = PastMarshal(f) ? 1.48f : 1.21f });
             if (g.Type == RavenLord)
             {
                 float side = Sign(g.Home);
-                Cast(f, new Flight.Bullet(p, new Vector2(-side * 226, -72), Ammo.Sickle,
+                f.Launch(new Flight.Bullet(p, new Vector2(-side * 226, -72), Ammo.Sickle,
                     turn: side * 1.06f) { TurnDuration = 1.65f });
                 if (CageLifts(f))
-                    Cast(f, new Flight.Bullet(p, new Vector2(side * 164, -38), Ammo.Sickle,
+                    f.Launch(new Flight.Bullet(p, new Vector2(side * 164, -38), Ammo.Sickle,
                         turn: -side * 1.25f) { TurnDuration = 1.76f });
             }
         }
@@ -295,7 +286,7 @@ namespace WingRiot
             {
                 int gap = CageLifts(f) ? (int)Sign(shot.Velocity.x) : 0;
                 for (int i = -3; i <= 3; i++)
-                    if (i != gap) Cast(f, new Flight.Bullet(p, new Vector2(i * 61, -146), Ammo.Thorn) { Gravity = 134 });
+                    if (i != gap) f.Launch(new Flight.Bullet(p, new Vector2(i * 61, -146), Ammo.Thorn) { Gravity = 134 });
             }
             else if (shot.Style == Ammo.Mine)
             {
@@ -307,13 +298,6 @@ namespace WingRiot
 
         static readonly int[] Sides = { -1, 1 };
 
-        /// <summary>Curved and fused weapons use the same flash and lighting as conventional volleys.</summary>
-        internal static void Cast(Flight f, Flight.Bullet shot)
-        {
-            if (f.Muzzles.Count == 0 || f.Muzzles[^1].born != f.Time || f.Muzzles[^1].position != shot.Origin)
-                f.Muzzles.Add((shot.Origin, f.Time, shot.Style));
-            f.Bullets.Add(shot);
-        }
     }
 
     internal sealed class RailPost : BombRun.Post
@@ -346,7 +330,7 @@ namespace WingRiot
             float a = Atan2(Heading.x, -Heading.y);
             if (Type == Marksman) f.Fan(Muzzle, a, 0, 0, 424, Ammo.Lance);
             if (Type == VineBow) f.Fan(Muzzle, a, Aviary.PastMarshal(f) ? 2 : 1, .29f, 224, Ammo.Thorn);
-            if (Type == RedEngine) Aviary.Cast(f, new Flight.Bullet(Muzzle, Vector2.down * 93, Ammo.Tempest) { Gravity = 211 });
+            if (Type == RedEngine) f.Launch(new Flight.Bullet(Muzzle, Vector2.down * 93, Ammo.Tempest) { Gravity = 211 });
             if (Type == RailPair)
                 for (int side = -1; side <= 1; side += 2)
                 {

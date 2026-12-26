@@ -79,19 +79,6 @@ namespace WingRiot
             return y > .05f + .18f * Sin(x * 9) ? new Color(.34f, .31f, .41f) : new Color(.18f, .15f, .22f);
         });
 
-        /// <summary>Both 4×4 sheets read from the upper left, with padding around every cel.</summary>
-        static Sprite[] BreakupSheet(Texture2D texture)
-        {
-            var cells = new Sprite[16];
-            int size = texture.width / 4;
-            for (int i = 0; i < cells.Length; i++)
-            {
-                var rect = new Rect(i % 4 * size, (3 - i / 4) * size, size, size);
-                cells[i] = Sprite.Create(texture, rect, new Vector2(.5f, .5f), 1, 0, SpriteMeshType.FullRect);
-            }
-            return cells;
-        }
-
         internal static bool GroundWreck(Machine type) => type is Machine.Depot or Machine.Ballista or Machine.Mortar or Machine.Scorpion or Machine.Oracle
             or Machine.Watchman or Machine.Brazier or Machine.Capstan or Machine.Basilisk or Machine.Sniper
             or Machine.Rampart or Machine.Alchemist or Machine.Wagon or Machine.Battery or Machine.Lobber
@@ -128,7 +115,7 @@ namespace WingRiot
                 }
                 bool depot = GroundWreck(type);
                 Vector2 center = depot ? level.Ground.OnScreen(position) : position;
-                if (type is Machine.Depot or Machine.Wagon or Machine.FuseCart or Machine.PowderTrain && age < .36f)
+                if ((type == Machine.Depot || BombRun.IsPowder(type)) && age < .36f)
                 {
                     float t = age / .36f;
                     float diameter = 2 * BombRun.KegRadius * (1 - (1 - t) * (1 - t));

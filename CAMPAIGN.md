@@ -51,7 +51,7 @@ Losing a life drops the sword one stage, down to Blade. Hits during invulnerabil
 
 Easy leaves breaks in patrols, Normal uses the full formations and Hard adds reinforcements. Seals stay available in every mode. Bosses change volley spacing, shot counts and overlapping waves. The selected difficulty carries through retries and chapter changes.
 
-Run `CampaignBalanceTests.CampaignPressureAndBossPacing` in EditMode to repeat the comparison. For consistent comparisons, the pilot starts each chapter independently with four lives and Blade, holds fire, collects gems by contact and skips bombs. The three scores below are for patrols only. Boss columns show mean visible hostile shots on Normal and average fight length across all three modes.
+Run `CampaignBalanceTests.CampaignPressureAndBossPacing` in EditMode to repeat the comparison. For consistent comparisons, the pilot starts each chapter independently with four lives and Blade, holds fire, collects gems by contact and skips bombs. The three scores below are for patrols only, excluding boss fights and scripted exits. Boss columns show mean visible hostile shots on Normal and average fight length across all three modes.
 
 | Level | Easy | Normal | Hard | Mid / final shots | Mid / final seconds |
 |---:|---:|---:|---:|---:|---:|
@@ -59,12 +59,12 @@ Run `CampaignBalanceTests.CampaignPressureAndBossPacing` in EditMode to repeat t
 | 2 | 36.3 | 48.0 | 59.2 | 11.2 / 20.4 | 87.3 / 167.1 |
 | 3 | 38.4 | 51.4 | 64.9 | 15.1 / 32.3 | 91.1 / 177.5 |
 | 4 | 40.5 | 54.3 | 69.2 | 24.4 / 40.6 | 94.5 / 180.4 |
-| 5 | 45.1 | 59.5 | 74.3 | 26.6 / 46.7 | 95.6 / 178.8 |
+| 5 | 46.9 | 61.7 | 77.1 | 26.6 / 46.7 | 95.6 / 178.8 |
 | 6 | 48.2 | 64.7 | 81.7 | 35.4 / 53.5 | 86.7 / 179.0 |
-| 7 | 51.6 | 73.2 | 89.4 | 38.0 / 75.3 | 87.0 / 185.5 |
-| 8 | 54.6 | 74.3 | 92.1 | 46.2 / 83.9 | 97.4 / 186.6 |
-| 9 | 64.2 | 79.2 | 95.8 | 59.5 / 109.7 | 89.8 / 190.4 |
-| 10 | 78.7 | 96.3 | 106.6 | 79.6 / 164.5 | 85.5 / 178.1 |
+| 7 | 52.5 | 74.5 | 91.0 | 38.0 / 75.3 | 87.0 / 185.5 |
+| 8 | 54.4 | 76.4 | 91.9 | 46.2 / 83.9 | 97.4 / 186.6 |
+| 9 | 65.2 | 80.5 | 97.3 | 59.5 / 109.7 | 89.8 / 190.4 |
+| 10 | 81.7 | 99.9 | 110.7 | 79.6 / 164.7 | 85.5 / 178.1 |
 
 Across 30 simulated clears, mid-bosses averaged 90.9 seconds and final bosses 180.5 seconds. Individual encounters ranged from 67.5 to 116.5 seconds and 165.6 to 201.6 seconds respectively. The optional Queen is measured separately by `CoastTests.ClearCoast`.
 
@@ -91,12 +91,12 @@ The test requires increasing combined pressure and checks both boss densities in
 | Bad to the Bone | Follow the opening between drifting pairs | 18 | 1.39 s | 185 |
 | Hell’s Bells | Read the answer to each volley before crossing | 29 | 1.23 s | 182 |
 | Ridin’ the Storm Out | Leave the lightning lane during a broadside | 25 | 1.29 s | 140 |
-| Self Control | Let the faster reflection pass before reversing | 34 | 1.38 s | 169 |
+| Self Control | Let the faster reflection pass before reversing | 35 | 1.38 s | 168 |
 | Screaming for Vengeance | Time the second wave and duck the reversing chain | 31 | 1.07 s | 156 |
-| Hammer to Fall | Follow the moving gap until the key forces a change | 34 | 0.96 s | 139 |
-| The Temples of Syrinx | Cross during the beam break and choose which core to silence | 35 | 1.24 s | 117 |
-| The Last in Line | Plan the next crossing under rear fire and leave the marked dive lane | 34 | 1.14 s | 121 |
-| Bat Out of Hell | Follow the jaws, leave the aimed lane and slip between the rings | 53 | 1.17 s | 120 |
+| Hammer to Fall | Follow the moving gap until the key forces a change | 34 | 0.96 s | 137 |
+| The Temples of Syrinx | Cross during the beam break and choose which core to silence | 35 | 1.23 s | 119 |
+| The Last in Line | Plan the next crossing under rear fire and leave the marked dive lane | 35 | 1.14 s | 120 |
+| Bat Out of Hell | Follow the jaws, leave the aimed lane and slip between the rings | 53 | 1.17 s | 117 |
 
 ## Original chapter palettes
 

@@ -31,15 +31,18 @@ namespace WingRiot
         {
             var f = new Flight(3);
             var guard = Flight.Guard.Spawn(Machine.Glasswing, 170);
+            int volleys = 0;
             while (guard.Age < 4)
             {
                 guard.Age += Flight.Step;
                 BellTowers.Move(f, guard);
                 if (f.Bullets.Count == 0) continue;
+                volleys++;
                 Assert.That(f.Bullets.Count, Is.EqualTo(4));
                 Assert.That(BellTowers.Pose(guard), Is.Zero);
                 f.Bullets.Clear();
             }
+            Assert.That(volleys, Is.EqualTo(2));
             Assert.That(guard.Beat, Is.EqualTo(2));
         }
 
@@ -61,9 +64,9 @@ namespace WingRiot
             Assert.That(f.Guards.Exists(g => g.Type == Machine.Bell), Is.False);
         }
 
-        /// <summary>Each canal backdrop appears once. Both banks use the deck centres from Blender.</summary>
+        /// <summary>Each district has distinct art and maps its table offsets to sniper positions on both banks.</summary>
         [Test]
-        public void CanalSnipersStandOnDistinctDistrictRoofs()
+        public void CanalSnipersMatchDistrictTable()
         {
             var sites = new Highlands(false).Sites;
             var plates = new HashSet<string>();
@@ -126,15 +129,15 @@ namespace WingRiot
         }
 
         /// <summary>Give the player a full warning, hold the original mark, then disarm with one tracked bomb.</summary>
-        [TestCase("Sniper", "Lance", 1)]
-        [TestCase("Watchman", "Harpoon", 1)]
-        [TestCase("Brazier", "Shell", 2)]
-        [TestCase("Capstan", "Saw", 2)]
-        [TestCase("Basilisk", "Tempest", 1)]
-        public void CanalBatteryWarnsFiresAndCanBeBombed(string type, string ammo, int count)
+        [TestCase(Machine.Sniper, Ammo.Lance, 1)]
+        [TestCase(Machine.Watchman, Ammo.Harpoon, 1)]
+        [TestCase(Machine.Brazier, Ammo.Shell, 2)]
+        [TestCase(Machine.Capstan, Ammo.Saw, 2)]
+        [TestCase(Machine.Basilisk, Ammo.Tempest, 1)]
+        public void CanalBatteryWarnsFiresAndCanBeBombed(Machine type, Ammo ammo, int count)
         {
             var f = new Flight(3);
-            var post = new CanalPost(System.Enum.Parse<Machine>(type), 150, 450);
+            var post = new CanalPost(type, 150, 450);
             f.Land.Sites[0] = post;
             Vector2 mark = f.Saddle;
             for (int i = 0; i < 100; i++) post.Defend(f);
@@ -144,7 +147,7 @@ namespace WingRiot
             f.Saddle = new Vector2(150, 285);
             for (int i = 0; i < 94; i++) post.Defend(f);
             Assert.That(f.Bullets.Count, Is.EqualTo(count));
-            foreach (var shot in f.Bullets) Assert.That(shot.Style.ToString(), Is.EqualTo(ammo));
+            foreach (var shot in f.Bullets) Assert.That(shot.Style, Is.EqualTo(ammo));
             if (post.Type is Machine.Watchman or Machine.Sniper)
             {
                 Assert.That(f.Bullets[0].Position, Is.EqualTo(lockedMuzzle));
@@ -165,12 +168,12 @@ namespace WingRiot
         }
 
         /// <summary>Split once at the moving projectile, even if the original shooter is gone.</summary>
-        [TestCase("Censer", 8)]
-        [TestCase("Prism", 3)]
-        public void FusedRoundsBreakIntoDistinctPatterns(string name, int fragments)
+        [TestCase(Machine.Censer, 8)]
+        [TestCase(Machine.Prism, 3)]
+        public void FusedRoundsBreakIntoDistinctPatterns(Machine type, int fragments)
         {
             var f = new Flight(3);
-            var guard = Flight.Guard.Spawn(System.Enum.Parse<Machine>(name), 170);
+            var guard = Flight.Guard.Spawn(type, 170);
             guard.Age = 1.3f;
             BellTowers.Move(f, guard);
             Assert.That(f.Bullets.Count, Is.EqualTo(1));
@@ -271,8 +274,7 @@ namespace WingRiot
                 last |= f.Duel is { Final: true };
                 overlap |= f.Bullets.Count > 0 && (f.Duel is DragonPass { Sweep: true, Phase: > 2.5f }
                     || f.Duel is Bells { Final: true, Phase: > 3.5f });
-                float dx = Pilot.Target(f) - f.Saddle.x;
-                Vector2 move = Mathf.Abs(dx) > 3 ? Vector2.right * Mathf.Sign(dx) : Vector2.zero;
+                var move = Pilot.Move(f);
                 bool drop = bombs && f.Ground.Target != null;
                 f.Tick(move, true, drop);
                 f.Tick(move, true, drop);
@@ -321,12 +323,12 @@ namespace WingRiot
         {
             var f = new Flight(2);
             var boss = new DragonPass(true) { Health = 30 };
-            while (boss.Phase < 2) boss.Tick(f);
+            Pilot.AdvanceWhile(() => boss.Phase < 2, () => boss.Tick(f));
             Assert.That(boss.Sweep, Is.True);
             f.Saddle = boss.Joint(27);
             boss.Tick(f);
             Assert.That(f.Life, Is.EqualTo(4));
-            while (boss.Phase < 2.6f) boss.Tick(f);
+            Pilot.AdvanceWhile(() => boss.Phase < 2.6f, () => boss.Tick(f));
             Assert.That(f.Life, Is.EqualTo(3));
         }
     }

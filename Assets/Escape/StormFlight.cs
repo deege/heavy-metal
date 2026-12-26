@@ -24,7 +24,6 @@ namespace WingRiot
         {
             float t = Max(0, g.Age - Reveal);
             float side = Sign(g.Home);
-            g.Hit -= Flight.Step;
             if (g.Type == Updraft)
                 g.Position = new Vector2(g.Home, 43 + 203 * t);
             else if (g.Type == Dragoon)
@@ -37,7 +36,7 @@ namespace WingRiot
                 g.Position = new Vector2(side * (561 - t * 263), 498 + 53 * Sin(t * 2.3f));
 
             if (g.InCloud) return true;
-            if (t > 7 || Abs(g.Position.x) > 730 || g.Position.y < -100 || g.Position.y > 900) return false;
+            if (t > 7 || Abs(g.Position.x) > 730 || g.Position.y > 900) return false;
             if (f.Touches(g.Position, 29)) f.Damage();
             if (g.Type == Dragoon)
             {

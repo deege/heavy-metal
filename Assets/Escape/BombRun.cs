@@ -18,7 +18,9 @@ namespace WingRiot
             internal Depot(float x, float y) => Position = World = new Vector2(x, y);
         }
 
-        /// <summary>Both districts pause their bombable batteries while the arena is locked.</summary>
+        internal static bool IsPowder(Machine type) => type is Machine.Wagon or Machine.FuseCart or Machine.PowderTrain;
+
+        /// <summary>Ground batteries hold fire during duels to keep the arena clear of patrol volleys.</summary>
         internal abstract class Post : Depot
         {
             internal readonly Machine Type;
@@ -33,7 +35,7 @@ namespace WingRiot
             {
                 // The ballista still points at the rider as it enters and leaves firing range.
                 if ((Type == Machine.Rampart || this is RailPost) && !Active) Track(f);
-                if (!Active || f.Duel != null || Type is Machine.Wagon or Machine.FuseCart or Machine.PowderTrain) return;
+                if (!Active || f.Duel != null || IsPowder(Type)) return;
                 if (Countdown > Warning) Track(f);
                 Countdown -= Flight.Step;
                 if (Countdown > 0) return;
@@ -180,7 +182,7 @@ namespace WingRiot
             {
                 if (depot.Wrecked || (depot.Position - Impact).sqrMagnitude > radius * radius) continue;
                 Wreck(level, depot);
-                if (depot is not Post or Post { Type: Machine.Wagon or Machine.FuseCart or Machine.PowderTrain }) IgnitePowder(level, depot.Position);
+                if (depot is not Post post || IsPowder(post.Type)) IgnitePowder(level, depot.Position);
                 hit = true;
             }
             if (level.Sites == null) hit |= HitPatrols(level, Impact, radius);

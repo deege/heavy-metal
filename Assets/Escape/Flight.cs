@@ -89,7 +89,9 @@ namespace WingRiot
         internal const float Step = 1f / TickRate, SaddleRadius = 5, BulletRadius = 7;
         internal const float HalfWidth = 640;
         // Keep the star, rider and sword visible. Decorative wingtips can cross the edge.
-        internal const float SideLimit = HalfWidth - 24;
+        internal const float SideLimit = HalfWidth - 24, SaddleFloor = 60, SaddleCeiling = 516;
+        internal const float RiderSpeed = 330, BladeSpeed = 840;
+        internal const float FlashDuration = .058f, SparkLifetime = .32f, Invulnerability = 1.55f;
         internal const float RiderScale = 190f / 232;
         internal static readonly Vector2 Blade = new Vector2(8, 72) * RiderScale;
         internal Vector2 Saddle = new(0, 124);
@@ -102,6 +104,7 @@ namespace WingRiot
         internal int Frame => bank * WingbeatFrames + (int)(Time * RiderFps) % WingbeatFrames;
         internal int Life = 4, Score;
         internal const float ChainWindow = 2.5f;
+        internal int Grazes { get; private set; }
         internal int Chain { get; private set; }
         internal int Multiplier => Min(5, 1 + Chain / 5);
         internal int Milestone { get; private set; }
@@ -112,8 +115,9 @@ namespace WingRiot
         internal readonly FlightFeedback Feel = new();
         internal float Time, Invulnerable;
         internal float LastShotAt { get; private set; } = -1;
-        internal float Flash => .058f - (Time - LastShotAt);
+        internal float Flash => FlashDuration - (Time - LastShotAt);
         internal bool Cleared;
+        internal bool CombatEnded => Cleared || Cavern?.Released > 0 || Fortress?.Released > 0 || Aviary?.Released > 0 || Shore?.Revealed == true;
         internal Searchlights Boss;
         internal readonly DrownedCoast Coast;
 
@@ -320,11 +324,20 @@ namespace WingRiot
             internal float UntilShell => Next - Age + (ShellPrimed ? 0 : ShellDelay);
             internal Vector2 Dive, Velocity;
             internal const float DiveTime = 1.65f;
+            float? diveStart;
+
+            /// <summary>Commit on the first scheduled tick, even when proximity delays the actual shot.</summary>
+            internal float DiveDistance(float delay, float speed)
+            {
+                if (Age >= Next) diveStart ??= Age;
+                return Max(0, Age - (diveStart ?? Age) - delay) * speed;
+            }
+
             internal const float TowerPeriod = 1.7f, BellPeriod = 2.4f;
             internal const float PatrolPeriod = 1.32f, MothPeriod = .43f;
             const float FirstShot = .97f;
 
-            /// <summary>Use the same launch timing and durability for fliers on both routes.</summary>
+            /// <summary>Set shared durability and first-shot defaults before chapter-specific adjustments.</summary>
             internal static Guard Spawn(Machine type, int home) => new()
             {
                 Type = type, Home = home, Shield = type == Escort ? 3 : 0,
@@ -334,7 +347,7 @@ namespace WingRiot
                     Razorfin => .59f,
                     Herald => 1.12f,
                     Eel => 1.74f,
-                    Archer or Corsair or Crusher or Thunder or Siren or Lancer => 1.36f,
+                    Archer or Corsair or Crusher or Thunder or Siren => 1.36f,
                     _ => FirstShot
                 }
             };
@@ -487,7 +500,7 @@ namespace WingRiot
             var oldSeat = Saddle;
             // Let the last explosion finish before the clear panel, with combat stopped.
             while (Muzzles.Count > 0 && Time - Muzzles[0].born > MuzzleLifetime) Muzzles.RemoveAt(0);
-            while (Sparks.Count > 0 && Time - Sparks[0].born > .32f) Sparks.RemoveAt(0);
+            while (Sparks.Count > 0 && Time - Sparks[0].born > SparkLifetime) Sparks.RemoveAt(0);
             while (Wrecks.Count > 0 && Time - Wrecks[0].born >= WreckLifetime) Wrecks.RemoveAt(0);
             if (Cleared) return;
             if (Cavern?.Released > 0)
@@ -512,9 +525,9 @@ namespace WingRiot
                 return;
             }
             if (reload > 0) reload--;
-            Saddle += Vector2.ClampMagnitude(move, 1) * (330 * Step);
+            Saddle += Vector2.ClampMagnitude(move, 1) * (RiderSpeed * Step);
             Saddle.x = Clamp(Saddle.x, -SideLimit, SideLimit);
-            Saddle.y = Clamp(Saddle.y, 60, 516);
+            Saddle.y = Clamp(Saddle.y, SaddleFloor, SaddleCeiling);
             Parallax = Vector2.Lerp(Parallax, new Vector2(Saddle.x, Saddle.y - 124) * .075f, Step * 5);
             bank = Abs(move.x) < .25f ? 0 : move.x > 0 ? 2 : 1;
             Feel.SampleFlight(this);
@@ -537,7 +550,7 @@ namespace WingRiot
             MoveGuards();
             Collect();
             MoveShots();
-            if (Cleared || Cavern?.Released > 0 || Fortress?.Released > 0 || Aviary?.Released > 0 || Shore?.Revealed == true) return;
+            if (CombatEnded) return;
             if (fire && reload <= 0)
             {
                 FireSword();
@@ -575,6 +588,7 @@ namespace WingRiot
                     {
                         bullet.Grazed = true;
                         LastGraze = Time;
+                        Grazes++;
                         Chain++;
                         if (Chain % 10 == 0)
                         {
@@ -599,8 +613,24 @@ namespace WingRiot
             Life--;
             Chain = 0;
             if (Power > 0) ChangePower(-1);
-            Invulnerable = 1.55f;
+            Invulnerable = Invulnerability;
             Sparks.Add((Saddle, Time, 56, Ammo.Ember));
+        }
+
+        internal const int MidArena = 112, FinalArena = 240;
+
+        /// <summary>Pause the sixteen-second patrol pattern for each arena on the shared routes.</summary>
+        internal bool TryPatrolBeat(int tick, int rate, System.Func<bool, Duel> encounter, out int row, out int beat)
+        {
+            int second = tick / rate;
+            row = second / 16;
+            beat = second % 16;
+            if (tick % rate != 0) return false;
+            if (second != MidArena && second != FinalArena) return true;
+            Guards.Clear();
+            Bullets.Clear();
+            Duel = encounter(second == FinalArena);
+            return false;
         }
 
         void Advance()
@@ -638,6 +668,7 @@ namespace WingRiot
         bool MoveGuard(Guard guard)
         {
             float age = guard.Age += Step;
+            guard.Hit -= Step;
             if (Cavern != null) return Roost.Move(this, guard);
             if (Fortress != null) return Keep.Move(this, guard);
             if (Temple != null) return Syrinx.Move(this, guard);
@@ -661,7 +692,6 @@ namespace WingRiot
             else if (tower) guard.Position = new Vector2(guard.Home, Max(610, 855 - age * 240) - Max(0, age - 4.5f) * 275);
             else guard.Position = new Vector2(guard.Home + Sin(age * (drone ? 2 : 1.35f)) * (drone ? 96 : 50),
                 850 - age * (drone ? 158 : 124));
-            guard.Hit -= Step;
             if (guard.Position.y < -70 || Abs(guard.Position.x) > HalfWidth + (mounted ? 100 : 70))
                 return false;
             if (Touches(guard.Position, tower ? 40 : 29)) Damage();
@@ -839,7 +869,7 @@ namespace WingRiot
             for (int i = Shots.Count - 1; i >= 0; --i)
             {
                 var shot = Shots[i];
-                const float distance = 840 * Step;
+                const float distance = BladeSpeed * Step;
                 shot.Position += shot.Direction * distance;
                 shot.Travel += distance;
                 Shots[i] = shot;
@@ -849,7 +879,7 @@ namespace WingRiot
                 else if (Duel != null && Duel.Intercept(this, p) || Coast?.Boss != null && Coast.Boss.Intercept(this, p))
                 {
                     Shots.RemoveAt(i);
-                    if (Cleared || Cavern?.Released > 0 || Fortress?.Released > 0 || Aviary?.Released > 0 || Shore?.Revealed == true)
+                    if (CombatEnded)
                     {
                         Shots.Clear();
                         return;

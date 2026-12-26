@@ -69,7 +69,8 @@ internal sealed class Segment(string name, bool boss, int start, int power,
         if (Boss)
         {
             ObserveWarning(f);
-            if (Attempt.Health(f) != remaining) { slow = 0; remaining = Attempt.Health(f); }
+            int health = Attempt.Health(f);
+            if (health != remaining) { slow = 0; remaining = health; }
             longestDry = Max(longestDry, ++slow);
         }
         if (Ticks % 12 == 1) Sample(f, tick);
@@ -113,7 +114,7 @@ internal sealed class Segment(string name, bool boss, int start, int power,
         }
         if (!Boss && f.Sites != null)
             foreach (var site in f.Sites)
-                if (site is BombRun.Post { Active: true } post && post.Type is not (Machine.Wagon or Machine.FuseCart or Machine.PowderTrain))
+                if (site is BombRun.Post { Active: true } post && !BombRun.IsPowder(post.Type))
                     visible++;
         if (!Boss && f.Chapter == 1)
             foreach (var bridge in f.Ground.Bridges)

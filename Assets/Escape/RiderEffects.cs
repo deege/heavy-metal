@@ -128,7 +128,7 @@ namespace WingRiot
             }
             if (f.Flash > 0 && f.Feel.Flashes)
             {
-                float t = f.Flash / .058f;
+                float t = f.Flash / Flight.FlashDuration;
                 Draw(halo, Vector2.Lerp(grip, tip, t), 31, 35, new Color(.08f,.76f,1,.65f*t));
                 if (f.ChargedShot) Draw(flash, tip, 117, 88, new Color(.72f,1,1,t), 24);
             }

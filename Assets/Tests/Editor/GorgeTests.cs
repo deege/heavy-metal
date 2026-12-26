@@ -19,21 +19,6 @@ namespace WingRiot
             }
         }
 
-        /// <summary>Keep the painted flier pivots aligned with the shared firing and dive poses.</summary>
-        [TestCase("Drone", 4)]
-        [TestCase("Gargoyle", 6)]
-        [TestCase("Harrier", 4)]
-        [TestCase("Imp", 4)]
-        [TestCase("Moth", 4)]
-        public void GorgeFliersPreserveFrameSize(string name, int rows)
-        {
-            var frame = Resources.Load<Texture2D>("Art/" + name + (name == "Drone" ? "" : "0"));
-            var sheet = Resources.Load<Texture2D>($"Art/Gorge{name}Strip");
-            Assert.That(frame, Is.Not.Null);
-            Assert.That(sheet, Is.Not.Null);
-            Assert.That((sheet.width, sheet.height), Is.EqualTo((frame.width * 4, frame.height * rows)));
-        }
-
         /// <summary>The second Kite crosses the first powder ledge after it comes into bomb range.</summary>
         [TestCase(12.4f, false)]
         [TestCase(13.3f, true)]
@@ -114,14 +99,14 @@ namespace WingRiot
         }
 
         /// <summary>Exercise the firing pose, shot immunity, bomb tracking and disarm for every post.</summary>
-        [TestCase("Ballista", "Harpoon", 1)]
-        [TestCase("Mortar", "Shell", 1)]
-        [TestCase("Scorpion", "Lance", 2)]
-        [TestCase("Oracle", "Pulse", 6)]
-        public void PostsFireAndCanBeBombed(string name, string ammo, int count)
+        [TestCase(Machine.Ballista, Ammo.Harpoon, 1)]
+        [TestCase(Machine.Mortar, Ammo.Shell, 1)]
+        [TestCase(Machine.Scorpion, Ammo.Lance, 2)]
+        [TestCase(Machine.Oracle, Ammo.Pulse, 6)]
+        public void PostsFireAndCanBeBombed(Machine type, Ammo ammo, int count)
         {
             var f = new Flight(2);
-            var post = new GorgePost(System.Enum.Parse<Machine>(name), 0, 450) { Countdown = Flight.Step };
+            var post = new GorgePost(type, 0, 450) { Countdown = Flight.Step };
             f.Land.Sites[0] = post;
             f.Shots.Add(new Flight.SwordShot(new Vector2(0, 440)));
             f.Saddle = new Vector2(0, 285);
@@ -131,7 +116,7 @@ namespace WingRiot
             Assert.That(f.Bullets.Count, Is.EqualTo(count));
             foreach (var bullet in f.Bullets)
             {
-                Assert.That(bullet.Style.ToString(), Is.EqualTo(ammo));
+                Assert.That(bullet.Style, Is.EqualTo(ammo));
                 Assert.That(Vector2.Distance(bullet.Position, post.Muzzle), Is.LessThan(3));
             }
             for (int i = 0; i < 53; i++) f.Tick(Vector2.zero, false);

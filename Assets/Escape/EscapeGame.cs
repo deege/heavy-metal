@@ -263,7 +263,7 @@ namespace WingRiot
 
         void DrawTouchActions(bool flight)
         {
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < ControlsMenu.EffectCount; i++)
                 TouchButton(TouchControls.Option(i), controls.EffectLabel(i), 19, controls.Row == ControlsMenu.EffectsRow + i);
             if (controls.Row == ControlsMenu.ResetRow) Label(640, 490, 17, "RESTORE DEFAULTS", Amber);
             TouchButton(TouchControls.Resume, flight ? "RESUME" : "DONE", 26, controls.Row == ControlsMenu.DoneRow);
@@ -333,27 +333,22 @@ namespace WingRiot
                 Label(120, 164, 17, touch != null ? "TAP BOMB" : controls.Map.Name(FlightBindings.Bomb, Gamepad.current != null) + "    BOMB", Amber);
             }
             if (level.Duel is Duel duel)
+                BossHeader(level, duel.Name, duel.Cue, duel is CounterweightDuel ? 15 : 19);
+            else if (level.Coast?.Boss is CoastBoss sea)
+                BossHeader(level, sea.Queen ? "ABYSSAL QUEEN" : "STORM FLAGSHIP", sea.Cue);
+            else if (boss != null)
             {
-                Box(398, 4, 484, 43, Ink);
-                Label(553, 20, duel is CounterweightDuel ? 15 : 19, duel.Name, Paper);
-                BossPlate(level, duel.Name);
-                Label(796, 20, 16, duel.Cue, Amber);
-                return;
+                string cue = boss.Warning ? (boss.Clock < Searchlights.Lock ? "SWEEP" : "LOCKED") :
+                    !boss.Open ? "VOLLEY" : boss.Gate ? "WINCH OPEN" : "LENS OPEN";
+                BossHeader(level, boss.Gate ? "GATEKEEPER" : "SEARCHLIGHT SENTRY", cue);
             }
-            if (level.Coast?.Boss is CoastBoss sea)
-            {
-                Box(398, 4, 484, 43, Ink);
-                Label(553, 20, 19, sea.Queen ? "ABYSSAL QUEEN" : "STORM FLAGSHIP", Paper);
-                BossPlate(level, sea.Queen ? "ABYSSAL QUEEN" : "STORM FLAGSHIP");
-                Label(796, 20, 16, sea.Cue, Amber);
-                return;
-            }
-            if (boss == null) return;
+        }
+
+        void BossHeader(Flight level, string title, string cue, int size = 19)
+        {
             Box(398, 4, 484, 43, Ink);
-            Label(553, 20, 19, boss.Gate ? "GATEKEEPER" : "SEARCHLIGHT SENTRY", Paper);
-            BossPlate(level, boss.Gate ? "GATEKEEPER" : "SEARCHLIGHT SENTRY");
-            string cue = boss.Warning ? (boss.Clock < Searchlights.Lock ? "SWEEP" : "LOCKED") :
-                !boss.Open ? "VOLLEY" : boss.Gate ? "WINCH OPEN" : "LENS OPEN";
+            Label(553, 20, size, title, Paper);
+            BossPlate(level, title);
             Label(796, 20, 16, cue, Amber);
         }
 

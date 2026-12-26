@@ -4,7 +4,7 @@
 
 ## Experiment
 
-Compared `7a0295d` with this working revision using the same driver, stock profiles and seeds 101–148. Each version has 4,320 chapter starts with Blade, 432 full campaign starts with power carry and one retry allowed per chapter, and 432 Chapter 4 starts hunting seals. All use four lives per attempt. Seeds vary reaction, aim, bombing and mistakes. The level scripts stay fixed. These results measure how control choices affect outcomes. Human completion rates remain unknown.
+Compared `7a0295d` with `e5d4ba8` using the same driver, stock profiles and seeds 101–148. Each version has 4,320 chapter starts with Blade, 432 full campaign starts with power carry and one retry allowed per chapter, and 432 Chapter 4 starts hunting seals. All use four lives per attempt. Seeds vary reaction, aim, bombing and mistakes. The level scripts stay fixed. These results measure how control choices affect outcomes. Human completion rates remain unknown.
 
 ```sh
 Tools/playtest.sh --seed 101 --seeds 48 --workers 6 --out Logs/Replay
@@ -124,10 +124,12 @@ Across both versions the primary matrix covered **16,416 chapter attempts** and 
 | Stages lost | 6,494 | 5,844 |
 | Lost stages regained in the same attempt | 3,087 | 3,038 |
 | Bombs dropped | 96,659 | 96,661 |
-| Grazes | 6,765 | 4,553 |
+| Grazes | 208,083 | 213,837 |
 | Total points | 111,825,150 | 112,466,000 |
 
-Revised wins recovered 504 of 935 lost stages, averaging 25.3 s for those recovered. A final hit can leave no time to recover. Final boss segments alone lost 1,447 stages and collected 63 gems. The lost-stage count includes fatal hits. The expert pilot averaged 2.72 grazes and 34,107 points per attempt. Turning off the graze incentive alone gave 1.96 and 33,313. The lower total graze count after tuning warrants a check of scoring opportunities around the Gate.
+Revised wins recovered 504 of 935 lost stages, averaging 25.3 s for those recovered. A final hit can leave no time to recover. Final boss segments alone lost 1,447 stages and collected 63 gems. The lost-stage count includes fatal hits. The expert pilot averaged 135.40 grazes and 34,107 points per attempt. Turning off the graze incentive alone gave 116.51 and 33,313.
+
+The archived graze columns measured changes in the expiring combo and can fail the current nonnegative check. A counting-only replay of all 16,416 archived attempts matched scores, outcomes, lives and ending stages. The table totals lifetime graze events for the 4,320 independent chapter starts per revision. The comparison with the graze incentive off used a separate 1,440 revised starts. These historical results predate the dive timing fix and the chapter 8 patrol adjustment. Run the commands above for fresh reports on the current rules.
 
 The gap screen found 1,325 → 644 tight windows and 131 → 8 with no straight exit across 8,693,920 → 8,414,154 probes in all modes. The revised pilot actually survived five of those eight. Alternate stick inputs starting 800 ms earlier escaped the other three in production rules. **No unavoidable hit was established.** The sampled paths cannot prove every pattern safe. Review Queen seeds 105 (beginner Hard, 161.375 s) and 119 (expert Easy, 170.042 s) and Gate seed 107 (intermediate Hard, independent start, 389.350 s). These are window end times from chapter entry.
 

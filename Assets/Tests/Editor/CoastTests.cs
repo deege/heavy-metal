@@ -28,17 +28,16 @@ namespace WingRiot
         }
 
         /// <summary>Check the last unsafe pixel and the first safe one for each projectile core.</summary>
-        [TestCase(nameof(Ammo.Flare), 7)]
-        [TestCase(nameof(Ammo.Harpoon), 9)]
-        [TestCase(nameof(Ammo.Pulse), 10)]
-        [TestCase(nameof(Ammo.Saw), 11)]
-        [TestCase(nameof(Ammo.Shell), 17)]
-        [TestCase(nameof(Ammo.Tempest), 20)]
-        [TestCase(nameof(Ammo.Pearl), 32)]
-        public void SolidCoreMatchesDamage(string name, int radius)
+        [TestCase(Ammo.Flare, 7)]
+        [TestCase(Ammo.Harpoon, 9)]
+        [TestCase(Ammo.Pulse, 10)]
+        [TestCase(Ammo.Saw, 11)]
+        [TestCase(Ammo.Shell, 17)]
+        [TestCase(Ammo.Tempest, 20)]
+        [TestCase(Ammo.Pearl, 32)]
+        public void SolidCoreMatchesDamage(Ammo ammo, int radius)
         {
             var f = new Flight(4);
-            var ammo = System.Enum.Parse<Ammo>(name);
             Vector2 edge = f.Saddle + Vector2.right * (Flight.SaddleRadius + radius);
             f.Bullets.Add(new Flight.Bullet(edge + Vector2.right, Vector2.zero, ammo));
             f.Tick(Vector2.zero, false);
@@ -88,12 +87,7 @@ namespace WingRiot
             run.Update(0, true, false);
             Assert.That(run.Page, Is.EqualTo(Page.Chapter));
             run.Update(0, true, false);
-            var lost = run.Level;
-            for (int i = 0; i < 120 * 120 && lost.Life > 0; i++) lost.Tick(Vector2.zero, false);
-            run.Update(0, false, false);
-            Assert.That(run.Page, Is.EqualTo(Page.Lost));
-            run.Update(0, true, false);
-            Assert.That(run.Page, Is.EqualTo(Page.Flight));
+            Pilot.LoseAndRetry(run, 120);
             Assert.That(run.Level.Coast, Is.Not.Null);
             Assert.That(run.Level.Time, Is.Zero);
             Assert.That(run.Level.Life, Is.EqualTo(4));
@@ -115,13 +109,12 @@ namespace WingRiot
         }
 
         /// <summary>The patrol is below sword height. Its lock follows the moving target until impact.</summary>
-        [TestCase(nameof(Machine.Archer))]
-        [TestCase(nameof(Machine.Corsair))]
-        [TestCase(nameof(Machine.Eel))]
-        [TestCase(nameof(Machine.Crusher))]
-        public void BombSurfaceTargets(string name)
+        [TestCase(Machine.Archer)]
+        [TestCase(Machine.Corsair)]
+        [TestCase(Machine.Eel)]
+        [TestCase(Machine.Crusher)]
+        public void BombSurfaceTargets(Machine type)
         {
-            var type = System.Enum.Parse<Machine>(name);
             var f = new Flight(4);
             var g = new Flight.Guard { Type = type, Age = type == Machine.Eel ? 4 : 5.8f, Health = 2, Next = 8 };
             DrownedCoast.Move(f, g);
@@ -275,10 +268,9 @@ namespace WingRiot
                 cloud |= f.Duel is Cloudbreaker;
                 strike |= boss?.Lightning == true;
                 arms |= boss is { Guarded: true };
-                heart |= boss is { Queen: true, Guarded: false, Enraged: false };
+                heart |= boss is { Queen: true, Rising: false, Open: true, Enraged: false };
                 storm |= boss is { Enraged: true };
-                float dx = Pilot.Target(f) - f.Saddle.x;
-                Vector2 move = Mathf.Abs(dx) > 3 ? Vector2.right * Mathf.Sign(dx) : Vector2.zero;
+                var move = Pilot.Move(f);
                 bool drop = bombs && f.Ground.Target != null;
                 f.Tick(move, true, drop);
                 f.Tick(move, true, drop);
@@ -286,8 +278,12 @@ namespace WingRiot
             TestContext.WriteLine($"Coast {mode} bombs={bombs} t={f.Time} lives={f.Life} Queen={queenFrames / 60f:F1}s");
             Assert.That(ship && cloud && strike && f.Cleared, Is.True);
             Assert.That(f.Coast.Seals, Is.EqualTo(bombs ? 3 : 0));
-            Assert.That(arms && heart && storm, Is.EqualTo(bombs));
-            if (bombs) Assert.That(queenFrames / 60f, Is.InRange(150f, 210f));
+            if (bombs)
+            {
+                Assert.That(arms && heart && storm, Is.True);
+                Assert.That(queenFrames / 60f, Is.InRange(150f, 210f));
+            }
+            else Assert.That(queenFrames, Is.Zero);
             Assert.That(f.Time, Is.InRange(bombs ? 600 : 450, bombs ? 810 : 585));
         }
     }

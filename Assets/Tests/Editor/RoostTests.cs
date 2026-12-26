@@ -8,7 +8,7 @@ namespace WingRiot
     {
         /// <summary>Exercise each formation and check the imported idle and release strips.</summary>
         [Test]
-        public void FullRosterFiresFromVisibleSockets()
+        public void FullRosterShotsMatchMuzzleFlashes()
         {
             var f = new Flight(10);
             var cast = new HashSet<Machine>();
@@ -24,7 +24,8 @@ namespace WingRiot
                         g.Age += Flight.Step;
                         Roost.Move(f, g);
                     }
-                    CheckMuzzle(g.Type);
+                    CheckStrip(g.Type, 256);
+                    Pilot.CheckMuzzle(f, g.Type);
                 }
                 f.Guards.Clear();
             }
@@ -34,21 +35,12 @@ namespace WingRiot
                 if (!cast.Add(post.Type)) continue;
                 post.Position.y = 526;
                 for (int j = 0; j < 260 && post.FiredAt < 0; j++) post.Defend(f);
-                CheckMuzzle(post.Type);
+                CheckStrip(post.Type, 256);
+                Pilot.CheckMuzzle(f, post.Type);
             }
             Assert.That(cast.Count, Is.EqualTo(16));
             CheckStrip(Machine.RoostGate, 448);
             CheckStrip(Machine.Counterweight, 448);
-
-            void CheckMuzzle(Machine type)
-            {
-                CheckStrip(type, 256);
-                Assert.That(f.Bullets, Is.Not.Empty, type.ToString());
-                foreach (var bullet in f.Bullets)
-                    Assert.That(f.Muzzles.Exists(m => m.position == bullet.Origin), Is.True, type.ToString());
-                f.Bullets.Clear();
-                f.Muzzles.Clear();
-            }
 
             void CheckStrip(Machine type, int size)
             {
@@ -61,19 +53,7 @@ namespace WingRiot
         [Test]
         public void AllSixEmplacementsAcceptBombs()
         {
-            var f = new Flight(10);
-            var hit = new HashSet<Machine>();
-            foreach (RoostPost post in f.Sites)
-            {
-                if (!hit.Add(post.Type)) continue;
-                f.Saddle.x = post.World.x;
-                float route = (post.World.y - f.Saddle.y - 165) / BombRun.Speed;
-                f.Ground.Tick(f, route, true);
-                Assert.That(f.Ground.Target, Is.SameAs(post));
-                for (int i = 0; i < 120; i++) f.Ground.Tick(f, route, false);
-                Assert.That(post.Wrecked, Is.True);
-            }
-            Assert.That(hit.Count, Is.EqualTo(6));
+            Pilot.CheckBombTargets<RoostPost>(new Flight(10));
         }
 
         /// <summary>Exercise real blade travel through the buckler, including the former escort shield zone.</summary>
@@ -105,17 +85,17 @@ namespace WingRiot
             {
                 float gap = lift.Gap;
                 Assert.That(Mathf.Abs(f.Saddle.x - gap), Is.LessThan(330 * 1.96f));
-                while (lift.Phase < 2.95f)
+                Pilot.AdvanceWhile(() => lift.Phase < 2.95f, () =>
                 {
                     f.Saddle.x = gap;
                     lift.Tick(f);
-                }
+                });
                 Assert.That(lift.Edge, Is.EqualTo(lift.Width / 2));
                 Assert.That(f.Life, Is.EqualTo(4));
                 f.Saddle.x = gap + lift.Edge + 1;
                 lift.Tick(f);
                 Assert.That(f.Life, Is.EqualTo(3));
-                while (lift.Phase > 1) lift.Tick(f);
+                Pilot.AdvanceWhile(() => lift.Phase > 1, () => lift.Tick(f));
                 Assert.That(lift.Gap, Is.EqualTo(-gap));
                 f.Invulnerable = 0;
                 f.Life = 4;
@@ -131,7 +111,7 @@ namespace WingRiot
             Assert.That(gate.Intercept(f, gate.Target), Is.False);
             for (int i = 0; i < 3; i++)
             {
-                while (gate.Phase < 3) gate.Tick(f);
+                Pilot.AdvanceWhile(() => gate.Phase < 3, () => gate.Tick(f));
                 Assert.That(gate.Broken, Is.EqualTo(i));
                 Assert.That(gate.Iris, Is.EqualTo(10 * i));
                 Assert.That(f.Bullets.Exists(b => b.Style == Ammo.Eye), Is.True);
@@ -188,16 +168,11 @@ namespace WingRiot
             Assert.That(run.Chapter, Is.EqualTo(10));
             Assert.That(run.Page, Is.EqualTo(Page.Chapter));
             run.Update(0, true, false);
-            for (int i = 0; i < 120 * 180 && run.Level.Life > 0; i++) run.Level.Tick(Vector2.zero, false);
-            run.Update(0, false, false);
-            Assert.That(run.Page, Is.EqualTo(Page.Lost));
-            run.Update(0, true, false);
-            Assert.That(run.Page, Is.EqualTo(Page.Flight));
+            Pilot.LoseAndRetry(run, 180);
             var f = run.Level;
             for (int i = 0; i < 585 * 120 && f.Life > 0 && !f.Cleared; i += 2)
             {
-                float dx = Pilot.Target(f) - f.Saddle.x;
-                var move = Mathf.Abs(dx) > 3 ? Vector2.right * Mathf.Sign(dx) : Vector2.zero;
+                var move = Pilot.Move(f);
                 bool bomb = f.Ground.Target != null;
                 f.Tick(move, true, bomb);
                 f.Tick(move, true, bomb);

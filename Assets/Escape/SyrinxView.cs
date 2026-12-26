@@ -54,16 +54,7 @@ namespace WingRiot
             float opacity = SmoothStep(0, 1, InverseLerp(610, 815, Abs(scroll - 5890))) *
                 InverseLerp(11800, 11600, scroll);
             if (opacity > 0) Draw(art["TempleSpan"], span, 1320, 338, new Color(.64f,.62f,.76f,opacity), light: scenery);
-            foreach (TemplePost site in f.Temple.Sites)
-            {
-                if (Abs(site.Position.y - 400) > 480) continue;
-                if (!site.Wrecked) DrawPost(site, f.Duel == null, t);
-                else
-                {
-                    Draw(art["Crater"], site.Position, 103, 103);
-                    BurningDepot(site.Position, t - site.Ignited);
-                }
-            }
+            DrawPosts(f, t, 480, 103, 103);
             for (int i = 0; i < 24; i++)
             {
                 float a = 2.41f * i + t;

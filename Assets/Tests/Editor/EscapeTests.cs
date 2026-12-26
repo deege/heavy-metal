@@ -84,14 +84,18 @@ namespace WingRiot
             int previous = PlayerPrefs.GetInt(effects);
             try
             {
-                var before = new FlightFeedback();
-                menu.Apply(before);
-                Tap(TouchControls.Option(0).center);
-                var after = new FlightFeedback();
-                new ControlsMenu("").Apply(after);
-                Assert.That(after.Shake, Is.EqualTo(!before.Shake));
-                Assert.That(after.Flashes, Is.EqualTo(before.Flashes));
-                Assert.That(after.Vibration, Is.EqualTo(before.Vibration));
+                Assert.That(ControlsMenu.EffectCount, Is.EqualTo(3));
+                for (int i = 0; i < ControlsMenu.EffectCount; i++)
+                {
+                    var before = new FlightFeedback();
+                    menu.Apply(before);
+                    Tap(TouchControls.Option(i).center);
+                    var after = new FlightFeedback();
+                    new ControlsMenu("").Apply(after);
+                    Assert.That(after.Shake, Is.EqualTo(before.Shake ^ (i == 0)));
+                    Assert.That(after.Flashes, Is.EqualTo(before.Flashes ^ (i == 1)));
+                    Assert.That(after.Vibration, Is.EqualTo(before.Vibration ^ (i == 2)));
+                }
             }
             finally
             {
@@ -217,18 +221,30 @@ namespace WingRiot
             menu.Handle(run, null, pad);
             Assert.That(menu.Row, Is.EqualTo(1));
             Release(pad.dpad.down);
-            Press(pad.buttonSouth);
-            menu.Handle(run, null, pad);
-            Release(pad.buttonSouth);
-            menu.Handle(run, null, pad);
-            Assert.That(menu.Listening, Is.True);
-            Press(pad.startButton);
-            menu.Handle(run, null, pad);
-            Assert.That(menu.Open && !menu.Listening, Is.True);
-            Release(pad.startButton);
-            Press(pad.startButton);
-            Assert.That(menu.Handle(run, null, pad) && !menu.Open, Is.True);
-            Assert.That(run.Level, Is.SameAs(level));
+            const string key = FlightBindings.Preference;
+            bool saved = PlayerPrefs.HasKey(key);
+            string previous = PlayerPrefs.GetString(key);
+            try
+            {
+                Press(pad.buttonSouth);
+                menu.Handle(run, null, pad);
+                Release(pad.buttonSouth);
+                menu.Handle(run, null, pad);
+                Assert.That(menu.Listening, Is.True);
+                Press(pad.startButton);
+                menu.Handle(run, null, pad);
+                Assert.That(menu.Open && !menu.Listening, Is.True);
+                Release(pad.startButton);
+                Press(pad.startButton);
+                Assert.That(menu.Handle(run, null, pad) && !menu.Open, Is.True);
+                Assert.That(run.Level, Is.SameAs(level));
+            }
+            finally
+            {
+                if (saved) PlayerPrefs.SetString(key, previous);
+                else PlayerPrefs.DeleteKey(key);
+                PlayerPrefs.Save();
+            }
         }
 
 #if UNITY_EDITOR_OSX
@@ -436,24 +452,26 @@ namespace WingRiot
         }
 
         /// <summary>Both the first shot and the next volley must leave the weapon on its release pose.</summary>
-        [TestCase("Tower")]
-        [TestCase("Bell")]
-        [TestCase("Skiff")]
-        [TestCase("Drone")]
-        [TestCase("Harrier")]
-        [TestCase("Imp")]
-        [TestCase("Moth")]
-        public void MechanismMeetsMuzzleAtRelease(string name)
+        [TestCase(Machine.Tower)]
+        [TestCase(Machine.Bell)]
+        [TestCase(Machine.Skiff)]
+        [TestCase(Machine.Drone)]
+        [TestCase(Machine.Harrier)]
+        [TestCase(Machine.Imp)]
+        [TestCase(Machine.Moth)]
+        public void MechanismMeetsMuzzleAtRelease(Machine type)
         {
             var level = new Flight();
-            var guard = Flight.Guard.Spawn(System.Enum.Parse<Machine>(name), 120);
+            var guard = Flight.Guard.Spawn(type, 120);
             level.Guards.Add(guard);
             for (int shot = 0; shot < 2; shot++)
             {
                 guard.Age = guard.Next - .25f;
                 Assert.That(FlightView.GuardPose(guard), Is.Not.Zero);
                 guard.Age = guard.Next - Flight.Step / 2;
+                level.Bullets.Clear();
                 level.Tick(Vector2.zero, false);
+                Assert.That(level.Bullets, Is.Not.Empty, $"Missing volley {shot + 1}");
                 Assert.That(guard.Next, Is.GreaterThan(guard.Age));
                 Assert.That(FlightView.GuardPose(guard), Is.Zero);
             }
@@ -497,10 +515,9 @@ namespace WingRiot
             Assert.That(level.Bullets[1].Velocity.x, Is.GreaterThan(50));
         }
 
-        /// <summary>All routes use the same S-curve and leave falling pulses behind the moth.</summary>
+        /// <summary>Routes that deploy the moth share its S-curve and falling pulse trail.</summary>
         [TestCase(1)]
         [TestCase(2)]
-        [TestCase(3)]
         [TestCase(4)]
         public void MothDropsVerticalTrail(int chapter)
         {
@@ -646,8 +663,10 @@ namespace WingRiot
             for (int pass = 0; pass < cycles; pass++)
             {
                 Assert.That(boss.IrisFrame(1), Is.EqualTo(-1));
+                int budget = Mathf.RoundToInt(10 / Flight.Step);
                 do
                 {
+                    if (budget-- == 0) Assert.Fail("Shutter cycle did not finish");
                     level.Muzzles.Clear();
                     boss.Tick(level);
                     if (gate && boss.Open) Assert.That(boss.GuardLift, Is.EqualTo(1));
@@ -684,12 +703,12 @@ namespace WingRiot
             var level = new Flight();
             var boss = new Searchlights(gate);
             int start = boss.LensPose(1);
-            while (boss.Clock < Searchlights.Lock) boss.Tick(level);
+            Pilot.AdvanceWhile(() => boss.Clock < Searchlights.Lock, () => boss.Tick(level));
             float aim = boss.Angle(1);
             int locked = boss.LensPose(1);
             Assert.That(locked, Is.Not.EqualTo(start));
             Assert.That(level.Bullets, Is.Empty);
-            while (boss.Clock < Searchlights.Fire) boss.Tick(level);
+            Pilot.AdvanceWhile(() => boss.Clock < Searchlights.Fire, () => boss.Tick(level));
             Assert.That(level.Muzzles.Count, Is.EqualTo(gate ? 2 : 1));
             Assert.That(boss.Angle(1), Is.EqualTo(aim));
             Assert.That(boss.LensPose(1), Is.EqualTo(locked));
@@ -702,7 +721,7 @@ namespace WingRiot
             Assert.That(boss.Open, Is.False);
             Assert.That(330 * (Searchlights.Fire - Searchlights.Lock), Is.GreaterThan(boss.Gap));
             level.Saddle.x = boss.Gap;
-            while (boss.Sections) boss.Tick(level);
+            Pilot.AdvanceWhile(() => boss.Sections, () => boss.Tick(level));
             Assert.That(level.Life, Is.EqualTo(4));
             Assert.That(boss.Open && boss.TargetOpen(boss.Center), Is.True);
         }
@@ -712,8 +731,9 @@ namespace WingRiot
         public void DestructionIsSeparateFromDamage()
         {
             var level = new Flight();
-            level.Guards.Add(new Flight.Guard { Type = Machine.Skiff, Age = 1, Health = 2, Next = 10 });
-            level.Shots.Add(new Flight.SwordShot(new Vector2(49, 720)));
+            level.Guards.Add(new Flight.Guard { Type = Machine.Skiff, Age = 3, Health = 2, Next = 10 });
+            level.Tick(Vector2.zero, false);
+            level.Shots.Add(new Flight.SwordShot(level.Guards[0].Position));
             level.Tick(Vector2.zero, false);
             Assert.That(level.Wrecks, Is.Empty);
             var center = level.Guards[0].Position;
@@ -722,7 +742,9 @@ namespace WingRiot
             Assert.That(level.Wrecks.Count, Is.EqualTo(1));
             Assert.That(level.Wrecks[0].type, Is.EqualTo(Machine.Skiff));
             Assert.That(Vector2.Distance(level.Wrecks[0].position, center), Is.LessThan(2));
-            level.Saddle = center;
+            level.Saddle = level.Wrecks[0].position;
+            level.Tick(Vector2.zero, false);
+            Assert.That(level.Saddle, Is.EqualTo(level.Wrecks[0].position));
             while (level.Time < Flight.WreckLifetime + .1f) level.Tick(Vector2.zero, false);
             Assert.That(level.Wrecks, Is.Empty);
             Assert.That(level.Life, Is.EqualTo(4));
@@ -769,16 +791,24 @@ namespace WingRiot
             Assert.That(run.Level.Time, Is.Zero);
         }
 
-        /// <summary>Keep the Escape-only sheets at the frame size used for the shared weapon sockets.</summary>
-        [TestCase("Drone", 4)]
-        [TestCase("Gargoyle", 6)]
-        [TestCase("Harrier", 4)]
-        [TestCase("Imp", 4)]
-        [TestCase("Moth", 4)]
-        public void PrisonFliersPreserveFrameSize(string name, int rows)
+        static System.Collections.Generic.IEnumerable<TestCaseData> FlierSheets()
+        {
+            foreach (string chapter in new[] { "Escape", "Gorge" })
+            {
+                yield return new TestCaseData(chapter, "Drone", 4);
+                yield return new TestCaseData(chapter, "Gargoyle", 6);
+                yield return new TestCaseData(chapter, "Harrier", 4);
+                yield return new TestCaseData(chapter, "Imp", 4);
+                yield return new TestCaseData(chapter, "Moth", 4);
+            }
+        }
+
+        /// <summary>Both sets of chapter skins preserve the dimensions of the original flier frames.</summary>
+        [TestCaseSource(nameof(FlierSheets))]
+        public void FlierSheetsPreserveFrameSize(string chapter, string name, int rows)
         {
             var frame = Resources.Load<Texture2D>("Art/" + name + (name == "Drone" ? "" : "0"));
-            var sheet = Resources.Load<Texture2D>($"Art/Escape{name}Strip");
+            var sheet = Resources.Load<Texture2D>($"Art/{chapter}{name}Strip");
             Assert.That(frame, Is.Not.Null);
             Assert.That(sheet, Is.Not.Null);
             Assert.That((sheet.width, sheet.height), Is.EqualTo((frame.width * 4, frame.height * rows)));

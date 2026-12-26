@@ -52,16 +52,8 @@ namespace WingRiot
         /// <summary>Stagger pairs, then alternate the side that closes in. Leave each arena clear on entry.</summary>
         internal void Advance(Flight f, int tick, int rate)
         {
-            if (tick % rate != 0) return;
-            int second = tick / rate;
-            if (second is 112 or 240)
-            {
-                f.Guards.Clear();
-                f.Bullets.Clear();
-                f.Duel = second == 112 ? new LastWardDuel() : new WardenDuel();
-                return;
-            }
-            int room = second / 16, beat = second % 16;
+            if (!f.TryPatrolBeat(tick, rate, static final => final ? new WardenDuel() : new LastWardDuel(),
+                out int room, out int beat)) return;
             var patrol = Patrols[room];
             int lane = 166 + room * 37 % 190;
             void Spawn(Machine type, int x)
@@ -103,7 +95,6 @@ namespace WingRiot
 
         internal static bool Move(Flight f, Flight.Guard g)
         {
-            g.Hit -= Flight.Step;
             float t = g.Age, phase = Aviary.Phase(g.Type, g.Home) * PI * 2;
             var previous = g.Position;
             float x = g.Type switch
@@ -128,7 +119,7 @@ namespace WingRiot
             if (g.Next - t > .57f && (g.Type != Huntsman || g.Beat == 0))
                 g.Dive = (f.Saddle - g.Position).normalized;
             if (g.Type == Huntsman)
-                g.Position += g.Dive * (Max(0, t - (g.Beat == 0 ? g.Next : g.FiredAt) - .16f) * 343);
+                g.Position += g.Dive * g.DiveDistance(.16f, 343);
             g.Velocity = (g.Position - previous) / Flight.Step;
             if (t >= g.Next && y > 365 && Socket(g).y > f.Saddle.y + 106) Fire(f, g);
             if (f.Touches(g.Position, 26)) f.Damage();

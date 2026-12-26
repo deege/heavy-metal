@@ -7,22 +7,22 @@ namespace WingRiot
 {
     internal sealed class FarShoreTests
     {
-        /// <summary>The stationary base and seven forward-pointing bow poses share a centered pivot.</summary>
+        /// <summary>The Rampart atlas fits four columns and two rows of 512 by 448 frames.</summary>
         [Test]
-        public void BallistaUsesTwoLayers()
+        public void RampartAtlasHasEightFrames()
         {
             var sheet = Resources.Load<Texture2D>("Art/RampartStrip");
             Assert.That((sheet.width, sheet.height), Is.EqualTo((4 * 512, 2 * 448)));
         }
 
         /// <summary>Release on a real shot, then recover even if the quay scrolls out of range.</summary>
-        [TestCase("Rampart", 5, 7)]
-        [TestCase("Battery", 12, 15)]
-        [TestCase("Lobber", 12, 15)]
-        public void ShoreWeaponsReleaseAndRecover(string name, int release, int recovery)
+        [TestCase(Machine.Rampart, 5, 7)]
+        [TestCase(Machine.Battery, 12, 15)]
+        [TestCase(Machine.Lobber, 12, 15)]
+        public void ShoreWeaponsReleaseAndRecover(Machine type, int release, int recovery)
         {
             var f = new Flight(5);
-            var post = new RoyalPost(System.Enum.Parse<Machine>(name), 130, 540);
+            var post = new RoyalPost(type, 130, 540);
             post.Defend(f);
             post.Countdown = Flight.Step;
             Assert.That(post.WeaponFrame(f.Time, true), Is.EqualTo(release - 1));
@@ -210,12 +210,15 @@ namespace WingRiot
             f.Shots.Add(new Flight.SwordShot(rose.Position));
             f.Tick(Vector2.zero, false);
             Assert.That(rose.Health, Is.EqualTo(8));
+            Assert.That(f.Bullets.Count, Is.EqualTo(1));
             Assert.That(f.Bullets[0].Style, Is.EqualTo(Ammo.Pulse));
+            f.Bullets.Clear();
             rose.Age = 2.1f;
             FarShore.Move(f, rose);
             f.Shots.Add(new Flight.SwordShot(rose.Position));
             f.Tick(Vector2.zero, false);
             Assert.That(rose.Health, Is.EqualTo(7));
+            Assert.That(f.Bullets, Is.Empty);
         }
 
         /// <summary>Bombing the powder wagon can clear a passing flier at the same time.</summary>
@@ -311,8 +314,7 @@ namespace WingRiot
                     Assert.That(f.Shots.Count + f.Guards.Count + f.Bullets.Count, Is.Zero);
                     cargo = true;
                 }
-                float delta = Pilot.Target(f) - f.Saddle.x;
-                var move = Mathf.Abs(delta) > 3 ? Vector2.right * Mathf.Sign(delta) : Vector2.zero;
+                var move = Pilot.Move(f);
                 bool drop = bombs && f.Ground.Target != null;
                 f.Tick(move, true, drop);
                 f.Tick(move, true, drop);

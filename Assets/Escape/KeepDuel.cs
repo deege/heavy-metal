@@ -95,7 +95,7 @@ namespace WingRiot
             if (Phase < 3.5f) Lane = Clamp(f.Saddle.x, -407, 407);
             if (Diving && f.Touches(Center + Vector2.down * 88, 73)) f.Damage();
             if (Until > 0) return;
-            // The second fan closes toward the saddle. After the first lock breaks both fans tighten.
+            // The second fan closes toward the saddle. Both fans tighten at half combined health.
             FiredAt = Age;
             bool echo = volleys++ % 2 != 0;
             if (echo || Health <= Armor)

@@ -82,16 +82,7 @@ namespace WingRiot
                     Draw(art["RoostWeight"], weight, 129, 176, light: scenery);
                 }
             }
-            foreach (RoostPost post in f.Cavern.Sites)
-            {
-                if (Abs(post.Position.y - 400) > 480) continue;
-                if (!post.Wrecked) DrawPost(post, f.Duel == null, t);
-                else
-                {
-                    Draw(art["Crater"], post.Position, 103, 103);
-                    BurningDepot(post.Position, t - post.Ignited);
-                }
-            }
+            DrawPosts(f, t, 480, 103, 103);
             var rocks = Project(f, 0, 0, 1.32f);
             rocks.y = Repeat(rocks.y + 708, 1440) - 300;
             Draw(art["RoostSpurs"], rocks, 1340, 537, light: scenery);

@@ -52,16 +52,8 @@ namespace WingRiot
         /// <summary>Mirror each formation, with a delayed answer from the far wall after the lift.</summary>
         internal void Advance(Flight f, int tick, int rate)
         {
-            if (tick % rate != 0) return;
-            int second = tick / rate;
-            if (second is 112 or 240)
-            {
-                f.Guards.Clear();
-                f.Bullets.Clear();
-                f.Duel = second == 112 ? new CounterweightDuel() : new RoostGateDuel();
-                return;
-            }
-            int room = second / 16, beat = second % 16;
+            if (!f.TryPatrolBeat(tick, rate, static final => final ? new RoostGateDuel() : new CounterweightDuel(),
+                out int room, out int beat)) return;
             var wave = Route[room];
             int side = room % 2 == 0 ? 1 : -1;
             void Spawn(Machine type, int lane)
@@ -107,7 +99,6 @@ namespace WingRiot
         internal static bool Move(Flight f, Flight.Guard g)
         {
             float t = g.Age, phase = Aviary.Phase(g.Type, g.Home) * PI * 2;
-            g.Hit -= Flight.Step;
             var before = g.Position;
             float x = g.Type switch
             {

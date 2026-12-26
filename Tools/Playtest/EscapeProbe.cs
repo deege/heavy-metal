@@ -40,12 +40,12 @@ internal sealed class EscapeProbe
             return false;
         }
 
-        float distance = elapsed * Flight.Step * 330;
+        float distance = elapsed * Flight.Step * Flight.RiderSpeed;
         for (int i = 0; i < paths.Length; i++)
         {
             if (unsafePath[i]) continue;
             var p = at + sticks[i] * distance;
-            paths[i] = new Vector2(Clamp(p.x, -Flight.SideLimit, Flight.SideLimit), Clamp(p.y, 60, 516));
+            paths[i] = new Vector2(Clamp(p.x, -Flight.SideLimit, Flight.SideLimit), Clamp(p.y, Flight.SaddleFloor, Flight.SaddleCeiling));
         }
         foreach (var shot in f.Bullets)
         {
@@ -102,8 +102,8 @@ internal sealed class EscapeProbe
         {
             foreach (var stick in sticks)
                 if (Escapes(Duration * 2, stick)) return "exit-800ms";
-            foreach (var stick in sticks)
-                if (Escapes(Duration * 2, stick, release: true)) return "move-release";
+            for (int i = 1; i < sticks.Length; i++) // Releasing a stationary stick repeats the hold above.
+                if (Escapes(Duration * 2, sticks[i], release: true)) return "move-release";
         }
         return "review";
     }

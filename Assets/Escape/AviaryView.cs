@@ -46,16 +46,7 @@ namespace WingRiot
                 p.y = Repeat(p.y + 275, 1746) - 275;
                 Draw(art["Overhang"], p, 550, 401, new Color(.64f,.76f,.64f), 90 * side + 4 * Sin(t + i), scenery);
             }
-            foreach (RailPost post in f.Aviary.Sites)
-            {
-                if (Abs(post.Position.y - 400) > 485) continue;
-                if (!post.Wrecked) DrawPost(post, f.Duel == null, t);
-                else
-                {
-                    Draw(art["Crater"], post.Position, 95, 95);
-                    BurningDepot(post.Position, t - post.Ignited);
-                }
-            }
+            DrawPosts(f, t, 485, 95, 95);
             for (int i = 0; i < 34; i++)
             {
                 float a = t * 2 + i * 3.6f;

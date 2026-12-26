@@ -55,7 +55,6 @@ namespace WingRiot
         internal static bool Move(Flight f, Flight.Guard g)
         {
             float a = g.Age, side = Sign(g.Home);
-            g.Hit -= Flight.Step;
             if (g.Type == Kite)
                 g.Position = new Vector2(side * (718 - 250 * a), 877 - 494 * Sin(a * .55f));
             else if (g.Type == Wraith)

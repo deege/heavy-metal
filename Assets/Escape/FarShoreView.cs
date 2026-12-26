@@ -85,16 +85,7 @@ namespace WingRiot
                 }
                 canalClouds.SetVector(TideId, new Vector4(t, scroll * 1.68f, f.Parallax.x * 1.4f, f.Parallax.y));
                 Draw(beam, centre, 1280, 800, light: canalClouds);
-                foreach (RoyalPost site in f.Sites)
-                {
-                    if (Abs(site.Position.y - 400) > 490) continue;
-                    if (!site.Wrecked) DrawPost(site, f.Duel == null, t);
-                    else
-                    {
-                        Draw(art["Crater"], site.Position, 101, 91);
-                        BurningDepot(site.Position, t - site.Ignited);
-                    }
-                }
+                DrawPosts(f, t, 490, 101, 91);
                 if (f.Ground.Target != null) Draw(sight, f.Ground.Target.Position, 119 + 5 * Sin(t * 10), 111);
                 for (int j = 0; j < 39; j++)
                 {

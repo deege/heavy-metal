@@ -145,6 +145,21 @@ namespace WingRiot
                 3 + 13 * (elapsed - .2f) / (BombRun.Post.Period - .2f)) % 16;
         }
 
+        /// <summary>Render the post-only routes in site order, replacing wrecks with burning craters.</summary>
+        void DrawPosts(Flight f, float time, float range, float width, float height)
+        {
+            foreach (BombRun.Post post in f.Sites)
+            {
+                if (Abs(post.Position.y - 400) > range) continue;
+                if (!post.Wrecked) DrawPost(post, f.Duel == null, time);
+                else
+                {
+                    Draw(art["Crater"], post.Position, width, height);
+                    BurningDepot(post.Position, time - post.Ignited);
+                }
+            }
+        }
+
         /// <summary>Frame zero is the release pose. The hollow ring contracts during the final windup.</summary>
         void DrawPost(BombRun.Post post, bool travelling, float time = 0)
         {
@@ -219,7 +234,7 @@ namespace WingRiot
                 Draw(halo, fuse, 48, 48, Alert);
                 Draw(flash, fuse, 18 + 6 * Sin(time * 28), 13, angle: time * 247);
             }
-            if (post.Type is Machine.Wagon or Machine.FuseCart or Machine.PowderTrain || !travelling || !post.Active || post.Countdown >= BombRun.Post.Warning) return;
+            if (BombRun.IsPowder(post.Type) || !travelling || !post.Active || post.Countdown >= BombRun.Post.Warning) return;
             float t = post.Countdown / BombRun.Post.Warning;
             if (post is ForgePost { Type: Machine.WinchGuard or Machine.Ladle } forge)
                 MarkLane(post.Muzzle, forge.Mark, t);

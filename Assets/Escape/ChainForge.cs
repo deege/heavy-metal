@@ -54,16 +54,8 @@ namespace WingRiot
 
         internal void Advance(Flight f, int tick, int rate)
         {
-            if (tick % rate != 0) return;
-            int second = tick / rate;
-            if (second is 112 or 240)
-            {
-                f.Guards.Clear();
-                f.Bullets.Clear();
-                f.Duel = second == 112 ? new Press() : new Smith();
-                return;
-            }
-            int deck = second / 16, beat = second % 16;
+            if (!f.TryPatrolBeat(tick, rate, static final => final ? new Smith() : new Press(),
+                out int deck, out int beat)) return;
             var wave = Decks[deck];
             int side = deck % 2 == 0 ? -1 : 1;
             int lane = 128 + deck * 61 % 180;
@@ -146,7 +138,6 @@ namespace WingRiot
         internal static bool Move(Flight f, Flight.Guard g)
         {
             float a = g.Age, side = Sign(g.Home);
-            g.Hit -= Flight.Step;
             if (g.Type == AshReaver)
             {
                 g.Swoop(f.Saddle);

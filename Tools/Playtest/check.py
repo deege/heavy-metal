@@ -1,4 +1,5 @@
 """Black-box playtester checks. With arguments, audit existing full reports instead."""
+import csv
 import filecmp
 import json
 import shutil
@@ -21,10 +22,13 @@ def verify(folder):
     parts = defaultdict(list)
     for row in rows(folder, "encounters"):
         parts[key(row)].append(row)
+        assert int(row["grazes"]) >= 0, row
         assert int(row["blocked"]) <= int(row["tight"]) <= int(row["probes"]), row
         assert int(row["p95_shots"]) <= int(row["max_shots"]), row
     events = Counter((key(row), row["event"]) for row in rows(folder, "events"))
     for warning in rows(folder, "warnings"):
+        assert any(p["part"] == warning["part"] for p in parts.get(key(warning), ())), warning
+        assert int(warning["count"]) > 0, warning
         assert 0 < float(warning["min_s"]) <= float(warning["mean_s"]), warning
 
     attempts = {}
@@ -43,14 +47,19 @@ def verify(folder):
         assert abs(sum(float(p["seconds"]) for p in segments) - float(row["seconds"])) < .005, ident
         active = sum(float(p["seconds"]) for p in segments if p["part"] != "exit")
         assert abs(active - float(row["active_s"])) < .005, ident
-        bosses = [p["part"] for p in segments if p["part"] in ("mini", "final", "queen") and p["finished"] == "1"]
-        if "queen" in bosses:
-            assert row["mode"] == "queen" and row["seals"] == "3", ident
-        assert ("queen" in bosses) == (row["queen"] == "1"), ident
+        order = [p["part"] for p in segments]
+        expected = ["route1", "mini", "route2", "final", "exit"]
+        if "queen" in order:
+            assert row["mode"] == "queen" and row["chapter"] == "4" and row["seals"] == "3", ident
+            expected[1:1] = ["queen", "climb"]
+        queen = any(p["part"] == "queen" and p["finished"] == "1" for p in segments)
+        assert queen == (row["queen"] == "1"), ident
+        assert all(p["finished"] == "1" for p in segments[:-1]), ident
         if row["result"] == "clear":
-            assert bosses[-2:] == ["mini", "final"] and int(row["lives"]) > 0, ident
+            assert order == expected and segments[-1]["finished"] == "1" and int(row["lives"]) > 0, ident
         else:
             assert row["result"] == "loss" and row["lives"] == "0", ident
+            assert order == expected[:len(order)] and "exit" not in order, ident
 
         if row["mode"] != "campaign":
             assert row["start_stage"] == "1" and row["retry"] == "0", ident
@@ -82,6 +91,8 @@ def smoke():
         path = name + ".csv"
         assert filecmp.cmp(serial / path, parallel / path, shallow=False), name
     attempts = verify(serial)
+    assert any(w["chapter"] == "1" and w["part"] == "mini" and w["cue"] == "sweep"
+               for w in rows(serial, "warnings"))
     assert len([k for k in attempts if k[0] == "chapter"]) == 60
     assert any(k[0] == "campaign" and k[5] == "1" for k in attempts)
     assert any(k[0] == "campaign" and k[4] == "10" and a["result"] == "clear" for k, a in attempts.items())
@@ -104,6 +115,18 @@ def smoke():
         raise AssertionError("Mismatched runs should not be compared")
     except ValueError:
         pass
+    changed = list(rows(parallel, "attempts"))
+    retry = next(r for r in changed if r["mode"] == "campaign" and r["retry"] == "1")
+    retry["stream"] = str(int(retry["stream"]) + 1)
+    with (parallel / "attempts.csv").open("w", newline="") as output:
+        writer = csv.DictWriter(output, fieldnames=changed[0].keys())
+        writer.writeheader()
+        writer.writerows(changed)
+    try:
+        list(compare(serial, parallel))
+        raise AssertionError("Changed retry stream should not be compared")
+    except ValueError as error:
+        assert "Different input streams" in str(error), error
     # A target preference must be honoured through real shots and the last destruction tick.
     config = temp / "orders.json"
     base = json.loads(Path("Tools/Playtest/profiles.json").read_text())[1]

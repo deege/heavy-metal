@@ -26,6 +26,28 @@ namespace WingRiot
             Assert.That(Vector2.Distance(g.Position, start + lane * 154.5f), Is.LessThan(.01f));
         }
 
+        /// <summary>A delayed first volley cannot send a diving guard back to its starting altitude.</summary>
+        [TestCase(8, Machine.ChimeKnight, 2, 309)]
+        [TestCase(9, Machine.Huntsman, 14, 343)]
+        public void DelayedVolleyKeepsDiveClock(int chapter, Machine type, int hold, int speed)
+        {
+            var f = new Flight(chapter);
+            f.Saddle.y = 516;
+            var g = Flight.Guard.Spawn(type, 160);
+            g.Dive = chapter == 8 ? Vector2.down : new Vector2(.6f, -.8f);
+            g.Age = g.Next = 1.8f;
+            f.Guards.Add(g);
+            for (int tick = 0; tick < 90 && g.Beat == 0; tick++)
+                f.Tick(tick < hold ? Vector2.zero : Vector2.down, false);
+
+            Assert.That(g.Beat, Is.EqualTo(1));
+            Assert.That(g.FiredAt, Is.GreaterThan(2));
+            var before = g.Position;
+            f.Tick(Vector2.down, false);
+            Assert.That(Vector2.Distance(g.Position, before + g.Dive * (speed * Flight.Step)), Is.LessThan(.01f));
+            Assert.That(g.Beat, Is.EqualTo(1));
+        }
+
         /// <summary>Check the actual route, including launch points, artwork and timed fragments.</summary>
         [Test]
         public void TempleRoster()
@@ -90,19 +112,7 @@ namespace WingRiot
         [Test]
         public void SixGroundTargets()
         {
-            var f = new Flight(8);
-            var hit = new HashSet<Machine>();
-            foreach (TemplePost post in f.Sites)
-            {
-                if (!hit.Add(post.Type)) continue;
-                f.Saddle.x = post.World.x;
-                float route = (post.World.y - f.Saddle.y - 165) / BombRun.Speed;
-                f.Ground.Tick(f, route, true);
-                Assert.That(f.Ground.Target, Is.SameAs(post));
-                for (int i = 0; i < 120; i++) f.Ground.Tick(f, route, false);
-                Assert.That(post.Wrecked, Is.True);
-            }
-            Assert.That(hit.Count, Is.EqualTo(6));
+            Pilot.CheckBombTargets<TemplePost>(new Flight(8));
         }
 
         /// <summary>The charge and break are safe even at the centre of the projected ray.</summary>
@@ -189,17 +199,12 @@ namespace WingRiot
             Assert.That(run.Page, Is.EqualTo(Page.Chapter));
             run.Update(0, true, false);
             Assert.That(run.Level.Temple, Is.Not.Null);
-            for (int i = 0; i < 180 * 120 && run.Level.Life > 0; i++) run.Level.Tick(Vector2.zero, false);
-            run.Update(0, false, false);
-            Assert.That(run.Page, Is.EqualTo(Page.Lost));
-            run.Update(0, true, false);
-            Assert.That(run.Page, Is.EqualTo(Page.Flight));
+            Pilot.LoseAndRetry(run, 180);
             var f = run.Level;
             Assert.That(f.Life, Is.EqualTo(4));
             for (int i = 0; i < 585 * 120 && f.Life > 0 && !f.Cleared; i += 2)
             {
-                float dx = Pilot.Target(f) - f.Saddle.x;
-                var move = Mathf.Abs(dx) > 3 ? Vector2.right * Mathf.Sign(dx) : Vector2.zero;
+                var move = Pilot.Move(f);
                 bool bomb = f.Ground.Target != null;
                 f.Tick(move, true, bomb);
                 f.Tick(move, true, bomb);

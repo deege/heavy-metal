@@ -94,16 +94,8 @@ namespace WingRiot
 
         internal void Advance(Flight f, int tick, int rate)
         {
-            if (tick % rate != 0) return;
-            int second = tick / rate;
-            if (second == 112 || second == 240)
-            {
-                f.Guards.Clear();
-                f.Bullets.Clear();
-                f.Duel = Gorge ? new DragonPass(second == 240) : new Bells(second == 240);
-                return;
-            }
-            int row = second / 16, beat = second % 16;
+            if (!f.TryPatrolBeat(tick, rate, Gorge ? static final => new DragonPass(final) : static final => new Bells(final),
+                out int row, out int beat)) return;
             var group = (Gorge ? GorgeWaves : TowerWaves)[row];
             int side = row % 2 == 0 ? 1 : -1;
             int x = side * (112 + row * 47 % 215);
@@ -126,7 +118,6 @@ namespace WingRiot
         internal static bool Move(Flight f, Flight.Guard g)
         {
             float a = g.Age, side = Sign(g.Home);
-            g.Hit -= Flight.Step;
             if (g.Type == Whelp)
                 g.Position = new Vector2(side * (656 - 270 * a), 845 - 380 * Sin(a * .62f));
             else

@@ -25,7 +25,7 @@ namespace WingRiot
         {
             var fx = f.Feel;
             if (!fx.Flashes) return;
-            float hurt = (1.55f - f.Invulnerable) / .28f;
+            float hurt = (Flight.Invulnerability - f.Invulnerable) / .28f;
             if (hurt < 1)
             {
                 var center = new Vector2(0, 400);

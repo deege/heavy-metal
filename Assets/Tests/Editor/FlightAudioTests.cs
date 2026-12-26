@@ -32,6 +32,22 @@ namespace WingRiot
             return run.Level;
         }
 
+        /// <summary>The wrapped phase during arrival must stay silent until the first hammer strike.</summary>
+        [Test]
+        public void SmithPealsOnlyAfterArrival()
+        {
+            var f = Start(6);
+            var smith = new Smith();
+            f.Duel = smith;
+            f.Time = smith.Age = .4f;
+            audio.Play(run, false);
+            Assert.That(cues, Does.Not.Contain("Cathedral"));
+            f.Time = smith.Age = 6.4f;
+            audio.Play(run, false);
+            audio.Play(run, false);
+            Assert.That(cues.FindAll(c => c == "Cathedral"), Has.Count.EqualTo(1));
+        }
+
         [TestCase(false)]
         [TestCase(true)]
         public void BossDamageAndDestructionFollowTheEncounterClock(bool final)

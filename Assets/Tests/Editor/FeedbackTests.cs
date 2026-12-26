@@ -18,6 +18,21 @@ namespace WingRiot
             Assert.That(f.Shots[0].Position, Is.EqualTo(f.RiderCenter + Flight.Blade));
         }
 
+        /// <summary>Nearby bomb contacts share a frame. The biggest one supplies both kick and position.</summary>
+        [TestCase(true)]
+        [TestCase(false)]
+        public void StrongestBombDeterminesImpact(bool largeFirst)
+        {
+            var f = new Flight { Time = 1 };
+            f.Feel.Vibration = false;
+            f.Sparks.Add((Vector2.left, f.Time, 128, Ammo.Bomb));
+            f.Sparks.Add((Vector2.right, f.Time, 40, Ammo.Bomb));
+            if (!largeFirst) f.Sparks.Reverse();
+            f.Feel.Observe(f);
+            Assert.That(f.Feel.Strength, Is.EqualTo(.76f));
+            Assert.That(f.Feel.Origin, Is.EqualTo(Vector2.left));
+        }
+
         [Test]
         public void OnlyFirstVolleyAfterPickupIsCharged()
         {
@@ -36,6 +51,29 @@ namespace WingRiot
             Assert.That(f.ChargedShot, Is.False);
             f.Damage();
             Assert.That(f.PowerDropped, Is.True);
+        }
+
+        /// <summary>Lifetime awards survive both an expired chain and a hit later in the same tick.</summary>
+        [Test]
+        public void GrazesAccumulateAcrossResets()
+        {
+            var f = new Flight();
+            var pass = f.Saddle + Vector2.right * 18;
+            for (int i = 0; i < 8; i++)
+                f.Bullets.Add(new Flight.Bullet(pass, Vector2.down * 180, Ammo.Ember));
+            f.Tick(Vector2.zero, false);
+            f.Time += Flight.ChainWindow;
+            f.Tick(Vector2.zero, false);
+            Assert.That(f.Chain, Is.Zero);
+            Assert.That(f.Grazes, Is.EqualTo(8));
+
+            // Flight resolves the last bullet first.
+            f.Bullets.Add(new Flight.Bullet(f.Saddle, Vector2.zero, Ammo.Ember));
+            f.Bullets.Add(new Flight.Bullet(pass, Vector2.down * 180, Ammo.Ember));
+            f.Tick(Vector2.zero, false);
+            Assert.That(f.Life, Is.EqualTo(3));
+            Assert.That(f.Chain, Is.Zero);
+            Assert.That(f.Grazes, Is.EqualTo(9));
         }
 
         [Test]

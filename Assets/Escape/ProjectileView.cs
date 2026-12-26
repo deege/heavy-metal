@@ -141,7 +141,7 @@ namespace WingRiot
             combatLight.SetVectorArray(CastersId, casters);
             foreach (var shot in level.Shots)
                 Illuminate(shot.Position, Ammo.Blade, shot.IsShard ? 55 : 112, shot.IsShard ? .23f : .68f);
-            if (level.Flash > 0) Illuminate(level.Tip, Ammo.Blade, 105, .42f * level.Flash / .058f);
+            if (level.Flash > 0) Illuminate(level.Tip, Ammo.Blade, 105, .42f * level.Flash / Flight.FlashDuration);
             var ground = level.Ground;
             if (ground.Remaining > 0)
                 Illuminate(BombArc(ground, 1 - ground.Remaining / BombRun.Duration), Ammo.Bomb, 86, .42f);
@@ -156,7 +156,7 @@ namespace WingRiot
             }
             foreach (var spark in level.Sparks)
             {
-                float t = (level.Time - spark.born) / .32f;
+                float t = (level.Time - spark.born) / Flight.SparkLifetime;
                 float radius = (60 + spark.size * 2.3f) * (1 + .45f * t);
                 Illuminate(spark.position, spark.ammo, radius, (1 - t) * (1 - t));
             }
@@ -310,10 +310,10 @@ namespace WingRiot
                 Draw(blades[round.Power], shot, 22 + round.Power * 5 + pulse * 2, 43 + pulse * 3);
                 Draw(flash, shot + Vector2.up * 3, 16 + pulse * 4, 12);
             }
-            if (level.Flash > 0) Muzzle(level.Tip, Ammo.Blade, 1 - level.Flash / .058f);
+            if (level.Flash > 0) Muzzle(level.Tip, Ammo.Blade, 1 - level.Flash / Flight.FlashDuration);
             foreach (var m in level.Muzzles) Muzzle(m.position, m.ammo, (level.Time - m.born) / level.MuzzleLifetime);
             foreach (var spark in level.Sparks)
-                Impact(spark.position, spark.ammo, (level.Time - spark.born) / .32f, spark.size);
+                Impact(spark.position, spark.ammo, (level.Time - spark.born) / Flight.SparkLifetime, spark.size);
 
             // The dangerous cores stay on top even when two fans cross a blast.
             foreach (var bullet in level.Bullets)
@@ -346,7 +346,7 @@ namespace WingRiot
                 if (ammo == Ammo.Harpoon)
                 {
                     // The shaft trails the point, which sits directly over the collision disk.
-                    Draw(rounds[ammo], p - velocity.normalized * (level.Forge == null && level.Aviary == null ? 15 : 24), 32, 56, null, direction);
+                    Draw(rounds[ammo], p - velocity.normalized * (level.Forge == null ? 15 : 24), 32, 56, null, direction);
                     continue;
                 }
                 float size = ammo switch

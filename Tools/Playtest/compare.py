@@ -23,8 +23,14 @@ def outcomes(directory):
         if not campaign or (row["chapter"], row["retry"]) == ("1", "0"):
             if seed in group:
                 raise ValueError(f"Duplicate start {key} seed {seed}")
-            group[seed] = dict(stream=row["stream"], time=0, hits=0, retries=0)
+            group[seed] = dict(streams={}, time=0, hits=0, retries=0)
+        if seed not in group:
+            raise ValueError(f"Missing campaign start {key} seed {seed}")
         case = group[seed]
+        attempt = row["chapter"], row["retry"]
+        if attempt in case["streams"]:
+            raise ValueError(f"Duplicate attempt {attempt} for {key} seed {seed}")
+        case["streams"][attempt] = row["stream"]
         case["time"] += float(row["active_s"])
         case["hits"] += int(row["hits"])
         case["retries"] += int(row["retry"] != "0")
@@ -38,9 +44,13 @@ def compare(before, after):
     if not left or left.keys() != right.keys():
         raise ValueError("Choose the same modes, chapters, profiles and difficulties")
     for key, group in left.items():
-        if group.keys() != right[key].keys() or any(
-                case["stream"] != right[key][seed]["stream"] for seed, case in group.items()):
-            raise ValueError(f"Different seeds or input streams for {key}")
+        if group.keys() != right[key].keys():
+            raise ValueError(f"Different seeds for {key}")
+        for seed, case in group.items():
+            a, b = case["streams"], right[key][seed]["streams"]
+            for attempt in a.keys() & b.keys():
+                if a[attempt] != b[attempt]:
+                    raise ValueError(f"Different input streams for {key} seed {seed} attempt {attempt}")
 
     yield ("mode", "chapter", "profile", "difficulty", "starts", "before", "after", "gained", "lost",
            "both_clear", "paired_active_delta_s", "before_hits", "after_hits", "before_retries", "after_retries")

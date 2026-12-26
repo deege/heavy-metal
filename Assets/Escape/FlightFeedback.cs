@@ -20,7 +20,7 @@ namespace WingRiot
         static extern void WingImpact(int weight, float strength);
 #endif
 
-        internal readonly (Vector2 left, Vector2 right, Vector2 center, float born)[] Wake = new (Vector2, Vector2, Vector2, float)[8];
+        internal readonly (Vector2 left, Vector2 right, float born)[] Wake = new (Vector2, Vector2, float)[8];
         internal int Head { get; private set; }
         internal Vector2 Lean { get; private set; }
         internal float Turn { get; private set; }
@@ -32,7 +32,7 @@ namespace WingRiot
         {
             if (samples > 0)
             {
-                var velocity = (f.Saddle - lastSeat) / (330 * Flight.Step);
+                var velocity = (f.Saddle - lastSeat) / (Flight.RiderSpeed * Flight.Step);
                 var impulse = velocity - motion;
                 Lean = Vector2.Lerp(Lean, velocity + impulse * 1.7f, .12f);
                 Turn = Max(Turn - Flight.Step * 3, Clamp01(Abs(impulse.x)));
@@ -41,7 +41,7 @@ namespace WingRiot
             lastSeat = f.Saddle;
             if (samples++ % 3 != 0) return;
             Head = (Head + 1) % Wake.Length;
-            Wake[Head] = (f.Wingtip(-1), f.Wingtip(1), f.RiderCenter, f.Time);
+            Wake[Head] = (f.Wingtip(-1), f.Wingtip(1), f.Time);
         }
 
         internal float FrameTime(float dt)
@@ -74,11 +74,12 @@ namespace WingRiot
         {
             if (motor != null && Time.unscaledTime >= motorEnd) Silence();
             ObserveBoss(f);
-            float force = 0;
+            float force = 0, largest = 0;
             Vector2 at = default;
             foreach (var spark in f.Sparks)
-                if (spark.born > through && spark.ammo == Ammo.Bomb)
+                if (spark.born > through && spark.ammo == Ammo.Bomb && spark.size > largest)
                 {
+                    largest = spark.size;
                     force = spark.size >= 90 ? .76f : .46f;
                     at = spark.position;
                 }

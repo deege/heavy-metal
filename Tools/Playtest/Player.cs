@@ -83,7 +83,7 @@ internal sealed class Player(Profile skill, int seed, bool huntSeals)
             var p = b.Position;
             if (!Visible(p)) continue;
             var delta = p - seat;
-            float reach = (330 + b.Velocity.magnitude) * skill.Horizon + 64;
+            float reach = (Flight.RiderSpeed + b.Velocity.magnitude) * skill.Horizon + 64;
             if (delta.sqrMagnitude < reach * reach && Vector2.Dot(delta, b.Velocity) < 22000)
                 hazards.Add((delta, b.Velocity, b.Radius + Flight.SaddleRadius, true));
         }
@@ -110,7 +110,7 @@ internal sealed class Player(Profile skill, int seed, bool huntSeals)
         {
             float vx = target == focus ? Clamp((x - lastAim) / dt, -330, 330) : 0;
             float height = target is Flight.Guard guard ? guard.Position.y : weak.Value.y;
-            float travel = Clamp((height - f.Tip.y) / 840, 0, .49f);
+            float travel = Clamp((height - f.Tip.y) / Flight.BladeSpeed, 0, .49f);
             destination.x += vx * skill.Lead * travel - Flight.Blade.x + error;
         }
         lastAim = x;
@@ -200,7 +200,7 @@ internal sealed class Player(Profile skill, int seed, bool huntSeals)
     Vector2 Steer(Flight f, Vector2 goal)
     {
         var seat = f.Saddle;
-        float step = 330 * wait * Flight.Step;
+        float step = Flight.RiderSpeed * wait * Flight.Step;
         var desired = Vector2.ClampMagnitude((goal - seat) / step, 1);
         Vector2 choice = desired;
         float best = float.PositiveInfinity;
@@ -208,7 +208,7 @@ internal sealed class Player(Profile skill, int seed, bool huntSeals)
         {
             Vector2 stick = i < 0 ? desired : new Vector2(i % 3 - 1, i / 3 - 1).normalized;
             var end = seat + stick * step;
-            if (Abs(end.x) > Flight.SideLimit || end.y < 60 || end.y > 516) continue;
+            if (Abs(end.x) > Flight.SideLimit || end.y < Flight.SaddleFloor || end.y > Flight.SaddleCeiling) continue;
             float cost = (goal - end).magnitude + Abs(end.y - goal.y) * .26f + (move - stick).magnitude;
             if (width > 0)
             {
@@ -219,7 +219,7 @@ internal sealed class Player(Profile skill, int seed, bool huntSeals)
             float bonus = 0;
             foreach (var h in hazards)
             {
-                var relative = h.speed - stick * 330;
+                var relative = h.speed - stick * Flight.RiderSpeed;
                 float t = Clamp(-Vector2.Dot(h.offset, relative) / Max(1, relative.sqrMagnitude), 0, skill.Horizon);
                 float clearance = (h.offset + relative * t).magnitude - h.radius;
                 float urgency = 1 - t / skill.Horizon;

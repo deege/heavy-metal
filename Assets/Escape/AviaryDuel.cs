@@ -38,7 +38,7 @@ namespace WingRiot
                 for (int row = 0; row < 3 + (i % 3 == 0 ? f.Rank : 0); row++)
                 {
                     var shot = new Vector2(x - p.x, 115 - p.y) / (travel + .44f * row);
-                    Aviary.Cast(f, new Flight.Bullet(p, shot, row == 0 && i % 3 == 0 ? Ammo.Shell : Ammo.Rivet));
+                    f.Launch(new Flight.Bullet(p, shot, row == 0 && i % 3 == 0 ? Ammo.Shell : Ammo.Rivet));
                 }
             }
         }
@@ -100,11 +100,7 @@ namespace WingRiot
                         if (i != 0) f.Fan(opposite, cross + i * .215f, 0, 0, 192, Ammo.Pincer);
                 }
                 volley++;
-                if (Pursuing)
-                {
-                    Mark = f.Saddle;
-                    marked = true;
-                }
+                if (Pursuing) marked = true;
             }
             if (!marked) return;
             if (Phase < 2) Mark = f.Saddle;

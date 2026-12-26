@@ -52,7 +52,7 @@ Shader "Wing Riot/Storm sea"
                 o.uv = uv;
                 o.world = TransformObjectToWorld(position).xy;
                 #if defined(EMERGE) || defined(BREAKERS)
-                    o.surface = TransformObjectToWorld(position).xy - _Tide.yz;
+                    o.surface = o.world - _Tide.yz;
                 #endif
                 return o;
             }

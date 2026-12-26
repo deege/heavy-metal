@@ -95,7 +95,6 @@ namespace WingRiot
             if (g.Wrecked) return false;
             if (g.StormFlier) return StormFlight.Move(f, g);
             float a = g.Age;
-            g.Hit -= Flight.Step;
             if (g.Type == Seal)
             {
                 g.Position = new Vector2(g.Home + 44 * Sin(a * .93f), 876 - a * 86);

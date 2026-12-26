@@ -80,7 +80,7 @@ namespace WingRiot
         {
             if (controls.Open)
             {
-                for (int i = 0; i < 3; i++)
+                for (int i = 0; i < ControlsMenu.EffectCount; i++)
                     if (Option(i).Contains(point)) controls.Toggle(i);
                 if (Resume.Contains(point)) controls.Close();
                 else if (run.Page == Page.Flight && Exit.Contains(point))

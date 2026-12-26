@@ -43,7 +43,6 @@ namespace WingRiot
             for (int i = 0; i < charges.Length; i++) charges[i] = Clip("Charge" + (i + 1));
             ambience = source.gameObject.AddComponent<AudioSource>();
             ambience.loop = true;
-            ambience.volume = .19f;
         }
 
         internal void Play(Run run, bool controlsOpen)
@@ -84,7 +83,7 @@ namespace WingRiot
                 if (level.Duel is Bells { Final: true } || level.Chapter == 3 && level.Cleared)
                     play(peal, .48f);
             }
-            bool strike = level.Duel is Press { Phase: >= 1.6f and < 2 } or Smith { Phase: >= 4.85f and < 5.2f };
+            bool strike = level.Duel is Press { Phase: >= 1.6f and < 2 } or Smith { Open: true, Phase: >= 4.85f and < 5.2f };
             bool reverse = level.Duel is Smith { Braking: true };
             if (strike && !striking) play(peal, .57f);
             if (reverse && !reversing) play(warning, .48f);
@@ -166,7 +165,7 @@ namespace WingRiot
             {
                 if (wreck.born <= heardThrough || wreck.born > level.Time) continue;
                 wrecks++;
-                keg |= wreck.type is Machine.Depot or Machine.Wagon or Machine.FuseCart or Machine.PowderTrain;
+                keg |= wreck.type == Machine.Depot || BombRun.IsPowder(wreck.type);
             }
             bool defeated = lastBossFinal.HasValue && !final.HasValue && wrecks > 0;
             if (defeated)

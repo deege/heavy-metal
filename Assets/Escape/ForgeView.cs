@@ -88,16 +88,7 @@ namespace WingRiot
                 Draw(mist, p, 507, 198, new Color(.82f,.60f,.5f,.21f), 17 * Sin(t * .39f + i));
             }
             ForegroundChains(f);
-            foreach (ForgePost site in f.Forge.Sites)
-            {
-                if (Abs(site.Position.y - 400) > 490) continue;
-                if (!site.Wrecked) DrawPost(site, f.Duel == null, t);
-                else
-                {
-                    Draw(art["Crater"], site.Position, 112, 96);
-                    BurningDepot(site.Position, t - site.Ignited);
-                }
-            }
+            DrawPosts(f, t, 490, 112, 96);
             if (f.Ground.Target != null) Draw(sight, f.Ground.Target.Position, 120 + 5 * Sin(t * 10), 115);
         }
 

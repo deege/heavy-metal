@@ -92,7 +92,6 @@ namespace WingRiot
         internal static bool Move(Flight f, Flight.Guard g)
         {
             float a = g.Age, side = Sign(g.Home);
-            g.Hit -= Flight.Step;
             if (g.Type == Chimera)
             {
                 g.Position = new Vector2(g.Home, Max(585, 902 - 311 * a) - Max(0, a - Rush) * 488);

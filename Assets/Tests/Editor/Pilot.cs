@@ -1,9 +1,22 @@
+using System.Collections.Generic;
+using NUnit.Framework;
 using UnityEngine;
 
 namespace WingRiot
 {
     internal static class Pilot
     {
+        /// <summary>Fail a stalled encounter after ten simulated seconds.</summary>
+        internal static void AdvanceWhile(System.Func<bool> waiting, System.Action tick)
+        {
+            int remaining = Mathf.RoundToInt(10 / Flight.Step);
+            while (waiting())
+            {
+                if (remaining-- == 0) Assert.Fail("Encounter did not advance within ten seconds");
+                tick();
+            }
+        }
+
         /// <summary>Duck under the returning chain using the same movement limit as a human pilot.</summary>
         internal static Vector2 Move(Flight level)
         {
@@ -12,6 +25,45 @@ namespace WingRiot
             return Mathf.Abs(dx) > 3 ? Vector2.right * Mathf.Sign(dx) : Vector2.zero;
         }
 
+        /// <summary>Acquire and destroy one post of each type through the normal bomb window.</summary>
+        internal static void CheckBombTargets<T>(Flight f) where T : BombRun.Post
+        {
+            var hit = new HashSet<Machine>();
+            foreach (T post in f.Sites)
+            {
+                if (!hit.Add(post.Type)) continue;
+                f.Saddle.x = post.World.x;
+                float route = (post.World.y - f.Saddle.y - 165) / BombRun.Speed;
+                f.Ground.Tick(f, route, true);
+                Assert.That(f.Ground.Target, Is.SameAs(post));
+                for (int i = 0; i < 120; i++) f.Ground.Tick(f, route, false);
+                Assert.That(post.Wrecked, Is.True);
+            }
+            Assert.That(hit.Count, Is.EqualTo(6));
+        }
+
+        /// <summary>Require a fresh volley with a matching flash at each origin, then isolate the next weapon.</summary>
+        internal static void CheckMuzzle(Flight f, Machine type)
+        {
+            Assert.That(f.Bullets, Is.Not.Empty, type.ToString());
+            foreach (var bullet in f.Bullets)
+                Assert.That(f.Muzzles.Exists(m => m.position == bullet.Origin), Is.True, type.ToString());
+            f.Bullets.Clear();
+            f.Muzzles.Clear();
+        }
+
+        /// <summary>Exercise loss and immediate retry through the run's usual page transitions.</summary>
+        internal static void LoseAndRetry(Run run, int seconds)
+        {
+            int deadline = Mathf.RoundToInt(seconds / Flight.Step);
+            for (int i = 0; i < deadline && run.Level.Life > 0; i++) run.Level.Tick(Vector2.zero, false);
+            run.Update(0, false, false);
+            Assert.That(run.Page, Is.EqualTo(Page.Lost));
+            run.Update(0, true, false);
+            Assert.That(run.Page, Is.EqualTo(Page.Flight));
+        }
+
+        /// <summary>The scripted pilot reads encounter cues and leads the dragon using its future position.</summary>
         internal static float Target(Flight level, bool pursueSentry = false)
         {
             var boss = level.Boss;
@@ -31,12 +83,11 @@ namespace WingRiot
                 aim = guard.Position.x - Flight.Blade.x;
             }
 
-            // Choose left, right or hold using only visible positions and velocities.
             if (level.Coast?.Boss != null) aim = level.Coast.Boss.Target.x - Flight.Blade.x;
             if (level.Duel != null) aim = level.Duel.Target.x - Flight.Blade.x;
             if (level.Duel is DragonPass dragon)
             {
-                float travel = (dragon.Target.y - level.Tip.y) / 840;
+                float travel = (dragon.Target.y - level.Tip.y) / Flight.BladeSpeed;
                 aim = dragon.Sweep ? -dragon.Side * 290 : dragon.At(dragon.Age + travel).x - Flight.Blade.x;
             }
             // Wait near the middle while the lens passes the left target, then return in the break.
@@ -55,7 +106,7 @@ namespace WingRiot
             float best = float.MaxValue, target = level.Saddle.x;
             for (int direction = -1; direction <= 1; direction++)
             {
-                Vector2 velocity = Vector2.right * (direction * 330);
+                Vector2 velocity = Vector2.right * (direction * Flight.RiderSpeed);
                 float x = level.Saddle.x + velocity.x / 60;
                 if (Mathf.Abs(x) > 605) continue;
                 float cost = Mathf.Abs(x - aim);

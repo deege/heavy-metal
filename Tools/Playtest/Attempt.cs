@@ -61,7 +61,7 @@ internal sealed class Attempt
             string name = boss ?? (final ? "exit" : mid ? "route2" : Queen ? "climb" : "route1");
             if (current?.Name != name) Begin(f, name, boss != null);
             if (Failure != null) break;
-            int life = f.Life, power = f.Power, points = f.Score, chain = f.Chain, health = Health(f);
+            int life = f.Life, power = f.Power, points = f.Score, grazes = f.Grazes, health = Health(f);
             bool armed = f.Ground.Remaining > 0;
             var cores = profile.CoreOrder == null ? null : f.Duel as ThreeCores;
             var input = player.Read(f);
@@ -75,10 +75,7 @@ internal sealed class Attempt
                 Event(f, "blocked", result, f.Saddle, f.Power, f.Power);
             }
             current.Points += f.Score - points;
-            if (life == f.Life) current.Grazes += f.Chain - chain;
-            else
-                foreach (var glint in f.Glints)
-                    if (glint.born == f.Time) current.Grazes++;
+            current.Grazes += f.Grazes - grazes;
             if (!armed && f.Ground.Remaining > 0) current.Bombs++;
             if (f.Life < life)
             {
